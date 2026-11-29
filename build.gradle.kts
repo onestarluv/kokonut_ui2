@@ -25,6 +25,12 @@ dependencies {
     compileOnly(files(providers.gradleProperty("petsJar").orElse("../Kokonut_Pets/build/libs/Kokonut_Pets-cbt-1.0.jar")))
     // Optional Nexo: the furniture workbench gives its pieces as Nexo items. Never bundled.
     compileOnly(files(providers.gradleProperty("nexoJar").orElse("D:/egoverse/home1/plugins/nexo-1.29.1.jar")))
+    // Optional Kokonut_Model (BetterModel fork): 감정표현 휠 plays player2 animations. Never bundled.
+    compileOnly(files(providers.gradleProperty("kokonutModelJar").orElse("../Kokonut_Model/build/libs/Kokonut_Model-3.7.0.jar")))
+    // Netty (bundled in the server): 감정표현 G 키 휠을 접속할 때 플레이어별로 바꿔 보내는 처리기 (EmoteDialogSwap).
+    compileOnly(files(
+        providers.gradleProperty("nettyTransportJar").orElse("D:/egoverse/home1/libraries/io/netty/netty-transport/4.2.16.Final/netty-transport-4.2.16.Final.jar"),
+        providers.gradleProperty("nettyCommonJar").orElse("D:/egoverse/home1/libraries/io/netty/netty-common/4.2.16.Final/netty-common-4.2.16.Final.jar")))
     // Optional BetterHud (Kokonut_HUD) shader integration; resolved from the server at runtime.
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testImplementation("io.papermc.paper:paper-api:26.3.build.243-stable")

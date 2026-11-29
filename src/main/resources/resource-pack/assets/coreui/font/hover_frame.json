@@ -1,0 +1,369 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wh1.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wh2.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wh4.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wh8.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wh16.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wh32.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue005"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wh64.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue006"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wh128.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue007"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wh254.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue008"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wv1.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue009"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wv2.png",
+      "height": 4,
+      "ascent": 4,
+      "chars": [
+        "\ue00a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wv4.png",
+      "height": 6,
+      "ascent": 6,
+      "chars": [
+        "\ue00b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wv8.png",
+      "height": 10,
+      "ascent": 10,
+      "chars": [
+        "\ue00c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wv16.png",
+      "height": 18,
+      "ascent": 18,
+      "chars": [
+        "\ue00d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wv32.png",
+      "height": 34,
+      "ascent": 34,
+      "chars": [
+        "\ue00e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wv64.png",
+      "height": 66,
+      "ascent": 66,
+      "chars": [
+        "\ue00f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wv128.png",
+      "height": 130,
+      "ascent": 130,
+      "chars": [
+        "\ue010"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/wv254.png",
+      "height": 256,
+      "ascent": 256,
+      "chars": [
+        "\ue011"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dh1.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue012"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dh2.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue013"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dh4.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dh8.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dh16.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue016"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dh32.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue017"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dh64.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue018"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dh128.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue019"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dh254.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue01a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dv1.png",
+      "height": 3,
+      "ascent": 3,
+      "chars": [
+        "\ue01b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dv2.png",
+      "height": 4,
+      "ascent": 4,
+      "chars": [
+        "\ue01c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dv4.png",
+      "height": 6,
+      "ascent": 6,
+      "chars": [
+        "\ue01d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dv8.png",
+      "height": 10,
+      "ascent": 10,
+      "chars": [
+        "\ue01e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dv16.png",
+      "height": 18,
+      "ascent": 18,
+      "chars": [
+        "\ue01f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dv32.png",
+      "height": 34,
+      "ascent": 34,
+      "chars": [
+        "\ue020"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dv64.png",
+      "height": 66,
+      "ascent": 66,
+      "chars": [
+        "\ue021"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dv128.png",
+      "height": 130,
+      "ascent": 130,
+      "chars": [
+        "\ue022"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "coreui:hover_frame/dv254.png",
+      "height": 256,
+      "ascent": 256,
+      "chars": [
+        "\ue023"
+      ]
+    },
+    {
+      "type": "space",
+      "advances": {
+        "\ue100": -4,
+        "\ue101": -5,
+        "\ue102": -7,
+        "\ue103": -11,
+        "\ue104": -19,
+        "\ue105": -35,
+        "\ue106": -67,
+        "\ue107": -131,
+        "\ue108": -257,
+        "\ue109": -4,
+        "\ue10a": -4,
+        "\ue10b": -4,
+        "\ue10c": -4,
+        "\ue10d": -4,
+        "\ue10e": -4,
+        "\ue10f": -4,
+        "\ue110": -4,
+        "\ue111": -4,
+        "\ue112": -4,
+        "\ue113": -5,
+        "\ue114": -7,
+        "\ue115": -11,
+        "\ue116": -19,
+        "\ue117": -35,
+        "\ue118": -67,
+        "\ue119": -131,
+        "\ue11a": -257,
+        "\ue11b": -4,
+        "\ue11c": -4,
+        "\ue11d": -4,
+        "\ue11e": -4,
+        "\ue11f": -4,
+        "\ue120": -4,
+        "\ue121": -4,
+        "\ue122": -4,
+        "\ue123": -4
+      }
+    }
+  ]
+}

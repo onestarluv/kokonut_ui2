@@ -50,12 +50,40 @@ public final class CoreUi extends JavaPlugin {
         boolean betterHud = hookBetterHud();
         glyphs = new GlyphManager(getDataFolder().toPath(), getFile().toPath(), betterHud);
         reloadPack().whenComplete((path, error) -> {
-            if (error == null) getLogger().info("Resource pack generated: " + path);
-            else getLogger().log(java.util.logging.Level.SEVERE, "Resource pack generation failed", error);
+            if (error == null) {
+                getLogger().info("Resource pack generated: " + path);
+                getServer().getScheduler().runTask(this, () -> org.crebs.coreui.menu.emote.EmoteQuickAction.write(this));
+            } else getLogger().log(java.util.logging.Level.SEVERE, "Resource pack generation failed", error);
         });
         org.crebs.coreui.menu.shop.ShopRegistry.load(this);
+        // 감정표현 휠 칸 (DB) 과 G 키 휠 플레이어별 교체. 이미 접속 중인 플레이어(리로드)는 뒤에서 칸을 읽는다.
+        org.crebs.coreui.menu.emote.EmoteSlots.enable(this);
+        org.crebs.coreui.menu.emote.EmoteDialogSwap.enable(this);
+        // 플레이어 설정 (메인 메뉴 → 설정) 과 인벤토리 판매가 로어 (패킷에만 붙임)
+        org.crebs.coreui.menu.kokonut.PlayerSettings.enable(this);
+        org.crebs.coreui.menu.kokonut.SellPriceLore.enable(this);
+        for (Player online : getServer().getOnlinePlayers()) {
+            UUID id = online.getUniqueId();
+            getServer().getScheduler().runTaskAsynchronously(this, () -> org.crebs.coreui.menu.emote.EmoteSlots.load(id));
+        }
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
-        skins = new org.crebs.coreui.skin.SkinFaces(this);
+        // 판매 상자 (Nexo 블록 sell_box): 넣은 아이템이 5분 뒤 팔리고, 상자 위에 판매 대기 금액을 띄운다.
+        org.crebs.coreui.menu.shipping.ShippingBins.enable(this);
+        if (getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
+            try {
+                org.crebs.coreui.menu.shipping.ShippingBins.payout(new org.crebs.coreui.menu.kokonut.ShippingPayout());
+            } catch (LinkageError olderCore) {
+                getLogger().warning("Kokonut-Core has no currency API; shipping bins stay closed");
+            }
+        }
+        if (getServer().getPluginManager().isPluginEnabled("Nexo")) {
+            try {
+                org.crebs.coreui.menu.shipping.NexoShippingBins.register(this);
+            } catch (LinkageError olderNexo) {
+                getLogger().warning("Nexo API mismatch; shipping bins (sell_box) do not open");
+            }
+        }
+        skins =new org.crebs.coreui.skin.SkinFaces(this);
         getServer().getPluginManager().registerEvents(skins, this);
         for (Player online : getServer().getOnlinePlayers()) skins.face(online);
         if (getServer().getPluginManager().isPluginEnabled("Kokonut-Mail")) {
@@ -84,6 +112,15 @@ public final class CoreUi extends JavaPlugin {
         }
         getLogger().info("CoreUI menus online");
         Objects.requireNonNull(getCommand("coreui")).setExecutor((sender, command, label, args) -> {
+            if (args.length == 1 && (args[0].equalsIgnoreCase("sellore-debug") || args[0].equalsIgnoreCase("selllore-debug"))) {
+                if (!(sender instanceof Player player) || !sender.hasPermission("coreui.reload")) {
+                    Messages.send(sender, "플레이어(관리자)만 쓸 수 있어요.");
+                    return true;
+                }
+                boolean on = org.crebs.coreui.menu.kokonut.SellPriceLore.toggleDebug(player.getUniqueId());
+                Messages.send(sender, on ? "판매가 로어 진단 로그를 켰어요. 콘솔에 [판매가 진단] 줄이 남아요." : "판매가 로어 진단 로그를 껐어요.");
+                return true;
+            }
             if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
                 if (!sender.hasPermission("coreui.reload")) {
                     Messages.send(sender, "You do not have permission to reload CoreUi");
@@ -92,6 +129,7 @@ public final class CoreUi extends JavaPlugin {
                 Messages.send(sender, "Rebuilding CoreUi resource pack...");
                 applyTextConfig();
                 org.crebs.coreui.menu.shop.ShopRegistry.load(this);
+                org.crebs.coreui.menu.kokonut.SellPriceLore.refreshAll();
                 reloadPack().whenComplete((path, error) -> {
                     if (!isEnabled()) return;
                     getServer().getScheduler().runTask(this, () -> {
@@ -325,7 +363,7 @@ public final class CoreUi extends JavaPlugin {
                 if (sender.hasPermission("coreui.demo") || sender.hasPermission("coreui.furniture.others")) suggestions.add("furniture");
                 if (sender.hasPermission("coreui.demo") || sender.hasPermission("coreui.smithy.others")) suggestions.add("smithy");
                 if (sender.hasPermission("coreui.shop") || sender.hasPermission("coreui.shop.others")) suggestions.add("shop");
-                if (sender.hasPermission("coreui.reload")) suggestions.add("reload");
+                if (sender.hasPermission("coreui.reload")) { suggestions.add("reload"); suggestions.add("sellore-debug"); }
                 return suggestions.stream().filter(value -> value.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
             }
             if (args.length == 2 && args[0].equalsIgnoreCase("quest")) {
@@ -352,6 +390,20 @@ public final class CoreUi extends JavaPlugin {
             }
             if (!org.crebs.coreui.menu.kokonut.MainMenu.open(this, player)) {
                 Messages.send(sender, "메뉴 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+            }
+            return true;
+        });
+        Objects.requireNonNull(getCommand("감정표현")).setExecutor((sender, command, label, args) -> {
+            if (!(sender instanceof Player player)) {
+                Messages.send(sender, "플레이어만 사용할 수 있습니다.");
+                return true;
+            }
+            if (args.length >= 1 && args[0].equals("편집")) {
+                org.crebs.coreui.menu.emote.EmoteEditMenu.open(this, player, 0);
+                return true;
+            }
+            if (!org.crebs.coreui.menu.emote.EmoteMenu.open(this, player)) {
+                Messages.send(sender, "감정표현 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
             }
             return true;
         });
@@ -492,6 +544,11 @@ public final class CoreUi extends JavaPlugin {
 
     public void handleClick(Player player, Key key) {
         requireMainThread();
+        if (key.value().startsWith(org.crebs.coreui.menu.emote.EmoteMenu.QUICK_PREFIX)) {
+            // The G-key emote wheel is a dialog saved in a datapack: its clicks have fixed keys, no session
+            org.crebs.coreui.menu.emote.EmoteMenu.quickClick(this, player, key);
+            return;
+        }
         MenuSession session = sessions.get(player.getUniqueId());
         if (session == null) {
             return;
@@ -550,6 +607,11 @@ public final class CoreUi extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        org.crebs.coreui.menu.shipping.ShippingBins.disable();
+        org.crebs.coreui.menu.emote.EmoteDialogSwap.disable();
+        org.crebs.coreui.menu.emote.EmoteSlots.disable();
+        org.crebs.coreui.menu.kokonut.SellPriceLore.disable();
+        org.crebs.coreui.menu.kokonut.PlayerSettings.disable();
         if (getServer().getPluginManager().isPluginEnabled(org.crebs.coreui.menu.kokonut.Pets.PLUGIN)) {
             try {
                 org.crebs.coreui.menu.kokonut.Pets.unregister();

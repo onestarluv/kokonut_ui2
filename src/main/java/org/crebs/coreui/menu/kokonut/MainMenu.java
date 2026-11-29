@@ -133,7 +133,9 @@ public final class MainMenu {
                     coreUi.close(p);
                     if (!MailBridge.open(p)) Messages.send(p, "우편함이 아직 준비되지 않았어요.");
                 }),
-                new Button("settings", "설정", "menu/icon/setting_32", p -> soon(p, "설정")));
+                new Button("settings", "설정", "menu/icon/setting_32", p -> {
+                    if (!SettingsMenu.open(coreUi, p)) soon(p, "설정");
+                }));
     }
 
     /** Lower 장비 · 동료 row: accessories and pets. */

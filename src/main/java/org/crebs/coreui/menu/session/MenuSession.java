@@ -298,6 +298,13 @@ public final class MenuSession {
         return key;
     }
 
+    /** Click keys registered by the last render and the element each belongs to (for dialogs saved as data). */
+    public Map<Key, String> clickElementIds() {
+        Map<Key, String> out = new HashMap<>();
+        clicks.forEach((key, interaction) -> out.put(key, interaction.elementId()));
+        return out;
+    }
+
     public Interaction consumeClick(Key key) {
         Interaction interaction = clicks.remove(key);
         if (interaction == null) {

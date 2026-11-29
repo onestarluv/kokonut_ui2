@@ -12,9 +12,11 @@ import java.util.function.Consumer;
  * the client renders it, so translated item names, lore and enchantments appear without measuring any text.
  * {@code url} (optional) makes the area a real link: the client opens it (with its own confirmation screen) and the
  * server gets no click, so {@code onClick} is not called.
+ * {@code frame} (optional) is where the shared hover frame (render/HoverFrame) is drawn instead of around the whole
+ * area, e.g. only the switch of a clickable settings row.
  */
 public record HotspotElement(ElementProperties properties, Consumer<Player> onClick, @Nullable HoverEventSource<?> hover,
-                             @Nullable String url) implements MenuElement {
+                             @Nullable String url, @Nullable Bounds frame) implements MenuElement {
     public HotspotElement {
         Objects.requireNonNull(properties);
         Objects.requireNonNull(onClick);
@@ -22,11 +24,16 @@ public record HotspotElement(ElementProperties properties, Consumer<Player> onCl
             throw new IllegalArgumentException("Hotspot links must be http(s): " + url);
     }
 
+    public HotspotElement(ElementProperties properties, Consumer<Player> onClick, @Nullable HoverEventSource<?> hover,
+                          @Nullable String url) {
+        this(properties, onClick, hover, url, null);
+    }
+
     public HotspotElement(ElementProperties properties, Consumer<Player> onClick, @Nullable HoverEventSource<?> hover) {
-        this(properties, onClick, hover, null);
+        this(properties, onClick, hover, null, null);
     }
 
     public HotspotElement(ElementProperties properties, Consumer<Player> onClick) {
-        this(properties, onClick, null, null);
+        this(properties, onClick, null, null, null);
     }
 }

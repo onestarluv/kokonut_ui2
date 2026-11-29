@@ -3112,6 +3112,8 @@ glyphs:
   menu/icon/kokonut_32:
     height: 32
     ascent: 8
+  menu/icon/leap:
+    ascent: 8
   menu/icon/minelist:
     ascent: 8
   menu/icon/minelist_32:
@@ -3147,6 +3149,8 @@ glyphs:
   menu/icon/warp_32:
     height: 32
     ascent: 8
+  menu/icon/visual:
+    ascent: 8
   menu/icon/wiki:
     ascent: 8
   menu/icon/wiki_32:
@@ -3178,6 +3182,8 @@ glyphs:
     ascent: 8
   menu/ui/panel_272_11:
     ascent: 8
+  menu/ui/paper_3:
+    ascent: 1
   menu/ui/plate_104:
     ascent: 8
   menu/ui/plate_112:
@@ -3267,6 +3273,16 @@ glyphs:
   menu/ui/profile_bg_96:
     ascent: 8
   menu/ui/px_2:
+    ascent: 8
+  menu/ui/setting_cell:
+    ascent: 8
+  menu/ui/setting_row_0:
+    ascent: 8
+  menu/ui/setting_row_1:
+    ascent: 8
+  menu/ui/switch_off:
+    ascent: 8
+  menu/ui/switch_on:
     ascent: 8
   menu/ui/tab:
     ascent: 8
@@ -3454,6 +3470,206 @@ glyphs:
     ascent: 8
   travel/ui/tab_on:
     ascent: 8
+  nickname/chip/bad_1:
+    ascent: 8
+  nickname/chip/bad_16:
+    ascent: 8
+  nickname/chip/bad_2:
+    ascent: 8
+  nickname/chip/bad_32:
+    ascent: 8
+  nickname/chip/bad_4:
+    ascent: 8
+  nickname/chip/bad_64:
+    ascent: 8
+  nickname/chip/bad_8:
+    ascent: 8
+  nickname/chip/bad_l:
+    ascent: 8
+  nickname/chip/bad_r:
+    ascent: 8
+  nickname/chip/idle_1:
+    ascent: 8
+  nickname/chip/idle_16:
+    ascent: 8
+  nickname/chip/idle_2:
+    ascent: 8
+  nickname/chip/idle_32:
+    ascent: 8
+  nickname/chip/idle_4:
+    ascent: 8
+  nickname/chip/idle_64:
+    ascent: 8
+  nickname/chip/idle_8:
+    ascent: 8
+  nickname/chip/idle_l:
+    ascent: 8
+  nickname/chip/idle_r:
+    ascent: 8
+  nickname/chip/ok_1:
+    ascent: 8
+  nickname/chip/ok_16:
+    ascent: 8
+  nickname/chip/ok_2:
+    ascent: 8
+  nickname/chip/ok_32:
+    ascent: 8
+  nickname/chip/ok_4:
+    ascent: 8
+  nickname/chip/ok_64:
+    ascent: 8
+  nickname/chip/ok_8:
+    ascent: 8
+  nickname/chip/ok_l:
+    ascent: 8
+  nickname/chip/ok_r:
+    ascent: 8
+  nickname/ui/btn_green:
+    ascent: 8
+  nickname/ui/btn_off:
+    ascent: 8
+  nickname/ui/btn_paper:
+    ascent: 8
+  nickname/ui/field_bad_l:
+    ascent: 8
+  nickname/ui/field_bad_r:
+    ascent: 8
+  nickname/ui/field_focus_l:
+    ascent: 8
+  nickname/ui/field_focus_r:
+    ascent: 8
+  nickname/ui/field_idle_l:
+    ascent: 8
+  nickname/ui/field_idle_r:
+    ascent: 8
+  nickname/ui/field_ok_l:
+    ascent: 8
+  nickname/ui/field_ok_r:
+    ascent: 8
+  nickname/ui/panel_0:
+    ascent: 8
+  nickname/ui/panel_1:
+    ascent: 8
+  item/copper_axe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/copper_hoe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/copper_pickaxe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/copper_shovel:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/copper_sword:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/diamond_axe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/diamond_hoe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/diamond_pickaxe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/diamond_shovel:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/diamond_sword:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/golden_axe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/golden_hoe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/golden_pickaxe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/golden_shovel:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/golden_sword:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/iron_axe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/iron_hoe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/iron_pickaxe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/iron_shovel:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/iron_sword:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/netherite_axe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/netherite_hoe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/netherite_pickaxe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/netherite_shovel:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/netherite_sword:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/stone_axe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/stone_hoe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/stone_pickaxe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/stone_shovel:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/stone_sword:
+    height: 16
+    ascent: 8
+    offsets: [2]
   smithy/fx/burst_blue:
     ascent: 8
   smithy/fx/burst_gold:
@@ -3479,6 +3695,66 @@ glyphs:
   smithy/fx/stamp_failure:
     ascent: 8
   smithy/fx/stamp_success:
+    ascent: 8
+  smithy/item/copper_axe:
+    ascent: 8
+  smithy/item/copper_hoe:
+    ascent: 8
+  smithy/item/copper_pickaxe:
+    ascent: 8
+  smithy/item/copper_shovel:
+    ascent: 8
+  smithy/item/copper_sword:
+    ascent: 8
+  smithy/item/diamond_axe:
+    ascent: 8
+  smithy/item/diamond_hoe:
+    ascent: 8
+  smithy/item/diamond_pickaxe:
+    ascent: 8
+  smithy/item/diamond_shovel:
+    ascent: 8
+  smithy/item/diamond_sword:
+    ascent: 8
+  smithy/item/golden_axe:
+    ascent: 8
+  smithy/item/golden_hoe:
+    ascent: 8
+  smithy/item/golden_pickaxe:
+    ascent: 8
+  smithy/item/golden_shovel:
+    ascent: 8
+  smithy/item/golden_sword:
+    ascent: 8
+  smithy/item/iron_axe:
+    ascent: 8
+  smithy/item/iron_hoe:
+    ascent: 8
+  smithy/item/iron_pickaxe:
+    ascent: 8
+  smithy/item/iron_shovel:
+    ascent: 8
+  smithy/item/iron_sword:
+    ascent: 8
+  smithy/item/netherite_axe:
+    ascent: 8
+  smithy/item/netherite_hoe:
+    ascent: 8
+  smithy/item/netherite_pickaxe:
+    ascent: 8
+  smithy/item/netherite_shovel:
+    ascent: 8
+  smithy/item/netherite_sword:
+    ascent: 8
+  smithy/item/stone_axe:
+    ascent: 8
+  smithy/item/stone_hoe:
+    ascent: 8
+  smithy/item/stone_pickaxe:
+    ascent: 8
+  smithy/item/stone_shovel:
+    ascent: 8
+  smithy/item/stone_sword:
     ascent: 8
   smithy/num/green_0:
     ascent: 8
@@ -3651,4 +3927,1077 @@ glyphs:
   smithy/ui/tab_on:
     ascent: 8
   smithy/ui/vline:
+    ascent: 8
+  emote/big/_empty:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/leap:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/leap_land:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_bass:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_clarinet:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_drums:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_flute:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_guitar_acoustic:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_guitar_electric:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_harp:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_music_box:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_ocarina:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_piano:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_pizzicato:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_strings:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_synth:
+    ascent: 8
+    offsets: [0]
+  emote/big/player/play_violin:
+    ascent: 8
+    offsets: [0]
+  emote/big/player2/emote_angry:
+    ascent: 8
+    offsets: [0]
+  emote/big/player2/emote_handstand:
+    ascent: 8
+    offsets: [0]
+  emote/big/player2/emote_praise:
+    ascent: 8
+    offsets: [0]
+  emote/big/player2/emote_wave:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_anvil:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_anvil_talk:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_bellows:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_bellows_talk:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_helmet:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_helmet_talk:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_sit:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_sit_interact:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_sit_talk:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_torch:
+    ascent: 8
+    offsets: [0]
+  emote/big/smith/smith_torch_talk:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/air_guitar:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/air_punch:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/backflip:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/backflip_vanilla:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/ballerina:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/big_brain:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/bless:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/booya:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/booya_2:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/bouncy:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/bow:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/bow2:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/breakdance:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/bring_the_energy:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/bull_rage:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/bye:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/clap:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/clap2:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/clubpenguin:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/crawl:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/cry:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/dab:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/dance:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/dance2:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/dance_2:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/dance_3:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/death:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/disco:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/drop_it:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/evil_laugh:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/facepalm:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/facepalm2:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/facepalm_smash:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/float:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/floating_head:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/floss:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/flushed_away:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/gangnam_style:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/groove_idle:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/hands_up:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/handstand:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/head_banger:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/headscratch:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/helicopter:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/high_knees:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/hooray:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/idk:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/kick:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/kiss:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/kiss2:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/laugh:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/laughing:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/meditacion:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/moonstep:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/naruto:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/no:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/no_parachute:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/not_today:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/poll:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/potty_dance:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/punch:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/push-up:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/quick_stretch:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/relax:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/roll:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/sad:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/salute:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/sanic_fast:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/search:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/shakie:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/shrug:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/sit:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/sit-up:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/skip:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/slap_spin:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/smack:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/smash_flip:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/spiderman:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/split:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/splits:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/sprinkler:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/sus:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/tease:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/the_force:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/think:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/thinking:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/throwhead:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/twerk:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/wave:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/wave2:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/worm:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/yawn:
+    ascent: 8
+    offsets: [0]
+  emote/big/steve/yes:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/_empty:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/leap:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/leap_land:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_bass:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_clarinet:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_drums:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_flute:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_guitar_acoustic:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_guitar_electric:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_harp:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_music_box:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_ocarina:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_piano:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_pizzicato:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_strings:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_synth:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player/play_violin:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player2/emote_angry:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player2/emote_handstand:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player2/emote_praise:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/player2/emote_wave:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_anvil:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_anvil_talk:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_bellows:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_bellows_talk:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_helmet:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_helmet_talk:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_sit:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_sit_interact:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_sit_talk:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_torch:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/smith/smith_torch_talk:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/air_guitar:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/air_punch:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/backflip:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/backflip_vanilla:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/ballerina:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/big_brain:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/bless:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/booya:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/booya_2:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/bouncy:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/bow:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/bow2:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/breakdance:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/bring_the_energy:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/bull_rage:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/bye:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/clap:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/clap2:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/clubpenguin:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/crawl:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/cry:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/dab:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/dance:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/dance2:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/dance_2:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/dance_3:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/death:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/disco:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/drop_it:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/evil_laugh:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/facepalm:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/facepalm2:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/facepalm_smash:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/float:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/floating_head:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/floss:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/flushed_away:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/gangnam_style:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/groove_idle:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/hands_up:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/handstand:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/head_banger:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/headscratch:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/helicopter:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/high_knees:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/hooray:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/idk:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/kick:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/kiss:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/kiss2:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/laugh:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/laughing:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/meditacion:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/moonstep:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/naruto:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/no:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/no_parachute:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/not_today:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/poll:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/potty_dance:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/punch:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/push-up:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/quick_stretch:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/relax:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/roll:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/sad:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/salute:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/sanic_fast:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/search:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/shakie:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/shrug:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/sit:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/sit-up:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/skip:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/slap_spin:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/smack:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/smash_flip:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/spiderman:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/split:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/splits:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/sprinkler:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/sus:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/tease:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/the_force:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/think:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/thinking:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/throwhead:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/twerk:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/wave:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/wave2:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/worm:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/yawn:
+    ascent: 8
+    offsets: [0]
+  emote/hicon/steve/yes:
+    ascent: 8
+    offsets: [0]
+  emote/hover/0:
+    ascent: 8
+    offsets: [0]
+  emote/hover/1:
+    ascent: 8
+    offsets: [0]
+  emote/hover/2:
+    ascent: 8
+    offsets: [0]
+  emote/hover/3:
+    ascent: 8
+    offsets: [0]
+  emote/hover/4:
+    ascent: 8
+    offsets: [0]
+  emote/hover/5:
+    ascent: 8
+    offsets: [0]
+  emote/hover/6:
+    ascent: 8
+    offsets: [0]
+  emote/hover/7:
+    ascent: 8
+    offsets: [0]
+  emote/hover/disc:
+    ascent: 8
+    offsets: [0]
+  emote/icon/player/leap:
+    ascent: 8
+  emote/icon/player/leap_land:
+    ascent: 8
+  emote/icon/player/play_bass:
+    ascent: 8
+  emote/icon/player/play_clarinet:
+    ascent: 8
+  emote/icon/player/play_drums:
+    ascent: 8
+  emote/icon/player/play_flute:
+    ascent: 8
+  emote/icon/player/play_guitar_acoustic:
+    ascent: 8
+  emote/icon/player/play_guitar_electric:
+    ascent: 8
+  emote/icon/player/play_harp:
+    ascent: 8
+  emote/icon/player/play_music_box:
+    ascent: 8
+  emote/icon/player/play_ocarina:
+    ascent: 8
+  emote/icon/player/play_piano:
+    ascent: 8
+  emote/icon/player/play_pizzicato:
+    ascent: 8
+  emote/icon/player/play_strings:
+    ascent: 8
+  emote/icon/player/play_synth:
+    ascent: 8
+  emote/icon/player/play_violin:
+    ascent: 8
+  emote/icon/player2/emote_angry:
+    ascent: 8
+  emote/icon/player2/emote_handstand:
+    ascent: 8
+  emote/icon/player2/emote_praise:
+    ascent: 8
+  emote/icon/player2/emote_wave:
+    ascent: 8
+  emote/icon/smith/smith_anvil:
+    ascent: 8
+  emote/icon/smith/smith_anvil_talk:
+    ascent: 8
+  emote/icon/smith/smith_bellows:
+    ascent: 8
+  emote/icon/smith/smith_bellows_talk:
+    ascent: 8
+  emote/icon/smith/smith_helmet:
+    ascent: 8
+  emote/icon/smith/smith_helmet_talk:
+    ascent: 8
+  emote/icon/smith/smith_sit:
+    ascent: 8
+  emote/icon/smith/smith_sit_interact:
+    ascent: 8
+  emote/icon/smith/smith_sit_talk:
+    ascent: 8
+  emote/icon/smith/smith_torch:
+    ascent: 8
+  emote/icon/smith/smith_torch_talk:
+    ascent: 8
+  emote/icon/steve/air_guitar:
+    ascent: 8
+  emote/icon/steve/air_punch:
+    ascent: 8
+  emote/icon/steve/backflip:
+    ascent: 8
+  emote/icon/steve/backflip_vanilla:
+    ascent: 8
+  emote/icon/steve/ballerina:
+    ascent: 8
+  emote/icon/steve/big_brain:
+    ascent: 8
+  emote/icon/steve/bless:
+    ascent: 8
+  emote/icon/steve/booya:
+    ascent: 8
+  emote/icon/steve/booya_2:
+    ascent: 8
+  emote/icon/steve/bouncy:
+    ascent: 8
+  emote/icon/steve/bow:
+    ascent: 8
+  emote/icon/steve/bow2:
+    ascent: 8
+  emote/icon/steve/breakdance:
+    ascent: 8
+  emote/icon/steve/bring_the_energy:
+    ascent: 8
+  emote/icon/steve/bull_rage:
+    ascent: 8
+  emote/icon/steve/bye:
+    ascent: 8
+  emote/icon/steve/clap:
+    ascent: 8
+  emote/icon/steve/clap2:
+    ascent: 8
+  emote/icon/steve/clubpenguin:
+    ascent: 8
+  emote/icon/steve/crawl:
+    ascent: 8
+  emote/icon/steve/cry:
+    ascent: 8
+  emote/icon/steve/dab:
+    ascent: 8
+  emote/icon/steve/dance:
+    ascent: 8
+  emote/icon/steve/dance2:
+    ascent: 8
+  emote/icon/steve/dance_2:
+    ascent: 8
+  emote/icon/steve/dance_3:
+    ascent: 8
+  emote/icon/steve/death:
+    ascent: 8
+  emote/icon/steve/disco:
+    ascent: 8
+  emote/icon/steve/drop_it:
+    ascent: 8
+  emote/icon/steve/evil_laugh:
+    ascent: 8
+  emote/icon/steve/facepalm:
+    ascent: 8
+  emote/icon/steve/facepalm2:
+    ascent: 8
+  emote/icon/steve/facepalm_smash:
+    ascent: 8
+  emote/icon/steve/float:
+    ascent: 8
+  emote/icon/steve/floating_head:
+    ascent: 8
+  emote/icon/steve/floss:
+    ascent: 8
+  emote/icon/steve/flushed_away:
+    ascent: 8
+  emote/icon/steve/gangnam_style:
+    ascent: 8
+  emote/icon/steve/groove_idle:
+    ascent: 8
+  emote/icon/steve/hands_up:
+    ascent: 8
+  emote/icon/steve/handstand:
+    ascent: 8
+  emote/icon/steve/head_banger:
+    ascent: 8
+  emote/icon/steve/headscratch:
+    ascent: 8
+  emote/icon/steve/helicopter:
+    ascent: 8
+  emote/icon/steve/high_knees:
+    ascent: 8
+  emote/icon/steve/hooray:
+    ascent: 8
+  emote/icon/steve/idk:
+    ascent: 8
+  emote/icon/steve/kick:
+    ascent: 8
+  emote/icon/steve/kiss:
+    ascent: 8
+  emote/icon/steve/kiss2:
+    ascent: 8
+  emote/icon/steve/laugh:
+    ascent: 8
+  emote/icon/steve/laughing:
+    ascent: 8
+  emote/icon/steve/meditacion:
+    ascent: 8
+  emote/icon/steve/moonstep:
+    ascent: 8
+  emote/icon/steve/naruto:
+    ascent: 8
+  emote/icon/steve/no:
+    ascent: 8
+  emote/icon/steve/no_parachute:
+    ascent: 8
+  emote/icon/steve/not_today:
+    ascent: 8
+  emote/icon/steve/poll:
+    ascent: 8
+  emote/icon/steve/potty_dance:
+    ascent: 8
+  emote/icon/steve/punch:
+    ascent: 8
+  emote/icon/steve/push-up:
+    ascent: 8
+  emote/icon/steve/quick_stretch:
+    ascent: 8
+  emote/icon/steve/relax:
+    ascent: 8
+  emote/icon/steve/roll:
+    ascent: 8
+  emote/icon/steve/sad:
+    ascent: 8
+  emote/icon/steve/salute:
+    ascent: 8
+  emote/icon/steve/sanic_fast:
+    ascent: 8
+  emote/icon/steve/search:
+    ascent: 8
+  emote/icon/steve/shakie:
+    ascent: 8
+  emote/icon/steve/shrug:
+    ascent: 8
+  emote/icon/steve/sit:
+    ascent: 8
+  emote/icon/steve/sit-up:
+    ascent: 8
+  emote/icon/steve/skip:
+    ascent: 8
+  emote/icon/steve/slap_spin:
+    ascent: 8
+  emote/icon/steve/smack:
+    ascent: 8
+  emote/icon/steve/smash_flip:
+    ascent: 8
+  emote/icon/steve/spiderman:
+    ascent: 8
+  emote/icon/steve/split:
+    ascent: 8
+  emote/icon/steve/splits:
+    ascent: 8
+  emote/icon/steve/sprinkler:
+    ascent: 8
+  emote/icon/steve/sus:
+    ascent: 8
+  emote/icon/steve/tease:
+    ascent: 8
+  emote/icon/steve/the_force:
+    ascent: 8
+  emote/icon/steve/think:
+    ascent: 8
+  emote/icon/steve/thinking:
+    ascent: 8
+  emote/icon/steve/throwhead:
+    ascent: 8
+  emote/icon/steve/twerk:
+    ascent: 8
+  emote/icon/steve/wave:
+    ascent: 8
+  emote/icon/steve/wave2:
+    ascent: 8
+  emote/icon/steve/worm:
+    ascent: 8
+  emote/icon/steve/yawn:
+    ascent: 8
+  emote/icon/steve/yes:
+    ascent: 8
+  emote/ui/empty:
+    ascent: 8
+  emote/ui/ring:
+    ascent: 8
+  emote/ui/tile:
+    ascent: 8
+  emote/ui/tile_on:
+    ascent: 8
+  emote/ui/wheel:
+    ascent: 8
+  item/mat_arcanium:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/mat_egostone:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/mat_ether:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/mat_mythril:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/mat_orichalcum:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/mat_pyrite:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/mat_radiant_lapis:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/mat_solarium:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  item/restore_scroll:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  shipping/ui/panel_176_125:
     ascent: 8

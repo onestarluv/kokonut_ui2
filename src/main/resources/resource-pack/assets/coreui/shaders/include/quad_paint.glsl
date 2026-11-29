@@ -21,6 +21,10 @@ void coreDrawQuad() {
     if (coreStretchIndex == 66) {
         paint = corePositionPaint(texture(Sampler0, texCoord0)) * vec4(vertexColor.rgb, 1.0);
         if (paint.a < 0.1) discard;
+    } else if (coreStretchIndex == 67) {
+        // Screen-size warning banner: the texture as drawn (the vertex colour only carries data).
+        paint = texture(Sampler0, texCoord0);
+        if (paint.a < 0.1) discard;
     } else if (coreStretchIndex == 65) {
         paint = texture(Sampler0, texCoord0);
         ivec4 marker = ivec4(round(paint * 255.0));

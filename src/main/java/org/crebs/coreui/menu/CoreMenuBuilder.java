@@ -25,6 +25,13 @@ public final class CoreMenuBuilder {
     public static final int MAX_WIDTH = 720;
     public static final int MAX_HEIGHT = 480;
     private boolean background = true;
+    private boolean hoverFrame = true;
+
+    /** No shared hover frame (render/HoverFrame) around click areas: for menus whose look it does not suit. */
+    public CoreMenuBuilder noHoverFrame() {
+        hoverFrame = false;
+        return this;
+    }
 
     /** Skips the theme panel so image glyphs can provide the whole background. */
     public CoreMenuBuilder noBackground() {
@@ -65,8 +72,16 @@ public final class CoreMenuBuilder {
             return this;
         }
 
+        private org.crebs.coreui.menu.element.Bounds frame;
+
+        /** Draws the shared hover frame (render/HoverFrame) around this rectangle (menu coordinates) instead of the area. */
+        public HotspotBuilder frame(int x, int y, int width, int height) {
+            frame = new org.crebs.coreui.menu.element.Bounds(x, y, width, height);
+            return this;
+        }
+
         protected HotspotBuilder self() { return this; }
-        protected MenuElement create() { return new HotspotElement(properties(), onClick, hover, url); }
+        protected MenuElement create() { return new HotspotElement(properties(), onClick, hover, url, frame); }
     }
 
     public CoreMenuBuilder(String id) {
@@ -252,7 +267,7 @@ public final class CoreMenuBuilder {
         }
         Component visibleHeader = headerEnabled ? Objects.requireNonNullElse(header, title) : null;
         return new CoreMenu(id, title, visibleHeader,
-                defaultPage, theme, width, height, rememberValues, elements, background);
+                defaultPage, theme, width, height, rememberValues, elements, background, hoverFrame);
     }
 
     public abstract class ElementBuilder<B extends ElementBuilder<B>> {

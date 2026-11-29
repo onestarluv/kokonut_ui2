@@ -103,6 +103,7 @@ public final class ShopTrades {
                 finish(player, false, "정산 중 오류가 나서 아이템을 돌려드렸어요.", done);
                 return;
             }
+            if (tiered) SellPriceLore.refresh(player); // 구간이 바뀌었을 수 있다
             String label = product.currency().label;
             String note = pay + 0.005 < gross
                     ? " · 판매 단가 구간 적용, 기본 " + product.currency().format(gross) + " " + label : "";

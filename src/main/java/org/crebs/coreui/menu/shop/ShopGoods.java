@@ -86,8 +86,13 @@ public final class ShopGoods {
         }
     }
 
+    /** The Nexo id of {@code stack}, or null (also while Nexo is off). */
+    public static String nexoIdOf(ItemStack stack) {
+        return stack.hasItemMeta() ? nexoId(stack) : null;
+    }
+
     /** "common" … "mystic" for a Kokonut-Fishing fish, else null. */
-    private static String fishGrade(ItemStack stack) {
+    static String fishGrade(ItemStack stack) {
         if (!stack.hasItemMeta()) return null;
         String id = stack.getItemMeta().getPersistentDataContainer().get(FISH_ITEM, PersistentDataType.STRING);
         if (id == null) id = nexoId(stack);

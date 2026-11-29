@@ -7,7 +7,7 @@ version: '${version}'
 main: org.crebs.coreui.CoreUi
 api-version: '26.3'
 load: POSTWORLD
-softdepend: [Kokonut-Core, Kokonut-Enchants, Kokonut-Mail, Kokonut_HUD, BetterHud, kokonut_damage, kokonut_particle, Kokonut_Pets, Nexo]
+softdepend: [Kokonut-Core, Kokonut-Enchants, Kokonut-Mail, Kokonut_HUD, BetterHud, kokonut_damage, kokonut_particle, Kokonut_Pets, Nexo, Kokonut_Model, kokonut_ineteraction]
 commands:
   메인메뉴:
     description: 메인 메뉴 열기 (이동·도감·꾸미기·우편함·설정)
@@ -17,6 +17,10 @@ commands:
     description: 아이템 도감 열기 (현재 샘플 데이터)
     usage: /도감
     permission: coreui.dex
+  감정표현:
+    description: 감정표현 휠 열기, /감정표현 편집 = 휠 칸 바꾸기
+    usage: /감정표현 [편집]
+    permission: coreui.emote
   coreui:
     description: Opens the CoreUi demo or rebuilds its resource pack
     usage: /coreui demo [light|dark] | /coreui quest [npc <giver> [player]] | /coreui skill | /coreui gem | /coreui travel | /coreui furniture [player] | /coreui smithy [player] | /coreui shop <id> [player] | /coreui reload
@@ -24,6 +28,9 @@ permissions:
   coreui.demo:
     default: op
   # Sample data only for now; open to everyone once real collection data is connected.
+  # 감정표현 휠 (프로토타입). 재생은 Kokonut_Model 의 players/<모델>.bbmodel (emotes.yml), 칸은 DB <접두사>emote_slots.
+  coreui.emote:
+    default: op
   coreui.dex:
     default: op
   # Prototype: 이동·꾸미기·설정 are not wired yet.

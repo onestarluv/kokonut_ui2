@@ -88,6 +88,7 @@ public final class QuestMenu {
     /** One frame; pure apart from the callbacks, so offline checks and the preview tool can build it. */
     static CoreMenu build(Map<String, Glyph> g, QuestCatalog catalog, State state, QuestProgress.View progress, Actions act) {
         BookCanvas c = new BookCanvas(g, ID, "퀘스트");
+        c.b.noHoverFrame(); // 퀘스트 일지에는 공통 마우스 올림 테두리가 어울리지 않는다.
         List<Quest> shown = catalog.quests().stream().filter(q -> progress.status(q) == state.filter()).toList();
         long active = catalog.quests().stream().filter(q -> progress.status(q) == Status.ACTIVE).count();
         int pages = Math.max(1, (shown.size() + ROWS - 1) / ROWS), page = Math.clamp(state.page(), 0, pages - 1);

@@ -73,7 +73,11 @@ public final class MenuRenderer {
     private int overlayLine() { return canvasRows() - 1; }
 
     public Dialog render(MenuSession session, long tick) {
-        Component canvas = renderContent(session, tick);
+        return dialog(session, renderContent(session, tick));
+    }
+
+    /** The dialog around an already rendered canvas (see {@link #renderContent}). */
+    public static Dialog dialog(MenuSession session, Component canvas) {
         return Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(NATIVE_TITLE).externalTitle(session.getMenu().getTitle())
                         .pause(false).canCloseWithEscape(true).afterAction(DialogBase.DialogAfterAction.NONE)
@@ -136,8 +140,11 @@ public final class MenuRenderer {
                 case DisplayElement display -> display(display);
                 case HotspotElement hotspot -> {
                     if (popupArea != null && hotspot.bounds().overlaps(popupArea)) break;
-                    if (hotspot.url() != null) hitBoxes.add(new HitBox(hotspot.bounds(), null, overlay, paintingHeader, hotspot.hover(), hotspot.url()));
-                    else hitBox(hotspot.bounds(), session.registerClick(hotspot, hotspot.onClick()), hotspot.hover());
+                    if (hotspot.url() != null) hitBoxes.add(new HitBox(hotspot.bounds(), null, overlay, paintingHeader, hotspot.hover(), hotspot.url(), hotspot.frame()));
+                    else {
+                        Key click = session.registerClick(hotspot, hotspot.onClick());
+                        if (click != null) hitBoxes.add(new HitBox(hotspot.bounds(), click, overlay, paintingHeader, hotspot.hover(), null, hotspot.frame()));
+                    }
                 }
                 default -> throw new IllegalStateException("Unexpected value: " + element);
             }
@@ -154,6 +161,7 @@ public final class MenuRenderer {
         }
         overlay = false;
         renderHitBoxes();
+        overlayContent = overlayContent.append(screenWarning());
         Component body = Component.empty().shadowColor(ShadowColor.none());
         int count = canvasRows();
         for (int row = 0; row < count; row++) {
@@ -169,6 +177,28 @@ public final class MenuRenderer {
             }
         }
         return body;
+    }
+
+    private static final Key SCREEN_WARNING_FONT = Key.key("coreui", "screen_warning");
+    private static final int SCREEN_WARNING_ADVANCE = 217;
+    /** Vanilla dialog header and footer (33 px each) around the scrolling body. */
+    private static final int DIALOG_CHROME_HEIGHT = 66;
+    /** Body width is the canvas + 31 (see {@link #render}); a few more px for the scroll bar and margins. */
+    private static final int DIALOG_CHROME_WIDTH = 40;
+
+    /**
+     * "화면이 작아요" banner, sent with every menu at the start of the overlay line. The client's text shader
+     * (stretch_quads.glsl, kind 3) shows it only while the GUI-scaled screen is smaller than the menu, so the server
+     * needs no knowledge of the player's window or GUI scale. The shadow colour carries the needed size in 4 px units
+     * and how many 9 px rows the overlay line sits below the canvas top.
+     */
+    private Component screenWarning() {
+        int width = Math.min(255, (canvasWidth(session.getMenu()) + DIALOG_CHROME_WIDTH + 3) / 4);
+        int height = Math.min(255, (canvasRows() * 9 + DIALOG_CHROME_HEIGHT + 3) / 4);
+        int rowsUp = Math.min(127, overlayLine());
+        int argb = 250 << 24 | width << 16 | height << 8 | rowsUp;
+        return Component.text("").font(SCREEN_WARNING_FONT).color(TextColor.color(0xFFFFFF))
+                .shadowColor(ShadowColor.shadowColor(argb)).append(space(-SCREEN_WARNING_ADVANCE));
     }
 
     private void header() {
@@ -433,7 +463,7 @@ public final class MenuRenderer {
 
     /** {@code url}: a link opened by the client instead of a server click ({@code click} is then null). */
     private record HitBox(Bounds bounds, Key click, boolean popup, boolean header,
-                          net.kyori.adventure.text.event.HoverEventSource<?> hover, String url) {
+                          net.kyori.adventure.text.event.HoverEventSource<?> hover, String url, Bounds frame) {
     }
 
     private void hitBox(Bounds bounds, Key click) {
@@ -442,13 +472,18 @@ public final class MenuRenderer {
 
     private void hitBox(Bounds bounds, Key click, net.kyori.adventure.text.event.HoverEventSource<?> hover) {
         if (click == null) return;
-        hitBoxes.add(new HitBox(bounds, click, overlay, paintingHeader, hover, null));
+        hitBoxes.add(new HitBox(bounds, click, overlay, paintingHeader, hover, null, null));
     }
 
     private void renderHitBoxes() {
         for (HitBox hit : hitBoxes) {
             paintingHeader = hit.header();
             for (Bounds b : hit.header() || hit.popup() || popupArea == null ? List.of(hit.bounds()) : subtract(hit.bounds(), popupArea)) {
+            // Every click area gets the shared hover frame (HoverFrame), carried by its tooltip.
+            Bounds f = hit.frame() != null ? hit.frame() : b;
+            int canvasX = (canvasWidth(session.getMenu()) - session.getMenu().getWidth()) / 2 + f.x();
+            var hover = !session.getMenu().hasHoverFrame() ? hit.hover() : HoverFrame.framed(hit.hover(),
+                    HoverFrame.frame(canvasX, f.y() + contentTop(), f.width(), f.height(), canvasRows()));
             for (int y = 0; y < b.height(); y += 9) {
                 int height = Math.min(9, b.height() - y);
                 int baselineAdjustment = height == 9 ? 0 : 8 - height;
@@ -464,7 +499,7 @@ public final class MenuRenderer {
                         remaining -= span;
                     }
                 }
-                if (hit.hover() != null) content = content.hoverEvent(hit.hover());
+                if (hover != null) content = content.hoverEvent(hover);
                 if (hit.url() != null) content = content.clickEvent(ClickEvent.openUrl(hit.url()));
                 placeAtLine(b.x(), Math.floorDiv(baseline, 9), content, b.width(), hit.click());
             }

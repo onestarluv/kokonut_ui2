@@ -23,6 +23,7 @@ public final class ShopRegistry {
         shops = java.util.Collections.unmodifiableMap(ShopCatalog.loadAll(yaml, problem -> plugin.getLogger().warning("shops.yml: " + problem)));
         tiers = SellTiers.load(yaml, problem -> plugin.getLogger().warning("shops.yml: " + problem));
         ShopGoods.reset();
+        SellPrices.rebuild(shops.values());
         plugin.getLogger().info("Loaded " + shops.size() + " shop(s) from shops.yml");
     }
 

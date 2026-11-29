@@ -356,7 +356,8 @@ public final class TitleMenu {
 
         Canvas(Map<String, Glyph> g, String id, String title) {
             this.g = g;
-            this.b = CoreMenu.builder(id).title(Component.text(title)).theme(ThemeColour.DARK).noBackground().size(WIDTH, HEIGHT);
+            // 꾸미기 화면(칭호·색 닉네임·데미지 스킨·잔상)에는 공통 마우스 올림 테두리가 어울리지 않아 끈다.
+            this.b = CoreMenu.builder(id).title(Component.text(title)).theme(ThemeColour.DARK).noBackground().noHoverFrame().size(WIDTH, HEIGHT);
         }
 
         void image(String id, int x, int y) {

@@ -71,6 +71,7 @@ public final class QuestOfferMenu {
     /** One frame; pure apart from the callbacks, so offline checks and the preview tool can build it. */
     static CoreMenu build(Map<String, Glyph> g, QuestCatalog catalog, State state, QuestProgress.View progress, Actions act) {
         BookCanvas c = new BookCanvas(g, ID, "의뢰");
+        c.b.noHoverFrame(); // 퀘스트 화면과 같이 공통 마우스 올림 테두리를 쓰지 않는다.
         Giver giver = catalog.giver(state.giver());
         // Finished quests drop off the NPC's list (they stay in the journal's 완료 filter).
         List<Quest> quests = catalog.from(giver).stream().filter(q -> progress.status(q) != Status.DONE).toList();

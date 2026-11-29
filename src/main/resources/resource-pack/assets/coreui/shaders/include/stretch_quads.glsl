@@ -16,6 +16,8 @@ CORE_LOCATION(11) flat out int coreStretchIndex;
 CORE_LOCATION(12) out vec2 coreStretchSize;
 CORE_LOCATION(13) flat out float corePopupOpacity;
 CORE_LOCATION(14) flat out ivec2 coreSkinOrigin;
+/** Size (px) of the glyph whose corner coreGlyphCorner found, for markers that carry it (kind 4). */
+ivec2 coreMarkerSize = ivec2(0);
 
 float corePopupFade(ivec4 data, int mode) {
     float start = float((data.g >> 1) | (data.b << 7));
@@ -69,6 +71,13 @@ bool coreGlyphCorner(out vec2 corner, out float layerOffset, out int kind, out i
             continue;
         }
         ivec4 marker = ivec4(texelFetch(Sampler0, texel, 0) * 255.0 + 0.5);
+        if (marker.r == 250 && marker.a == 1) {
+            // Hover glyph: the corner is the one this candidate looks inward from; g, b = width - 1, height - 1.
+            kind = 4;
+            corner = vec2(candidate >= 2 ? 1.0 : 0.0, candidate == 1 || candidate == 2 ? 1.0 : 0.0);
+            coreMarkerSize = ivec2(marker.g + 1, marker.b + 1);
+            return true;
+        }
         if (marker.r == 252 && marker.g == 239 && marker.a == 1
                 && (marker.b == 1 || marker.b == 2 || marker.b == 4 || marker.b == 8)) {
             kind = 2;
@@ -77,6 +86,15 @@ bool coreGlyphCorner(out vec2 corner, out float layerOffset, out int kind, out i
                 marker.b == 4 || marker.b == 8 ? 1.0 : 0.0
             );
             skinOrigin = texel - ivec2(corner * 21.0) + ivec2(1);
+            return true;
+        }
+        if (marker.r == 251 && marker.g == 239 && marker.a == 1
+                && (marker.b == 1 || marker.b == 2 || marker.b == 4 || marker.b == 8)) {
+            kind = 3;
+            corner = vec2(
+                marker.b == 2 || marker.b == 8 ? 1.0 : 0.0,
+                marker.b == 4 || marker.b == 8 ? 1.0 : 0.0
+            );
             return true;
         }
         if (marker.r == 253 && marker.g >= 195 && marker.g <= 239 && marker.a == 1) {
@@ -100,6 +118,52 @@ bool coreGlyphCorner(out vec2 corner, out float layerOffset, out int kind, out i
     return false;
 }
 
+/*
+ * "Screen too small" banner (font coreui:screen_warning, MenuRenderer.screenWarning). Only the shadow copy draws it;
+ * its colour carries the menu's needed GUI size (r = width / 4, g = height / 4) and b = rows from its line up to the
+ * top of the menu canvas. Hidden while the GUI-scaled screen fits the menu, else moved to the top-left of the
+ * visible canvas (the dialog's scroll area clips anything above it). Size must match tools/screen_warning.py.
+ */
+const vec2 CORE_SCREEN_WARNING_SIZE = vec2(216.0, 44.0);
+const int CORE_SCREEN_WARNING_ALPHA = 250;
+const float CORE_DIALOG_HEADER = 33.0;
+
+vec2 coreScreenWarning(ivec4 data, vec2 corner) {
+    if (data.a != CORE_SCREEN_WARNING_ALPHA) return vec2(0.0);
+    vec2 screen = 2.0 / abs(vec2(ProjMat[0][0], ProjMat[1][1]));
+    vec2 needed = vec2(float(data.r), float(data.g)) * 4.0;
+    if (screen.x >= needed.x && screen.y >= needed.y) return vec2(0.0);
+    // The shadow copy sits one pixel right and down of the glyph.
+    vec2 topLeft = Position.xy - vec2(1.0) - corner * CORE_SCREEN_WARNING_SIZE;
+    float canvasTop = topLeft.y - float(data.b & 127) * 9.0;
+    vec2 target = vec2(max(topLeft.x, 0.0), max(canvasTop, CORE_DIALOG_HEADER)) + vec2(4.0);
+    coreStretchIndex = 67;
+    return target - topLeft - vec2(1.0);
+}
+
+/*
+ * Hover highlight (font glyphs emote/hover/*, EmoteMenu): a glyph in a tooltip (an item tooltip whose style has no
+ * background, so only the glyph shows) is moved from the mouse to a fixed place on the dialog canvas. Only the shadow
+ * copy draws it (alpha 247); its colour carries the canvas x (9 bits: r + b bit 0), y (9 bits: g + b bit 7) and the
+ * canvas rows (b bits 1-6). MenuRenderer also frames every click area this way (render/HoverFrame). The canvas origin follows the vanilla dialog layout for MenuRenderer's 480 px canvas (plain message
+ * 511 wide, dialog list without buttons): body column = text (rows * 9 + 8) + 10, scroll area 20 px wider than the
+ * text, placed at y = min(header 33 + 30, height - footer 5 - its height), centred; the text line starts 15 px into
+ * the widget, 4 px down, and glyphs with ascent 8 draw 1 px above their line.
+ */
+const int CORE_HOVER_ALPHA = 247;
+
+vec2 coreHoverGlyph(ivec4 data, vec2 corner) {
+    if (data.a != CORE_HOVER_ALPHA) return vec2(0.0);
+    vec2 screen = floor(2.0 / abs(vec2(ProjMat[0][0], ProjMat[1][1])) + 0.5);
+    float rows = float((data.b >> 1) & 63);
+    float scrollHeight = min(rows * 9.0 + 18.0, screen.y - 38.0);
+    float textTop = min(63.0, screen.y - 5.0 - scrollHeight) + 4.0;
+    float left = float(int((screen.x - 531.0) * 0.5)) + 25.0;
+    vec2 target = vec2(left + float(data.r | ((data.b & 1) << 8)), textTop - 1.0 + float(data.g | ((data.b & 128) << 1)));
+    coreStretchIndex = 67;
+    return target + corner * vec2(coreMarkerSize) - Position.xy;
+}
+
 vec2 coreOffset(ivec4 data) {
     vec2 corner;
     float layerOffset;
@@ -107,6 +171,8 @@ vec2 coreOffset(ivec4 data) {
     ivec2 skinOrigin;
     bool marked = coreGlyphCorner(corner, layerOffset, kind, skinOrigin);
     if (marked) coreStretchIndex = -2;
+    if (marked && kind == 3) return coreScreenWarning(data, corner);
+    if (marked && kind == 4) return coreHoverGlyph(data, corner);
     if (marked && kind == 0 && data.a >= CORE_STRETCH_FIRST && data.a <= CORE_STRETCH_LAST) {
         int width = data.r | ((data.g & 1) << 8);
         int height = ((data.g >> 1) & 127) | ((data.b & 3) << 7);

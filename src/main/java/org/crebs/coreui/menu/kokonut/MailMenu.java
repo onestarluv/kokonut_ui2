@@ -50,7 +50,7 @@ public final class MailMenu {
     /** An item as the screen needs it: vanilla icon key, stack size and the client-rendered tooltip. */
     record Slot(String key, int amount, net.kyori.adventure.text.event.HoverEventSource<?> hover) {
         static Slot of(ItemStack item) {
-            return item == null ? null : new Slot(item.getType().getKey().getKey(), item.getAmount(), item.asHoverEvent());
+            return item == null ? null : new Slot(item.getType().getKey().getKey(), item.getAmount(), item.clone());
         }
     }
 

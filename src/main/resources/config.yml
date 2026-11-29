@@ -10,3 +10,8 @@ links:
   wiki: "https://wiki.egoverse.kr"
   minelist: ""
   discord: ""
+
+# 판매 상자 (Nexo 블록 sell_box): 이 간격(초)마다 정각에 한꺼번에 팔린다. 300 = 6:00, 6:05, 6:10 … 6:55.
+# 판매가는 shops.yml 판매 상점의 기본가. (예전 키 delay-seconds 도 읽는다)
+shipping-bin:
+  interval-seconds: 300

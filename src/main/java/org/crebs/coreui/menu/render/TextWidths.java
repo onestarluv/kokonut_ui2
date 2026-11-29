@@ -26,6 +26,13 @@ public final class TextWidths {
     private static final Map<Integer, Float> GALMURI = load("/coreui-widths.properties");
     private static final Map<Integer, Float> VANILLA = load("/vanilla-ascii-widths.properties");
     private static volatile Set<Integer> vanillaChars = parse(DEFAULT_VANILLA_CHARS);
+    /**
+     * Currency signs drawn as coins, the same pictures as Nexo's {@code minecraft:default} font
+     * ({@code plugins/Nexo/pack/assets/minecraft/font/default.json}, also used by SellPriceLore): {@code $} = silver,
+     * U+20A9 ({@code ₩}) = gold. 16 px textures shown 8 px high, so each advances 9 px. Never colour them.
+     */
+    static final Map<Integer, String> COINS = Map.of((int) '$', "kokonut:font/silver.png", 0x20A9, "kokonut:font/gold.png");
+    static final float COIN_ADVANCE = 9;
 
     private TextWidths() {
     }
@@ -69,7 +76,7 @@ public final class TextWidths {
         String value = component instanceof TextComponent text ? text.content() : plain(component.children(List.of()));
         float width = 0;
         for (int cp : value.codePoints().toArray()) {
-            width += vanilla.contains(cp) ? VANILLA.get(cp) : GALMURI.getOrDefault(cp, 6f);
+            width += COINS.containsKey(cp) ? COIN_ADVANCE : vanilla.contains(cp) ? VANILLA.get(cp) : GALMURI.getOrDefault(cp, 6f);
             if (bold) width += 1;
         }
         for (Component child : component.children()) width += exactWidth(child, vanilla, bold);
@@ -129,12 +136,19 @@ public final class TextWidths {
                 "type", "ttf", "file", "coreui:galmuri11.ttf", "shift", List.of(0, offset - 0.5),
                 "size", 8, "oversample", 16));
         Gson gson = new Gson();
-        if (vanilla.isEmpty()) return gson.toJson(Map.of("providers", List.of(ttf)));
+        // Coins first: an earlier provider wins, so "$" and "₩" never come from Galmuri. Same top as the ASCII cells.
+        List<Map<String, Object>> providers = new ArrayList<>();
+        COINS.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(coin -> providers.add(Map.of(
+                "type", "bitmap", "file", coin.getValue(), "height", 8, "ascent", 8 - offset,
+                "chars", List.of(new String(Character.toChars(coin.getKey()))))));
+        if (vanilla.isEmpty()) {
+            providers.add(ttf);
+            return gson.toJson(Map.of("providers", providers));
+        }
 
         StringBuilder skip = new StringBuilder();
         vanilla.stream().sorted().forEach(skip::appendCodePoint);
         ttf.put("skip", skip.toString());
-        List<Map<String, Object>> providers = new ArrayList<>();
         providers.add(ttf);
         if (vanilla.contains((int) ' ')) providers.add(Map.of("type", "space", "advances", Map.of(" ", 4)));
         List<String> rows = new ArrayList<>();

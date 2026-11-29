@@ -35,6 +35,19 @@ public final class CoreViews {
         } catch (LinkageError olderCore) {
             // Core without villages: the 마을 tab says the screen is not available.
         }
+        try {
+            Nicknames.register(coreUi);
+        } catch (LinkageError olderCore) {
+            // Core without NicknameView: /닉네임 keeps Core's plain dialog.
+        }
+    }
+
+    /** {@code /닉네임} opens the 이름 변경 신청서 ({@link NicknameMenu}). */
+    private static final class Nicknames {
+        static void register(CoreUi coreUi) {
+            coreUi.getServer().getServicesManager().register(kr.gomsv.kokonutCore.api.nickname.NicknameView.class,
+                    player -> NicknameMenu.open(coreUi, player), coreUi, ServicePriority.Normal);
+        }
     }
 
     /** The title screen; false when Core's title service is missing or the glyphs are not loaded. */

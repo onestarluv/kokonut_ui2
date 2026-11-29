@@ -1,0 +1,128 @@
+# tools/emote_art.py 가 만든다 (손으로 고치지 말 것). 감정표현 = Kokonut_Model 플레이어 모델 애니메이션.
+# id = <모델>:<애니메이션>, 그림 = 글리프 emote/icon|hicon|big/<모델>/<애니메이션>.
+categories: ["기본", "동작", "연주", "대장장이"]
+emotes:
+  - {model: "player2", animation: "emote_wave", name: "인사", category: "기본"}
+  - {model: "player2", animation: "emote_angry", name: "화내기", category: "기본"}
+  - {model: "player2", animation: "emote_handstand", name: "물구나무", category: "기본"}
+  - {model: "player2", animation: "emote_praise", name: "칭찬하기", category: "기본"}
+  - {model: "steve", animation: "roll", name: "구르기", category: "동작"}
+  - {model: "steve", animation: "evil_laugh", name: "사악한 웃음", category: "동작"}
+  - {model: "steve", animation: "big_brain", name: "천재", category: "동작"}
+  - {model: "steve", animation: "air_punch", name: "허공 펀치", category: "동작"}
+  - {model: "steve", animation: "ballerina", name: "발레", category: "동작"}
+  - {model: "steve", animation: "smash_flip", name: "내려찍기", category: "동작"}
+  - {model: "steve", animation: "drop_it", name: "드롭잇", category: "동작"}
+  - {model: "steve", animation: "air_guitar", name: "에어 기타", category: "동작"}
+  - {model: "steve", animation: "head_banger", name: "헤드뱅잉", category: "동작"}
+  - {model: "steve", animation: "no_parachute", name: "맨몸 낙하", category: "동작"}
+  - {model: "steve", animation: "bring_the_energy", name: "기운 내", category: "동작"}
+  - {model: "steve", animation: "twerk", name: "트월킹", category: "동작"}
+  - {model: "steve", animation: "flushed_away", name: "휩쓸리기", category: "동작"}
+  - {model: "steve", animation: "gangnam_style", name: "강남스타일", category: "동작"}
+  - {model: "steve", animation: "the_force", name: "포스", category: "동작"}
+  - {model: "steve", animation: "helicopter", name: "헬리콥터", category: "동작"}
+  - {model: "steve", animation: "high_knees", name: "제자리 뛰기", category: "동작"}
+  - {model: "steve", animation: "sanic_fast", name: "초고속 달리기", category: "동작"}
+  - {model: "steve", animation: "float", name: "둥둥", category: "동작"}
+  - {model: "steve", animation: "search", name: "두리번", category: "동작"}
+  - {model: "steve", animation: "sus", name: "수상해", category: "동작"}
+  - {model: "steve", animation: "floating_head", name: "머리 둥둥", category: "동작"}
+  - {model: "steve", animation: "bouncy", name: "통통", category: "동작"}
+  - {model: "steve", animation: "sprinkler", name: "스프링클러", category: "동작"}
+  - {model: "steve", animation: "slap_spin", name: "회전 따귀", category: "동작"}
+  - {model: "steve", animation: "facepalm_smash", name: "이마 쾅", category: "동작"}
+  - {model: "steve", animation: "not_today", name: "오늘은 안 돼", category: "동작"}
+  - {model: "steve", animation: "bull_rage", name: "황소 돌진", category: "동작"}
+  - {model: "steve", animation: "hands_up", name: "손들어", category: "동작"}
+  - {model: "steve", animation: "quick_stretch", name: "기지개", category: "동작"}
+  - {model: "steve", animation: "smack", name: "찰싹", category: "동작"}
+  - {model: "steve", animation: "splits", name: "다리 찢기", category: "동작"}
+  - {model: "steve", animation: "potty_dance", name: "화장실 급해", category: "동작"}
+  - {model: "steve", animation: "backflip", name: "백플립", category: "동작"}
+  - {model: "steve", animation: "bow", name: "꾸벅", category: "동작"}
+  - {model: "steve", animation: "breakdance", name: "브레이크댄스", category: "동작"}
+  - {model: "steve", animation: "clap", name: "박수", category: "동작"}
+  - {model: "steve", animation: "clubpenguin", name: "펭귄 춤", category: "동작"}
+  - {model: "steve", animation: "dab", name: "댑", category: "동작"}
+  - {model: "steve", animation: "facepalm", name: "이마 짚기", category: "동작"}
+  - {model: "steve", animation: "floss", name: "플로스", category: "동작"}
+  - {model: "steve", animation: "groove_idle", name: "리듬 타기", category: "동작"}
+  - {model: "steve", animation: "headscratch", name: "머리 긁적", category: "동작"}
+  - {model: "steve", animation: "laughing", name: "웃음", category: "동작"}
+  - {model: "steve", animation: "moonstep", name: "문워크", category: "동작"}
+  - {model: "steve", animation: "shrug", name: "으쓱", category: "동작"}
+  - {model: "steve", animation: "spiderman", name: "스파이더맨", category: "동작"}
+  - {model: "steve", animation: "thinking", name: "생각 중", category: "동작"}
+  - {model: "steve", animation: "wave", name: "손 흔들기", category: "동작"}
+  - {model: "steve", animation: "worm", name: "웜 댄스", category: "동작"}
+  - {model: "steve", animation: "meditacion", name: "명상", category: "동작"}
+  - {model: "steve", animation: "shakie", name: "부들부들", category: "동작"}
+  - {model: "steve", animation: "throwhead", name: "머리 던지기", category: "동작"}
+  - {model: "steve", animation: "kiss", name: "뽀뽀", category: "동작"}
+  - {model: "steve", animation: "backflip_vanilla", name: "공중돌기", category: "동작"}
+  - {model: "steve", animation: "death", name: "쓰러지기", category: "동작"}
+  - {model: "steve", animation: "idk", name: "몰라", category: "동작"}
+  - {model: "steve", animation: "bless", name: "축복", category: "동작"}
+  - {model: "steve", animation: "bye", name: "잘 가", category: "동작"}
+  - {model: "steve", animation: "poll", name: "투표", category: "동작"}
+  - {model: "steve", animation: "booya", name: "부야", category: "동작"}
+  - {model: "steve", animation: "booya_2", name: "부야 2", category: "동작"}
+  - {model: "steve", animation: "naruto", name: "나루토 달리기", category: "동작"}
+  - {model: "steve", animation: "dance", name: "춤 1", category: "동작"}
+  - {model: "steve", animation: "dance_2", name: "춤 2", category: "동작"}
+  - {model: "steve", animation: "dance_3", name: "춤 3", category: "동작"}
+  - {model: "steve", animation: "relax", name: "휴식", category: "동작"}
+  - {model: "steve", animation: "crawl", name: "기어가기", category: "동작"}
+  - {model: "steve", animation: "disco", name: "디스코", category: "동작"}
+  - {model: "steve", animation: "wave2", name: "손 흔들기 2", category: "동작"}
+  - {model: "steve", animation: "split", name: "다리 찢기 2", category: "동작"}
+  - {model: "steve", animation: "push-up", name: "팔굽혀펴기", category: "동작"}
+  - {model: "steve", animation: "kick", name: "발차기", category: "동작"}
+  - {model: "steve", animation: "punch", name: "주먹", category: "동작"}
+  - {model: "steve", animation: "dance2", name: "춤 4", category: "동작"}
+  - {model: "steve", animation: "kiss2", name: "뽀뽀 2", category: "동작"}
+  - {model: "steve", animation: "salute", name: "경례", category: "동작"}
+  - {model: "steve", animation: "bow2", name: "꾸벅 2", category: "동작"}
+  - {model: "steve", animation: "skip", name: "깡총", category: "동작"}
+  - {model: "steve", animation: "clap2", name: "박수 2", category: "동작"}
+  - {model: "steve", animation: "facepalm2", name: "이마 짚기 2", category: "동작"}
+  - {model: "steve", animation: "handstand", name: "물구나무 2", category: "동작"}
+  - {model: "steve", animation: "laugh", name: "웃음 2", category: "동작"}
+  - {model: "steve", animation: "think", name: "생각 중 2", category: "동작"}
+  - {model: "steve", animation: "sit", name: "앉기", category: "동작"}
+  - {model: "steve", animation: "yes", name: "끄덕", category: "동작"}
+  - {model: "steve", animation: "no", name: "도리도리", category: "동작"}
+  - {model: "steve", animation: "tease", name: "놀리기", category: "동작"}
+  - {model: "steve", animation: "sit-up", name: "윗몸일으키기", category: "동작"}
+  - {model: "steve", animation: "hooray", name: "만세", category: "동작"}
+  - {model: "steve", animation: "yawn", name: "하품", category: "동작"}
+  - {model: "steve", animation: "sad", name: "슬픔", category: "동작"}
+  - {model: "steve", animation: "cry", name: "울기", category: "동작"}
+  - {model: "player", animation: "play_piano", name: "피아노", category: "연주"}
+  - {model: "player", animation: "play_guitar_acoustic", name: "통기타", category: "연주"}
+  - {model: "player", animation: "play_guitar_electric", name: "일렉 기타", category: "연주"}
+  - {model: "player", animation: "play_bass", name: "베이스", category: "연주"}
+  - {model: "player", animation: "play_harp", name: "하프", category: "연주"}
+  - {model: "player", animation: "play_flute", name: "플루트", category: "연주"}
+  - {model: "player", animation: "play_violin", name: "바이올린", category: "연주"}
+  - {model: "player", animation: "play_ocarina", name: "오카리나", category: "연주"}
+  - {model: "player", animation: "play_drums", name: "드럼", category: "연주"}
+  - {model: "player", animation: "play_clarinet", name: "클라리넷", category: "연주"}
+  - {model: "player", animation: "play_music_box", name: "오르골", category: "연주"}
+  - {model: "player", animation: "play_synth", name: "신시사이저", category: "연주"}
+  - {model: "player", animation: "play_strings", name: "현악", category: "연주"}
+  - {model: "player", animation: "play_pizzicato", name: "피치카토", category: "연주"}
+  - {model: "player", animation: "leap", name: "도약", category: "연주"}
+  - {model: "player", animation: "leap_land", name: "착지", category: "연주"}
+  - {model: "smith", animation: "smith_anvil", name: "모루 두드리기", category: "대장장이"}
+  - {model: "smith", animation: "smith_bellows", name: "풀무질", category: "대장장이"}
+  - {model: "smith", animation: "smith_torch", name: "토치 작업", category: "대장장이"}
+  - {model: "smith", animation: "smith_helmet", name: "투구 손질", category: "대장장이"}
+  - {model: "smith", animation: "smith_sit", name: "앉아 쉬기", category: "대장장이"}
+  - {model: "smith", animation: "smith_sit_interact", name: "앉아서 손짓", category: "대장장이"}
+  - {model: "smith", animation: "smith_anvil_talk", name: "모루 대화", category: "대장장이"}
+  - {model: "smith", animation: "smith_bellows_talk", name: "풀무 대화", category: "대장장이"}
+  - {model: "smith", animation: "smith_torch_talk", name: "토치 대화", category: "대장장이"}
+  - {model: "smith", animation: "smith_helmet_talk", name: "투구 대화", category: "대장장이"}
+  - {model: "smith", animation: "smith_sit_talk", name: "앉아 대화", category: "대장장이"}

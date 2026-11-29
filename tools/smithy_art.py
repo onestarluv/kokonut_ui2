@@ -1,14 +1,18 @@
 """Blacksmith screen art (menu/smithy/SmithyMenu): dark forge panel, tabs, slots, anvil, upgrade pips, odds digits,
 artisan gauge, buttons, breakthrough orbs and beams, glows. Writes PNG glyphs to
-src/main/resources/bundled-glyphs/smithy/ and the 48 px gear icons (client textures, no PNG) to
-src/main/resources/bundled-smithy-glyphs.yml, and adds the new PNGs to bundled-glyphs.yml (ascent 8).
+src/main/resources/bundled-glyphs/smithy/ and the 48 px gear icons to src/main/resources/bundled-smithy-glyphs.yml
+(client textures, no PNG), and adds the new PNGs to bundled-glyphs.yml (ascent 8). Gear that has a 3D model in the
+Nexo pack (its pack/assets/minecraft/items/<key>.json points at a model with elements) is rendered to a PNG
+instead (bundled-glyphs/smithy/item/<key>.png, and item/<key>.png for the shared 16 px icon every screen draws),
+which wins over the font entry; rerun after the models change.
 
 The mockup it follows: docs/smithy-mock-*.png. Coordinates in SmithyMenu are GUI pixels of a 420 x 252 screen.
 Glyphs must be at most 256 px each way, so the background is two 210 x 252 tiles. Pixels under 10 % alpha are
 discarded by the text shader, so glows stop at that step.
 
-usage (from Kokonut_UI): py -I tools/smithy_art.py <client 26.3 jar> [<hammer icon png>]
+usage (from Kokonut_UI): py -I tools/smithy_art.py <client 26.3 jar> [<hammer icon png> [<Nexo plugin folder>]]
 """
+import json
 import math
 import os
 import re
@@ -24,7 +28,8 @@ OUT = os.path.join(RES, "bundled-glyphs")
 FONT = os.path.join(RES, "resource-pack", "assets", "coreui", "font", "galmuri11.ttf")
 BOLD = os.path.join(ROOT, "tools", "fonts", "galmuri11_bold.ttf")  # stamps (copy of the Nexo pack's font)
 JAR = sys.argv[1]
-HAMMER = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "..", "..", "resource", "smithy.png")
+HAMMER = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else os.path.join(ROOT, "..", "..", "resource", "smithy.png")
+NEXO = sys.argv[3] if len(sys.argv) > 3 else "D:/egoverse/home1/plugins/Nexo"  # its pack/ and items/ feed gear_icons
 
 W, H = 420, 252
 BG = (24, 20, 18)
@@ -39,6 +44,13 @@ EMBER_DARK = (176, 74, 16)
 TIERS = {"d": (110, 220, 230), "o": (232, 160, 96), "m": (143, 227, 232), "s": (255, 210, 74)}
 DIGITS = {"green": (126, 217, 87), "red": (255, 90, 74), "violet": (196, 160, 255)}
 written = []
+# 강화 재료 16 px 아이콘 (Kokonut_Enchants upgrade/Ingredient.icon() 이 이 키를 쓴다): Enchants nexo-pack 텍스처의 첫 프레임.
+ENCHANTS_TEX = os.path.join(ROOT, "..", "Kokonut_Enchants", "nexo-pack", "pack", "assets", "minecraft", "textures")
+MATERIAL_ICONS = {
+    "mat_orichalcum": "mine/orichalcum", "mat_mythril": "mine/mythril", "mat_solarium": "mine/solarium",
+    "mat_pyrite": "mine/pyrite", "mat_radiant_lapis": "mine/radiant_lapis", "mat_arcanium": "mine/arcanium",
+    "mat_egostone": "mine/egostone", "mat_ether": "mine/ether", "restore_scroll": "upgrade/restore_scroll",
+}
 
 
 def save(img, gid):
@@ -362,10 +374,174 @@ def hammer():
     save(img, "smithy/ui/hammer")
 
 
+def _rot(rx, ry, rz):
+    """Quaternionf.rotationXYZ in degrees: R = Rx * Ry * Rz."""
+    a, b, c = (math.radians(v) for v in (rx, ry, rz))
+    mx = [[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]]
+    my = [[math.cos(b), 0, math.sin(b)], [0, 1, 0], [-math.sin(b), 0, math.cos(b)]]
+    mz = [[math.cos(c), -math.sin(c), 0], [math.sin(c), math.cos(c), 0], [0, 0, 1]]
+    mul = lambda p, q: [[sum(p[i][k] * q[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    return mul(mul(mx, my), mz)
+
+
+def _apply(m, v):
+    return [sum(m[i][k] * v[k] for k in range(3)) for i in range(3)]
+
+
+class NexoPack:
+    """Reads models/textures from the Nexo pack folder, then the client jar."""
+
+    def __init__(self, nexo, jar):
+        self.root = os.path.join(nexo, "pack")
+        self.jar = jar
+        self.names = set(jar.namelist())
+
+    def read(self, ref, kind, ext):
+        ns, path = ref.split(":", 1) if ":" in ref else ("minecraft", ref)
+        local = os.path.join(self.root, "assets", ns, kind, path + ext)
+        if os.path.isfile(local):
+            with open(local, "rb") as f:
+                return f.read()
+        name = f"assets/{ns}/{kind}/{path}{ext}"
+        return self.jar.read(name) if name in self.names else None
+
+    def model(self, ref):
+        raw = self.read(ref, "models", ".json")
+        if raw is None:
+            return None
+        m = json.loads(raw)
+        if "parent" in m:
+            parent = self.model(m["parent"]) or {}
+            textures = dict(parent.get("textures", {}), **m.get("textures", {}))
+            display = dict(parent.get("display", {}), **m.get("display", {}))
+            parent.update({k: v for k, v in m.items() if k != "parent"})
+            parent["textures"], parent["display"] = textures, display
+            m = parent
+        return m
+
+    def texture(self, ref):
+        raw = self.read(ref, "textures", ".png")
+        img = Image.open(BytesIO(raw)).convert("RGBA")
+        return img.crop((0, 0, img.width, img.width)) if img.height > img.width else img  # first animation frame
+
+
+def _faces(f, t):
+    x1, y1, z1 = f
+    x2, y2, z2 = t
+    return {  # corners TL, TR, BR, BL seen from outside (uv u1v1, u2v1, u2v2, u1v2)
+        "north": [(x2, y2, z1), (x1, y2, z1), (x1, y1, z1), (x2, y1, z1)],
+        "south": [(x1, y2, z2), (x2, y2, z2), (x2, y1, z2), (x1, y1, z2)],
+        "east": [(x2, y2, z2), (x2, y2, z1), (x2, y1, z1), (x2, y1, z2)],
+        "west": [(x1, y2, z1), (x1, y2, z2), (x1, y1, z2), (x1, y1, z1)],
+        "up": [(x1, y2, z1), (x2, y2, z1), (x2, y2, z2), (x1, y2, z2)],
+        "down": [(x1, y1, z2), (x2, y1, z2), (x2, y1, z1), (x1, y1, z1)],
+    }
+
+
+def render_model(pack, model, size=48):
+    """Draws a 3D item model the way the inventory shows it: its display.gui pose, seen from the front, 3 px per
+    model unit, nearest texels, back faces culled. Parts outside the 16 x 16 slot are cut off."""
+    refs = model.get("textures", {})
+
+    def resolve(key):
+        while key.startswith("#"):
+            key = refs[key[1:]]
+        return key
+    gui = model.get("display", {}).get("gui", {})
+    pose, move, scale = _rot(*gui.get("rotation", [0, 0, 0])), gui.get("translation", [0, 0, 0]), gui.get("scale", [1, 1, 1])
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    depth = [[-1e9] * size for _ in range(size)]
+    k = size / 16
+    textures = {}
+    for el in model.get("elements", []):
+        er = el.get("rotation")
+        if er and "axis" in er:
+            turn = _rot(*{"x": (er["angle"], 0, 0), "y": (0, er["angle"], 0), "z": (0, 0, er["angle"])}[er["axis"]])
+        elif er:
+            turn = _rot(er.get("x", 0), er.get("y", 0), er.get("z", 0))
+        else:
+            turn = None
+        origin = (er or {}).get("origin", [8, 8, 8])
+        corners = _faces(el["from"], el["to"])
+        for side, face in el.get("faces", {}).items():
+            pts = []
+            for v in corners[side]:
+                if turn:
+                    v = [a + o for a, o in zip(_apply(turn, [v[i] - origin[i] for i in range(3)]), origin)]
+                v = _apply(pose, [(v[i] - 8) * scale[i] for i in range(3)])
+                v = [v[i] + move[i] + 8 for i in range(3)]
+                pts.append((v[0] * k, (16 - v[1]) * k, v[2]))
+            ax, ay = pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]
+            bx, by = pts[3][0] - pts[0][0], pts[3][1] - pts[0][1]
+            if ax * by - ay * bx <= 0:  # back face
+                continue
+            ref = resolve(face["texture"])
+            if ref not in textures:
+                textures[ref] = pack.texture(ref)
+            tex = textures[ref]
+            tw, th = tex.size
+            tpx = tex.load()
+            u1, v1, u2, v2 = face.get("uv", [0, 0, 16, 16])
+            uvs = [(u1, v1), (u2, v1), (u2, v2), (u1, v2)]
+            r = (face.get("rotation", 0) // 90) % 4
+            uvs = uvs[r:] + uvs[:r]
+            for tri in ((0, 1, 2), (0, 2, 3)):
+                (x0, y0, z0), (x1, y1, z1), (x2, y2, z2) = (pts[i] for i in tri)
+                area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+                if abs(area) < 1e-9:
+                    continue
+                ua, ub, uc = (uvs[i] for i in tri)
+                for y in range(max(0, int(min(y0, y1, y2))), min(size, int(max(y0, y1, y2)) + 1)):
+                    for x in range(max(0, int(min(x0, x1, x2))), min(size, int(max(x0, x1, x2)) + 1)):
+                        cx, cy = x + 0.5, y + 0.5
+                        w0 = ((x1 - cx) * (y2 - cy) - (x2 - cx) * (y1 - cy)) / area
+                        w1 = ((x2 - cx) * (y0 - cy) - (x0 - cx) * (y2 - cy)) / area
+                        w2 = 1 - w0 - w1
+                        if min(w0, w1, w2) < -1e-6:
+                            continue
+                        z = w0 * z0 + w1 * z1 + w2 * z2
+                        if z <= depth[y][x]:
+                            continue
+                        u = w0 * ua[0] + w1 * ub[0] + w2 * uc[0]
+                        v = w0 * ua[1] + w1 * ub[1] + w2 * uc[1]
+                        col = tpx[min(tw - 1, max(0, int(u * tw / 16))), min(th - 1, max(0, int(v * th / 16)))]
+                        if col[3] < 26:
+                            continue
+                        depth[y][x] = z
+                        px[x, y] = col[:3] + (255,)
+    return img
+
+
+def nexo_models(pack, nexo):
+    """Vanilla item key -> 3D model ref, from the vanilla item definitions the Nexo pack overrides
+    (assets/minecraft/items/<key>.json, a plain "minecraft:model"). Only models with elements (real 3D) count."""
+    found = {}
+    items = os.path.join(pack.root, "assets", "minecraft", "items")
+    if os.path.isdir(items):
+        for name in os.listdir(items):
+            if name.endswith(".json"):
+                with open(os.path.join(items, name), encoding="utf-8") as f:
+                    definition = json.load(f).get("model", {})
+                if definition.get("type", "minecraft:model").endswith("model") and "model" in definition:
+                    found[name[:-5]] = definition["model"]
+    result = {}
+    for key, ref in found.items():
+        model = pack.model(ref)
+        if model and model.get("elements"):
+            result[key] = model
+    return result
+
+
 def gear_icons():
-    """48 px gear icons drawn from the client's own textures (no PNG shipped)."""
+    """48 px gear icons: a render of the item's 3D model from the Nexo pack (PNG glyph, wins over the font entry),
+    else the client's own texture (no PNG shipped)."""
     z = zipfile.ZipFile(JAR)
     names = set(z.namelist())
+    pack = NexoPack(NEXO, z) if os.path.isdir(os.path.join(NEXO, "pack")) else None
+    models = nexo_models(pack, NEXO) if pack else {}
+    if not pack:
+        print(f"no Nexo pack at {NEXO}: vanilla textures only")
     lines = ["# Generated by tools/smithy_art.py: 48 px gear icons for the blacksmith (menu/smithy/SmithyMenu).",
              "# Textures are the client's own; only fonts are written (see ResourcePackGenerator).", "vanilla:"]
     mats = ["wooden", "stone", "copper", "iron", "golden", "diamond", "netherite", "leather", "chainmail"]
@@ -373,6 +549,13 @@ def gear_icons():
     keys = [f"{m}_{k}" for m in mats for k in kinds] + ["fishing_rod", "trident", "mace", "crossbow", "bow",
                                                          "heart_of_the_sea"]
     for key in keys:
+        if key in models:
+            icon = render_model(pack, models[key])
+            save(icon, f"smithy/item/{key}")
+            # The same render replaces the shared 16 px vanilla icon (item/<key>, bundled-vanilla-items.yml) in every
+            # screen: a 48 px PNG drawn at height 16 keeps the model's detail on GUI scale 3.
+            save(icon, f"item/{key}")
+            continue
         texture = "crossbow_standby" if key == "crossbow" else key
         if f"assets/minecraft/textures/item/{texture}.png" not in names:
             continue
@@ -392,13 +575,23 @@ def gear_icons():
         f.write("\n".join(lines) + "\n")
 
 
+def material_icons():
+    """item/<nexo id>.png for the upgrade materials (animated textures: first 16 x 16 frame)."""
+    for key, tex in MATERIAL_ICONS.items():
+        img = Image.open(os.path.join(ENCHANTS_TEX, tex + ".png")).convert("RGBA").crop((0, 0, 16, 16))
+        save(img, "item/" + key)
+
+
 def register():
-    """Adds the PNG glyphs to bundled-glyphs.yml with ascent 8 (dex_glyphs.py write_defaults does the same)."""
+    """Adds the PNG glyphs to bundled-glyphs.yml with ascent 8 (dex_glyphs.py write_defaults does the same). This
+    script owns the smithy/ and item/ entries there; item/ ones copy the vanilla icon's size (16 px, offsets [2])."""
     path = os.path.join(RES, "bundled-glyphs.yml")
     with open(path, encoding="utf-8") as f:
         text = f.read()
-    text = re.sub(r"(?m)^  smithy/.*\n(    .*\n)*", "", text)
-    text = text.rstrip("\n") + "\n" + "".join(f"  {gid}:\n    ascent: 8\n" for gid in sorted(written))
+    text = re.sub(r"(?m)^  (smithy|item)/.*\n(    .*\n)*", "", text)
+    entry = lambda gid: (f"  {gid}:\n    height: 16\n    ascent: 8\n    offsets: [2]\n" if gid.startswith("item/")
+                         else f"  {gid}:\n    ascent: 8\n")
+    text = text.rstrip("\n") + "\n" + "".join(entry(gid) for gid in sorted(written))
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
 
@@ -430,5 +623,6 @@ cracks()
 stamps()
 shock()
 gear_icons()
+material_icons()
 register()
 print(f"{len(written)} glyphs; beam offsets {BEAMS}")

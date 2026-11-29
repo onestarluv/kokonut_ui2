@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "coreui:glyphs/screen_warning.png",
+      "height": 44,
+      "ascent": 7,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}

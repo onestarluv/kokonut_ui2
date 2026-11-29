@@ -174,7 +174,7 @@ public final class ResourcePackGenerator {
         // Bundled glyph sets ship their own height/ascent defaults; entries in glyphs.yml still win.
         YamlConfiguration defaults = bundledYaml("bundled-glyphs.yml");
         List<YamlConfiguration> vanillaTables = List.of(bundledYaml("bundled-vanilla-glyphs.yml"), bundledYaml("bundled-vanilla-items.yml"),
-                bundledYaml("bundled-smithy-glyphs.yml"));
+                bundledYaml("bundled-smithy-glyphs.yml"), bundledYaml("bundled-nexo-items.yml"));
         try (JarFile jar = new JarFile(pluginJar.toFile())) {
             Path example = input.resolve("example-arrow.png");
             if (Files.notExists(example)) {
