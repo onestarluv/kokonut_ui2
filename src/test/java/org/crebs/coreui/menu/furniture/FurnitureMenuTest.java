@@ -94,7 +94,7 @@ class FurnitureMenuTest {
         assertEquals(16, images.stream().filter(id -> id.startsWith("furniture/icon/oak_")).count());
         assertTrue(images.contains("furniture/ui/button_50_off"));
         assertTrue(images.stream().noneMatch(id -> id.startsWith("furniture/preview/")));
-        assertTrue(texts(menu).containsAll(List.of("가구 제작대", "만들 가구를 골라 주세요", "제작")));
+        assertTrue(texts(menu).containsAll(List.of("가구 제작대", "만들 가구를 골라 주십시오", "제작")));
 
         click(menu, CRAFT[0], CRAFT[1]);
         assertEquals(List.of(), log.calls, "제작 does nothing before a piece is chosen");

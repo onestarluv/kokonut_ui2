@@ -137,12 +137,12 @@ public record TravelCatalog(List<Category> categories, String current) {
 
     private static Definition home(int channel) {
         return new Definition("home" + channel, "거주 " + channel + "채널",
-                List.of("집과 마을 영토가 있는 곳이에요.", "내 마을 홈은 /마을 에서 갈 수 있어요."));
+                List.of("집과 마을 영토가 있는 곳입니다.", "내 마을 홈은 /마을 에서 갈 수 있습니다."));
     }
 
     private static Definition wild(int channel) {
         return new Definition("wild" + channel, "야생 " + channel + "채널",
-                List.of("자원을 캐고 사냥하는 넓은 땅이에요.", "채널마다 지형이 달라요."));
+                List.of("자원을 캐고 사냥하는 넓은 땅입니다.", "채널마다 지형이 달라요."));
     }
 
     /** Id of the 전체 tab that {@link #of} puts first: every server of {@link #CATEGORIES}. */
@@ -154,8 +154,8 @@ public record TravelCatalog(List<Category> categories, String current) {
      */
     public static final List<Group> CATEGORIES = List.of(
             new Group("server", "서버", "compass", "로비와 스폰", List.of(
-                    new Definition("lobby", "로비", List.of("처음 접속하면 도착하는 곳이에요.", "서버 안내를 볼 수 있어요.")),
-                    new Definition("spawn", "스폰", List.of("모험가들이 모이는 중심 마을이에요.", "상점과 우체국, 게시판이 있어요.")))),
+                    new Definition("lobby", "로비", List.of("처음 접속하면 도착하는 곳입니다.", "서버 안내를 볼 수 있습니다.")),
+                    new Definition("spawn", "스폰", List.of("모험가들이 모이는 중심 마을입니다.", "상점과 우체국, 게시판이 있습니다.")))),
             new Group("home", "거주", "oak_door", "집과 마을 영토가 있는 곳", List.of(home(1), home(2), home(3), home(4), home(5))),
             new Group("wild", "야생", "iron_axe", "자원을 캐고 사냥하는 곳", List.of(wild(1), wild(2), wild(3), wild(4))));
 }

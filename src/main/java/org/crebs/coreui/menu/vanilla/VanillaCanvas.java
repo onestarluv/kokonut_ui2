@@ -116,6 +116,9 @@ public final class VanillaCanvas {
         int textX = x + (BUTTON_W - width(label)) / 2;
         if (onClick == null) text(label, textX, y + 6, OFF);
         else shadowed(label, textX, y + 6, WHITE, WHITE_SHADOW);
-        click(x, y, BUTTON_W, BUTTON_H, onClick == null ? p -> { } : onClick, hover);
+        var spot = b.hotspot("hit" + ids++).position(x, y).size(BUTTON_W, BUTTON_H).onClick(onClick == null ? p -> { } : onClick);
+        if (hover != null) spot.hover(hover);
+        if (onClick != null) spot.framed();
+        spot.add();
     }
 }

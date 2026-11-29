@@ -1,6 +1,9 @@
 package org.crebs.coreui.menu.shipping;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
+import org.jspecify.annotations.Nullable;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -15,6 +18,7 @@ import java.util.Map;
  */
 public final class ShippingTotals {
     public static final String SILVER_SIGN = "$", GOLD_SIGN = "₩";
+    private static final TextColor COIN = TextColor.color(0xFFFFFF);
 
     private final Map<Currency, Double> sums = new EnumMap<>(Currency.class);
 
@@ -35,6 +39,25 @@ public final class ShippingTotals {
     public boolean isEmpty() {
         for (Currency c : Currency.values()) if (of(c) > 0) return false;
         return true;
+    }
+
+    /**
+     * {@code text} with every coin sign ($, ₩) in white and the rest in {@code rest} ({@code null}: inherited). The
+     * signs are bitmap glyphs (coin pictures), and a glyph is multiplied by its text colour: in the panel's grey the
+     * coins turn dark, in any other colour they look like another currency.
+     */
+    public static Component coins(String text, @Nullable TextColor rest) {
+        Component out = Component.empty();
+        StringBuilder run = new StringBuilder();
+        for (int cp : text.codePoints().toArray()) {
+            boolean coin = cp == '$' || cp == 0x20A9;
+            if (!coin) { run.appendCodePoint(cp); continue; }
+            if (!run.isEmpty()) out = out.append(Component.text(run.toString(), rest));
+            run.setLength(0);
+            out = out.append(Component.text(new String(Character.toChars(cp)), COIN));
+        }
+        if (!run.isEmpty()) out = out.append(Component.text(run.toString(), rest));
+        return out;
     }
 
     /** "$192.5", "₩5", "3 코코넛": an exact amount of one currency. */

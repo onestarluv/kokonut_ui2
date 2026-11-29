@@ -68,6 +68,10 @@ public class MenuPreview {
             emote(glyphs, out.replace("shop-preview", "emote-preview"), hotspots);
             return;
         }
+        if (List.of(args).contains("waystone")) {  // only the waystone screen: waystone-preview-*.png
+            waystone(glyphs, out.replace("shop-preview", "waystone-preview"), hotspots);
+            return;
+        }
         if (List.of(args).contains("travel")) {  // only the server travel screens: travel-preview-*.png
             travel(glyphs, out.replace("shop-preview", "travel-preview"), hotspots);
             return;
@@ -246,7 +250,7 @@ public class MenuPreview {
                 {"bad", newState.newInstance("핑퐁", "코코넛 왕국!", editing, null)},
                 {"long", newState.newInstance("핑퐁", "코코넛섬의대장장이님", editing, null)},
                 {"checking", newState.newInstance("핑퐁", "코코넛king", checking, null)},
-                {"free", newState.newInstance("핑퐁", "코코넛king", free, "사용할 수 있는 이름이에요.")},
+                {"free", newState.newInstance("핑퐁", "코코넛king", free, "사용할 수 있는 이름입니다.")},
                 {"taken", newState.newInstance("", "pingpong", taken, "이미 사용 중인 닉네임입니다.")},
         };
         for (Object[] f : frames) {
@@ -304,6 +308,60 @@ public class MenuPreview {
                     new org.crebs.coreui.menu.travel.TravelMenu.State(f[1], f[2], f[1] == null ? -1 : 0), noop);
             render(m, hotspots, new File(out + "-" + f[0] + ".png"));
             System.out.println("wrote " + out + "-" + f[0] + ".png (" + m.getElements().size() + " elements)");
+        }
+    }
+
+    /** Waystone screen: opened at one (another chosen), the one it was opened at, scrolled down, and only one activated. */
+    static void waystone(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+        var menu = org.crebs.coreui.menu.waystone.WaystoneMenu.class;
+        var noop = (org.crebs.coreui.menu.waystone.WaystoneMenu.Actions) Proxy.newProxyInstance(menu.getClassLoader(),
+                new Class<?>[]{org.crebs.coreui.menu.waystone.WaystoneMenu.Actions.class}, (p, m, a) -> null);
+        java.util.function.Function<Object[], org.crebs.coreui.menu.waystone.Waystones.Waystone> stone = a ->
+                new org.crebs.coreui.menu.waystone.Waystones.Waystone(a[1] + ":" + a[2] + ":" + a[3] + ":" + a[4], (String) a[0],
+                        (String) a[1], (int) a[2], (int) a[3], (int) a[4], 0f, null,
+                        a.length > 5 ? org.crebs.coreui.menu.waystone.Waystones.Access.valueOf((String) a[5]) : org.crebs.coreui.menu.waystone.Waystones.Access.NORMAL,
+                        a.length > 5 && a[5].equals("VILLAGE") ? 7L : 0L,
+                        a.length > 5 && a[5].equals("PRIVATE") ? Map.of(java.util.UUID.randomUUID(), "Steve", java.util.UUID.randomUUID(), "Alex") : Map.of());
+        List<org.crebs.coreui.menu.waystone.Waystones.Waystone> all = List.of(
+                stone.apply(new Object[]{"광산 입구", "world", 412, 58, -903, "PUBLIC"}),
+                stone.apply(new Object[]{"낚시터 선착장", "world", -260, 63, 140}),
+                stone.apply(new Object[]{"네더 요새 앞", "world_nether", 88, 71, -40}),
+                stone.apply(new Object[]{"마을 광장", "world", 12, 70, -8, "VILLAGE"}),
+                stone.apply(new Object[]{"벚꽃 언덕 전망대", "world", 1530, 112, 620}),
+                stone.apply(new Object[]{"집", "world", -34, 68, 51, "PRIVATE"}));
+        var viewer = new org.crebs.coreui.menu.waystone.WaystoneMenu.Viewer("world", 12.5, -6.5);
+        String square = all.get(3).key();
+        record Frame(String name, List<org.crebs.coreui.menu.waystone.Waystones.Waystone> list,
+                     org.crebs.coreui.menu.waystone.WaystoneMenu.State state) {}
+        List<Frame> frames = List.of(
+                new Frame("list", all, new org.crebs.coreui.menu.waystone.WaystoneMenu.State(square, all.get(1).key(), -1)),
+                new Frame("here", all, new org.crebs.coreui.menu.waystone.WaystoneMenu.State(square, square, -1)),
+                new Frame("scrolled", all, new org.crebs.coreui.menu.waystone.WaystoneMenu.State(square, all.get(5).key(), 2)),
+                new Frame("other-world", all, new org.crebs.coreui.menu.waystone.WaystoneMenu.State(square, all.get(2).key(), -1)),
+                new Frame("free", all, new org.crebs.coreui.menu.waystone.WaystoneMenu.State(square, all.get(0).key(), -1)),
+                new Frame("public", all, new org.crebs.coreui.menu.waystone.WaystoneMenu.State(square, all.get(0).key(), 0)),
+                new Frame("single", List.of(all.get(3)), new org.crebs.coreui.menu.waystone.WaystoneMenu.State(square, null, -1)));
+        for (Frame f : frames) {
+            var fares = new org.crebs.coreui.menu.waystone.Waystones.Fares(false, List.of("spawn"), 100, 100, 1000);
+            CoreMenu m = org.crebs.coreui.menu.waystone.WaystoneMenu.build(glyphs, f.list(), viewer, f.state(), fares, f.name().equals("free"), !f.name().equals("single"), noop);
+            render(m, hotspots, new File(out + "-" + f.name() + ".png"));
+            System.out.println("wrote " + out + "-" + f.name() + ".png (" + m.getElements().size() + " elements)");
+        }
+        var sNoop = (org.crebs.coreui.menu.waystone.WaystoneSettingsMenu.Actions) Proxy.newProxyInstance(menu.getClassLoader(),
+                new Class<?>[]{org.crebs.coreui.menu.waystone.WaystoneSettingsMenu.Actions.class}, (p, m, a) -> null);
+        var back = new org.crebs.coreui.menu.waystone.WaystoneMenu.State(square, null, -1);
+        record Settings(String name, org.crebs.coreui.menu.waystone.Waystones.Waystone w, String input, String message, boolean error, boolean op) {}
+        // all: 0 광산 입구 (퍼블릭), 1 낚시터, 2 네더, 3 마을 광장 (마을), 4 벚꽃, 5 집 (프라이빗)
+        for (Settings f : List.of(
+                new Settings("settings", all.get(1), "낚시터 선착장", null, false, false),
+                new Settings("settings-village", all.get(3), "마을 광장", "마을 웨이스톤이 되었습니다. 같은 마을 사람은 활성화 없이 무료로 씁니다.", false, false),
+                new Settings("settings-private", all.get(5), "집", null, false, false),
+                new Settings("settings-op", all.get(0), "광산 입구", "퍼블릭 웨이스톤이 되었습니다. 모두가 활성화 없이 무료로 씁니다.", false, true),
+                new Settings("settings-bad", all.get(1), "아주아주아주긴웨이스톤이름입니다요", "이름은 16자까지 쓸 수 있습니다.", true, false))) {
+            CoreMenu m = org.crebs.coreui.menu.waystone.WaystoneSettingsMenu.build(glyphs, f.w(),
+                    new org.crebs.coreui.menu.waystone.WaystoneSettingsMenu.State(f.w().key(), f.input(), "", f.message(), f.error(), back), f.op(), sNoop);
+            render(m, hotspots, new File(out + "-" + f.name() + ".png"));
+            System.out.println("wrote " + out + "-" + f.name() + ".png (" + m.getElements().size() + " elements)");
         }
     }
 
@@ -420,9 +478,9 @@ public class MenuPreview {
         Object[][] scenes = {
                 {"success", modes[0], "netherite_pickaxe", "오리할콘 곡괭이", "+8 강화 성공!", 0x7ED957},
                 {"failure", modes[0], "netherite_pickaxe", "오리할콘 곡괭이", "강화 실패… 장인의 기운 49%", 0xF2C14E},
-                {"destroyed", modes[0], "netherite_pickaxe", "미스릴 곡괭이", "장비가 파괴됐어요! 복원 주문서로 되돌릴 수 있어요. 장인의 기운 14%", 0xFF5A4A},
-                {"break", modes[1], "netherite_axe", "오리할콘 도끼", "오리할콘 돌파 성공! 이제 +10까지 강화할 수 있어요.", 0x7ED957},
-                {"core", modes[2], "heart_of_the_sea", "마력 핵 ×5", "마력 핵 5개를 만들었어요.", 0x7ED957}};
+                {"destroyed", modes[0], "netherite_pickaxe", "미스릴 곡괭이", "장비가 파괴됐습니다! 복원 주문서로 되돌릴 수 있습니다. 장인의 기운 14%", 0xFF5A4A},
+                {"break", modes[1], "netherite_axe", "오리할콘 도끼", "오리할콘 돌파 성공! 이제 +10까지 강화할 수 있습니다.", 0x7ED957},
+                {"core", modes[2], "heart_of_the_sea", "마력 핵 ×5", "마력 핵 5개를 만들었습니다.", 0x7ED957}};
         for (Object[] scene : scenes) {
             Object s = newSession.newInstance();
             setField(s, "mode", scene[1]);
@@ -519,8 +577,8 @@ public class MenuPreview {
         Class<?> tActions = Class.forName("org.crebs.coreui.menu.kokonut.TitleMenu$Actions");
         Method titleOf = Class.forName("org.crebs.coreui.menu.kokonut.TitleMenu$Title").getDeclaredMethod("of", long.class, String.class, String.class);
         titleOf.setAccessible(true);
-        Object first = titleOf.invoke(null, 1L, "<gold>코코넛 수집가", "코코넛을 100개 모았어요.");
-        List<Object> titles = List.of(first, titleOf.invoke(null, 2L, "<aqua>첫 발걸음", "서버에 처음 접속했어요."));
+        Object first = titleOf.invoke(null, 1L, "<gold>코코넛 수집가", "코코넛을 100개 모았습니다.");
+        List<Object> titles = List.of(first, titleOf.invoke(null, 2L, "<aqua>첫 발걸음", "서버에 처음 접속했습니다."));
         Constructor<?> newTView = tView.getDeclaredConstructors()[0];
         newTView.setAccessible(true);
         Method tBuild = tMenu.getDeclaredMethod("build", Map.class, tView, tActions);
@@ -713,8 +771,12 @@ public class MenuPreview {
         for (String line : Files.readAllLines(RES.resolve("bundled-glyphs.yml"))) {
             if (line.startsWith("  ") && !line.startsWith("    ")) key = line.trim().replace(":", "");
             else if (key != null && line.trim().startsWith("height: ")) HEIGHTS.put(key, Integer.parseInt(line.trim().substring(8)));
+            else if (key != null && line.trim().startsWith("ascent: ")) ASCENTS.put(key, Integer.parseInt(line.trim().substring(8)));
         }
     }
+
+    /** bundled-glyphs.yml ascents (only placement of label art in NativeControls buttons depends on them). */
+    static final Map<String, Integer> ASCENTS = new HashMap<>();
 
     static Glyph glyph(String id) {
         if (id.startsWith("item/")) {  // a bundled PNG (Nexo material icons, rendered 3D gear) wins over the vanilla icon
@@ -730,7 +792,7 @@ public class MenuPreview {
         try {
             BufferedImage img = ImageIO.read(png.toFile());
             int h = HEIGHTS.getOrDefault(id, img.getHeight()), w = img.getWidth() * h / img.getHeight();
-            return new Glyph(id, w, h, Math.min(8, h), w + 1);
+            return new Glyph(id, w, h, ASCENTS.getOrDefault(id, Math.min(8, h)), w + 1);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
@@ -772,8 +834,45 @@ public class MenuPreview {
         g.drawString(run.toString(), x, top + 7 * SCALE);
     }
 
+    /** Vanilla text fields (black, grey rim, the initial text) and buttons (their art and centred text) where the client puts them. */
+    static void nativeControls(Graphics2D g, CoreMenu m, org.crebs.coreui.menu.NativeControls nc) throws Exception {
+        for (int i = 0; i < nc.fields().size(); i++) {
+            var f = nc.fields().get(i);
+            int x = org.crebs.coreui.menu.NativeControls.menuX(m.getWidth(), f.width()), y = nc.fieldTop(m.getHeight(), i);
+            g.setColor(new Color(0xA0A0A0));
+            g.fillRect(x * SCALE, y * SCALE, f.width() * SCALE, 20 * SCALE);
+            g.setColor(Color.BLACK);
+            g.fillRect((x + 1) * SCALE, (y + 1) * SCALE, (f.width() - 2) * SCALE, 18 * SCALE);
+            g.setColor(new Color(0xE0E0E0));
+            drawText(g, f.initial(), (x + 4) * SCALE, (y + 6) * SCALE);
+        }
+        int x = org.crebs.coreui.menu.NativeControls.menuX(m.getWidth(), nc.rowWidth()), y = nc.buttonsTop(m.getHeight());
+        for (int i = 0; i < nc.buttons().size(); i++) {
+            var b = nc.buttons().get(i);
+            if (i > 0 && i % nc.columns() == 0) {
+                x = org.crebs.coreui.menu.NativeControls.menuX(m.getWidth(), nc.rowWidth());
+                y += 20 + org.crebs.coreui.menu.NativeControls.BUTTON_GAP;
+            }
+            int ax = x + b.artX();
+            for (Glyph art : b.art()) {  // ascent 14 = the button's top (see NativeControls.Button)
+                g.drawImage(texture(art.id()), ax * SCALE, (y + 14 - art.ascent()) * SCALE, art.width() * SCALE, art.height() * SCALE, null);
+                ax += art.width();
+            }
+            g.setColor(new Color(b.color().value()));
+            int w = org.crebs.coreui.menu.render.TextWidths.width(Component.text(b.text()));
+            drawText(g, b.text(), (x + b.width() / 2 - w / 2) * SCALE, (y + 6) * SCALE);
+            x += b.width() + org.crebs.coreui.menu.NativeControls.BUTTON_GAP;
+        }
+    }
+
     static void render(CoreMenu m, boolean hotspots, File file) throws Exception {
-        BufferedImage img = new BufferedImage(m.getWidth() * SCALE, m.getHeight() * SCALE, BufferedImage.TYPE_INT_ARGB);
+        // Menus with vanilla widgets (NativeControls) draw their panel below the canvas, down to the last widget.
+        var nc = m.getNativeControls();
+        int height = m.getHeight();
+        if (nc != null) {
+            height = Math.max(height, nc.bottom(m.getHeight()));  // the client clips below the last widget
+        }
+        BufferedImage img = new BufferedImage(m.getWidth() * SCALE, height * SCALE, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         g.setColor(new Color(0x2B2B2B));
         g.fillRect(0, 0, img.getWidth(), img.getHeight());
@@ -803,6 +902,7 @@ public class MenuPreview {
                 spots.add(h);
             }
         }
+        if (nc != null) nativeControls(g, m, nc);
         if (hotspots) {
             g.setColor(new Color(255, 0, 0, 110));
             for (var h : spots) {

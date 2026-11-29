@@ -39,7 +39,7 @@ public final class NexoShippingBins implements Listener {
         if (event.getPlayer().isSneaking()) return;
         event.setCancelled(true);
         if (!ShippingMenu.open(plugin, event.getPlayer(), ShippingBins.key(event.getBlock()))) {
-            org.crebs.coreui.Messages.send(event.getPlayer(), "판매 상자 화면을 아직 불러오는 중이에요. 잠시 후 다시 열어 주세요.");
+            org.crebs.coreui.Messages.send(event.getPlayer(), "판매 상자 화면을 아직 불러오는 중입니다. 잠시 후 다시 열어 주십시오.");
         }
     }
 
@@ -49,7 +49,7 @@ public final class NexoShippingBins implements Listener {
         if (!ShippingBins.NEXO_ID.equals(event.getMechanic().getItemID())) return;
         int spilled = ShippingBins.spill(event.getBlock());
         if (spilled > 0 && event.getPlayer() != null) {
-            org.crebs.coreui.Messages.send(event.getPlayer(), "판매 상자가 부서져서 안에 있던 아이템 " + spilled + "묶음이 나왔어요.");
+            org.crebs.coreui.Messages.send(event.getPlayer(), "판매 상자가 부서져서 안에 있던 아이템 " + spilled + "묶음이 나왔습니다.");
         }
     }
 }

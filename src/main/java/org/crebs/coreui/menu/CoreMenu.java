@@ -17,9 +17,12 @@ public final class CoreMenu {
     private final List<MenuElement> elements;
     private final boolean background;
     private final boolean hoverFrame;
+    private final NativeControls nativeControls;
 
     CoreMenu(String id, Component title, Component header, String defaultPage, ThemeColour theme,
-             int width, int height, boolean rememberValues, List<MenuElement> elements, boolean background, boolean hoverFrame) {
+             int width, int height, boolean rememberValues, List<MenuElement> elements, boolean background, boolean hoverFrame,
+             NativeControls nativeControls) {
+        this.nativeControls = nativeControls;
         this.background = background;
         this.hoverFrame = hoverFrame;
         this.id = id;
@@ -81,5 +84,10 @@ public final class CoreMenu {
 
     public List<MenuElement> getElements() {
         return elements;
+    }
+
+    /** Vanilla text fields and buttons under the canvas, or null (the usual: everything is drawn). */
+    public NativeControls getNativeControls() {
+        return nativeControls;
     }
 }

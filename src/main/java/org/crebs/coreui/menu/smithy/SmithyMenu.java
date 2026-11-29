@@ -233,7 +233,7 @@ public final class SmithyMenu {
                 int made = smithy.craftCores(p, amount);
                 Effect effect = made > 0 ? new Effect("core", "heart_of_the_sea", "마력 핵 ×" + made) : null;
                 s.busy = true;
-                play(coreUi, p, s, "core", effect, effect, made > 0 ? "마력 핵 " + made + "개를 만들었어요." : "재료가 부족해요.",
+                play(coreUi, p, s, "core", effect, effect, made > 0 ? "마력 핵 " + made + "개를 만들었습니다." : "재료가 부족합니다.",
                         made > 0 ? SmithyCanvas.GREEN : SmithyCanvas.RED);
             }
 
@@ -506,10 +506,10 @@ public final class SmithyMenu {
 
     private static void noGear(SmithyCanvas c, String title) {
         c.centered(title, PANEL_CX, 38, SmithyCanvas.TEXT);
-        c.centered("왼쪽에서 장비를 고르세요", CX, 112, SmithyCanvas.DIM);
+        c.centered("왼쪽에서 장비를 고르십시오", CX, 112, SmithyCanvas.DIM);
         c.centered("다이아몬드·네더라이트 장비,", PANEL_CX, 60, SmithyCanvas.DIM);
         c.centered("낚싯대·삼지창·철퇴·쇠뇌·활", PANEL_CX, 72, SmithyCanvas.DIM);
-        c.centered("을 강화할 수 있어요", PANEL_CX, 84, SmithyCanvas.DIM);
+        c.centered("을 강화할 수 있습니다", PANEL_CX, 84, SmithyCanvas.DIM);
     }
 
     private static void upgradePage(SmithyCanvas c, Session s, Gear selected, UpgradeView v, Actions act) {
@@ -531,7 +531,7 @@ public final class SmithyMenu {
             }
             if (v.gauge() > 0) artisan(c, v.gauge(), 100);
             c.image("smithy/ui/btn_off_134", PANEL_X, 210);
-            c.centered("강화할 수 없어요", PANEL_CX, 219, SmithyCanvas.DIM);
+            c.centered("강화할 수 없습니다", PANEL_CX, 219, SmithyCanvas.DIM);
             return;
         }
         c.centered("+" + v.level() + "  →  +" + v.target(), PANEL_CX, 38, SmithyCanvas.TEXT);
@@ -558,9 +558,9 @@ public final class SmithyMenu {
         c.image(can ? "smithy/ui/btn_on_134" : "smithy/ui/btn_off_134", PANEL_X, 210);
         if (can) {
             c.centered("강화", PANEL_CX, 219, SmithyCanvas.TEXT);
-            c.click(PANEL_X, 210, 134, 26, act::upgrade, null);
+            c.click(PANEL_X, 210, 134, 26, act::upgrade, null, true);
         } else {
-            c.centered(s.busy ? "강화하는 중…" : "재료가 부족해요", PANEL_CX, 219, SmithyCanvas.DIM);
+            c.centered(s.busy ? "강화하는 중…" : "재료가 부족합니다", PANEL_CX, 219, SmithyCanvas.DIM);
         }
     }
 
@@ -596,7 +596,7 @@ public final class SmithyMenu {
         c.right(percent(gauge), PANEL_X + 134, y, gauge >= 100 ? SmithyCanvas.GREEN : SmithyCanvas.GOLD);
         c.gauge(PANEL_X, y + 11, gauge / 100.0);
         c.click(PANEL_X, y, 134, 18, p -> { }, HoverEvent.showText(Component.text(
-                "실패하면 차오르고, 100%가 되면 다음 강화가 반드시 성공해요")));
+                "실패하면 차오르고, 100%가 되면 다음 강화가 반드시 성공합니다")));
     }
 
     /** Material slots in a row (slot top y % 9 == 7, icon on 2), "보유/필요" beside each. */
@@ -655,8 +655,8 @@ public final class SmithyMenu {
                     HoverEvent.showText(Component.text("빛 모으기")));
         }
         if (can) {
-            c.centered("구슬을 모두 눌러 빛을 모으세요  " + lit + " / " + LIGHTS, CX, 190, SmithyCanvas.BLUE);
-            c.centered("닫으면 아무것도 쓰지 않아요", CX, 204, SmithyCanvas.SUBTLE);
+            c.centered("구슬을 모두 눌러 빛을 모으십시오  " + lit + " / " + LIGHTS, CX, 190, SmithyCanvas.BLUE);
+            c.centered("닫으면 아무것도 쓰지 않습니다", CX, 204, SmithyCanvas.SUBTLE);
         } else if (s.busy) {
             c.centered("빛이 모이는 중…", CX, 190, SmithyCanvas.BLUE);
         }
@@ -693,8 +693,8 @@ public final class SmithyMenu {
         c.text("재료", PANEL_X, 131, SmithyCanvas.DIM);
         needs(c, v.needs(), 142);
         money(c, v.silver(), 0, 176);
-        if (v.ready() && !v.enoughItems()) c.centered("재료가 부족해요", PANEL_CX, 219, SmithyCanvas.RED);
-        else if (v.ready()) c.centered("가운데 구슬 5개를 누르면 돌파해요", PANEL_CX, 219, SmithyCanvas.SUBTLE);
+        if (v.ready() && !v.enoughItems()) c.centered("재료가 부족합니다", PANEL_CX, 219, SmithyCanvas.RED);
+        else if (v.ready()) c.centered("가운데 구슬 5개를 누르면 돌파합니다", PANEL_CX, 219, SmithyCanvas.SUBTLE);
     }
 
     private static void corePage(SmithyCanvas c, Session s, CoreView v, Actions act) {
@@ -722,16 +722,16 @@ public final class SmithyMenu {
         c.centered("만들 수 있는 개수", PANEL_CX, 46, SmithyCanvas.DIM);
         c.bigNumber(String.valueOf(v.possible()), "violet", PANEL_CX, 60);
         c.centered("도구 6강부터 강화에 써요", PANEL_CX, 100, SmithyCanvas.DIM);
-        c.centered("실버는 들지 않아요", PANEL_CX, 112, SmithyCanvas.DIM);
+        c.centered("실버는 들지 않습니다", PANEL_CX, 112, SmithyCanvas.DIM);
         boolean can = v.possible() > 0;
         c.image(can ? "smithy/ui/btn_on_62" : "smithy/ui/btn_off_62", PANEL_X, 212);
         c.centered("1개", PANEL_X + 31, 220, can ? SmithyCanvas.TEXT : SmithyCanvas.DIM);
         c.image(can ? "smithy/ui/btn_on_62" : "smithy/ui/btn_off_62", PANEL_X + 72, 212);
         c.centered("모두", PANEL_X + 103, 220, can ? SmithyCanvas.TEXT : SmithyCanvas.DIM);
         if (can) {
-            c.click(PANEL_X, 212, 62, 24, p -> act.craft(p, 1), null);
+            c.click(PANEL_X, 212, 62, 24, p -> act.craft(p, 1), null, true);
             c.click(PANEL_X + 72, 212, 62, 24, p -> act.craft(p, Math.min(64, v.possible())),
-                    HoverEvent.showText(Component.text(Math.min(64, v.possible()) + "개 만들기")));
+                    HoverEvent.showText(Component.text(Math.min(64, v.possible()) + "개 만들기")), true);
         }
     }
 

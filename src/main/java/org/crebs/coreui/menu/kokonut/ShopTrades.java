@@ -56,15 +56,16 @@ public final class ShopTrades {
         ItemStack plain = new ItemStack(type);
         {
             if (space(player.getInventory(), plain) < count) {
-                finish(player, false, "인벤토리 공간이 부족해요. " + count + "개가 들어갈 자리를 비워 주세요.", done);
+                finish(player, false, "인벤토리 공간이 부족합니다. " + count + "개가 들어갈 자리를 비워 주십시오.", done);
                 return;
             }
             async(plugin, () -> take(id, product.currency(), total, context), (paid, error) -> {
-                if (error != null) { finish(player, false, "결제 중 오류가 났어요. 잠시 후 다시 시도해 주세요.", done); return; }
-                if (!paid) { finish(player, false, product.currency().label + "이(가) 부족해요.", done); return; }
+                if (error != null) { finish(player, false, "결제 중 오류가 났습니다. 잠시 후 다시 시도해 주십시오.", done); return; }
+                if (!paid) { finish(player, false, product.currency().label + "이(가) 부족합니다.", done); return; }
                 if (!player.isOnline()) { refund(plugin, id, product.currency(), total, shop); BUSY.remove(id); return; }
                 give(player, plain, count);
-                finish(player, true, product.name() + " " + count + "개를 샀어요. (-" + product.currency().format(total) + " " + product.currency().label + ")", done);
+                QuestHooks.progress(id, "shop_buy", 1);
+                finish(player, true, product.name() + " " + count + "개를 샀습니다. (-" + product.currency().format(total) + " " + product.currency().label + ")", done);
             });
         }
     }
@@ -78,7 +79,7 @@ public final class ShopTrades {
         UUID id = player.getUniqueId();
         List<ItemStack> taken = ShopGoods.remove(player.getInventory(), product, count);
         if (taken == null) {
-            finish(player, false, product.name() + "이(가) " + count + "개 필요해요.", done);
+            finish(player, false, product.name() + "이(가) " + count + "개 필요합니다.", done);
             return;
         }
         boolean tiered = shop.tieredFor(product);
@@ -100,14 +101,14 @@ public final class ShopTrades {
             if (error != null) {
                 if (player.isOnline()) giveBack(player, taken);
                 else plugin.getLogger().severe("Shop sell payout failed and " + player.getName() + " is offline; " + count + " " + product.name() + " were not returned");
-                finish(player, false, "정산 중 오류가 나서 아이템을 돌려드렸어요.", done);
+                finish(player, false, "정산 중 오류가 나서 아이템을 돌려드렸습니다.", done);
                 return;
             }
             if (tiered) SellPriceLore.refresh(player); // 구간이 바뀌었을 수 있다
             String label = product.currency().label;
             String note = pay + 0.005 < gross
                     ? " · 판매 단가 구간 적용, 기본 " + product.currency().format(gross) + " " + label : "";
-            finish(player, true, product.name() + " " + count + "개를 팔았어요. (+" + product.currency().format(pay) + " " + label + note + ")", done);
+            finish(player, true, product.name() + " " + count + "개를 팔았습니다. (+" + product.currency().format(pay) + " " + label + note + ")", done);
         });
     }
 

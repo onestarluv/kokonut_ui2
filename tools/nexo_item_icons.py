@@ -46,18 +46,73 @@ def flat_texture(assets, item):
     if isinstance(textures, list) and len(textures) == 1:
         return str(textures[0]).removesuffix(".png")
     model = pack.get("model")
-    if not model:
+    if model:
+        return model_texture(assets, str(model))
+    # Components.item_model: an item model definition (assets/<ns>/items/<id>.json); the model it shows in the
+    # inventory is the "gui" case of a display_context select, else its fallback.
+    item_model = (item.get("Components") or {}).get("item_model")
+    if item_model:
+        ns, path = split(str(item_model))
+        file = os.path.join(assets, ns, "items", path + ".json")
+        if os.path.isfile(file):
+            with open(file, encoding="utf-8") as f:
+                gui = gui_model(json.load(f).get("model"))
+            if gui:
+                return model_texture(assets, gui)
+    return None
+
+
+def gui_model(node):
+    """The model id an item model definition draws in the inventory, or None when it is not a plain choice."""
+    if not isinstance(node, dict):
         return None
-    ns, path = split(str(model))
+    kind = node.get("type", "minecraft:model").removeprefix("minecraft:")
+    if kind == "model":
+        return node.get("model")
+    if kind == "select" and node.get("property", "").removeprefix("minecraft:") == "display_context":
+        for case in node.get("cases", []):
+            when = case.get("when")
+            if when == "gui" or isinstance(when, list) and "gui" in when:
+                return gui_model(case.get("model"))
+        return gui_model(node.get("fallback"))
+    return None
+
+
+def flat_model(assets, model, depth=0):
+    """Whether a model's parent chain ends at item/generated or item/handheld without adding elements."""
+    if model in FLAT_PARENTS:
+        return True
+    if depth > 8:
+        return False
+    ns, path = split(model)
+    file = os.path.join(assets, ns, "models", path + ".json")
+    if not os.path.isfile(file):
+        return False
+    with open(file, encoding="utf-8") as f:
+        data = json.load(f)
+    return not data.get("elements") and bool(data.get("parent")) and flat_model(assets, str(data["parent"]), depth + 1)
+
+
+def model_texture(assets, model, depth=0):
+    """layer0 of a flat model: one whose parent chain (inside the pack) ends at item/generated or item/handheld,
+    with no elements and only a layer0 texture. None for 3D models."""
+    if depth > 8:
+        return None
+    ns, path = split(model)
     file = os.path.join(assets, ns, "models", path + ".json")
     if not os.path.isfile(file):
         return None
     with open(file, encoding="utf-8") as f:
         data = json.load(f)
-    if data.get("parent") not in FLAT_PARENTS or data.get("elements"):
+    if data.get("elements"):
         return None
+    parent = data.get("parent")
     tex = data.get("textures") or {}
-    if set(tex) != {"layer0"}:
+    if parent not in FLAT_PARENTS:
+        if not parent or not flat_model(assets, str(parent), depth + 1):
+            return None
+        tex = tex or {"layer0": model_texture(assets, str(parent), depth + 1)}
+    if set(tex) != {"layer0"} or not tex["layer0"]:
         return None
     return str(tex["layer0"])
 

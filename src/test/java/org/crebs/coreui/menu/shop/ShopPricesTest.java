@@ -13,7 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The bundled shops.yml price sheet (경제 기획서) and the daily sell tiers. */
+/** The bundled shops.yml price sheet (Sunlit Valley 위키 기본가, 2026-11-29) and the daily sell tiers. */
 class ShopPricesTest {
     private static YamlConfiguration bundled() {
         var in = ShopPricesTest.class.getResourceAsStream("/shops.yml");
@@ -30,30 +30,37 @@ class ShopPricesTest {
         List<String> warnings = new ArrayList<>();
         Map<String, ShopCatalog> shops = ShopCatalog.loadAll(bundled(), warnings::add, item -> true);
         assertEquals(List.of(), warnings);
-        assertEquals(List.of("general", "farm", "ranch", "mine", "fish"), List.copyOf(shops.keySet()));
-        assertTrue(shops.get("farm").tiered());
-        assertTrue(shops.get("ranch").tiered());
+        assertEquals(List.of("farm", "ranch", "mine", "fish", "cooking"), List.copyOf(shops.keySet()));
+        // Daily sell tiers are off: no shop uses them (2026-11-29).
+        assertTrue(shops.values().stream().noneMatch(ShopCatalog::tiered));
         assertFalse(shops.get("mine").tiered());
         assertFalse(shops.get("fish").tiered());
+        assertFalse(shops.get("cooking").tiered());
+        // No buy shop: the general store was removed.
+        assertTrue(shops.values().stream().allMatch(s -> s.mode() == ShopCatalog.Mode.SELL));
     }
 
     @Test
-    void pricesFollowThePlan() {
+    void pricesFollowTheSheet() {
         Map<String, ShopCatalog> shops = ShopCatalog.loadAll(bundled(), w -> {}, item -> true);
         ShopCatalog farm = shops.get("farm"), ranch = shops.get("ranch"), mine = shops.get("mine"), fish = shops.get("fish");
-        assertEquals(3, product(farm, "wheat").price());
-        assertEquals(1.8, product(farm, "carrot").price());
+        ShopCatalog cooking = shops.get("cooking");
+        assertEquals(40, product(farm, "wheat").price());
+        assertEquals(20, product(farm, "carrot").price());
         assertEquals(Goods.Kind.NEXO, product(farm, "onion").goods().kind());
-        assertEquals(4, product(ranch, "beef").price());
-        assertEquals(16, ranch.products().stream().filter(p -> p.goods().key().endsWith("_wool")).count());
-        assertEquals(10, product(mine, "raw_iron").price());
+        assertEquals(160, product(ranch, "beef").price());
+        assertEquals(0, ranch.products().stream().filter(p -> p.goods().key().endsWith("_wool")).count());
+        assertEquals(60, product(mine, "iron_ingot").price());
         // Blocks are exactly nine times their material (기획서 5.2).
-        String[][] blocks = {{"coal", "coal_block"}, {"raw_iron", "raw_iron_block"}, {"raw_copper", "raw_copper_block"},
-                {"raw_gold", "raw_gold_block"}, {"redstone", "redstone_block"}, {"lapis_lazuli", "lapis_block"}, {"diamond", "diamond_block"}};
+        String[][] blocks = {{"coal", "coal_block"}, {"iron_ingot", "iron_block"}, {"copper_ingot", "copper_block"},
+                {"gold_ingot", "gold_block"}, {"redstone", "redstone_block"}, {"lapis_lazuli", "lapis_block"}, {"diamond", "diamond_block"}};
         for (String[] b : blocks) assertEquals(product(mine, b[0]).price() * 9, product(mine, b[1]).price(), 1e-9, b[1]);
         assertEquals(ShopCatalog.Currency.GOLD, product(fish, "mystic").currency());
+        assertEquals(6000, product(fish, "legendary").price());
+        assertEquals(190, product(cooking, "cook_hamburger").price());
+        assertEquals(Goods.Kind.NEXO, product(cooking, "cook_noir_wine").goods().kind());
         assertFalse(fish.tieredFor(product(fish, "common")));
-        assertTrue(farm.tieredFor(product(farm, "wheat")));
+        assertFalse(farm.tieredFor(product(farm, "wheat")));
     }
 
     @Test
@@ -80,7 +87,7 @@ class ShopPricesTest {
     }
 
     @Test
-    void tiersLoadFromTheSheet() {
+    void tiersFallBackToDefaultsWhenTheSheetHasNone() {
         SellTiers t = SellTiers.load(bundled(), w -> fail(w));
         assertEquals(SellTiers.DEFAULT, t);
     }

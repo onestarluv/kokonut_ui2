@@ -79,7 +79,7 @@ class GemMenuTest {
         CoreMenu menu = GemMenu.build(GLYPHS, new GemCutting(), log);
         assertEquals(30, images(menu).stream().filter("gem/ui/facet_empty"::equals).count());
         assertTrue(texts(menu).containsAll(List.of("견고함", "아름다움", "결함", "남은 세공 30회", "75%", "점수 0 · 최대 20",
-                "세공 버튼을 눌러 원석을 다듬어 보세요", "일반 · 지금")));
+                "세공 버튼을 눌러 원석을 다듬어 보십시오", "일반 · 지금")));
         for (Line line : Line.values()) click(menu, cutButton(line)[0], cutButton(line)[1]);
         assertEquals(List.of("cut STURDY", "cut BEAUTY", "cut FLAW"), log.calls);
         assertFalse(clickable(menu, 400, 262), "보석 받기 waits for a finished gem");

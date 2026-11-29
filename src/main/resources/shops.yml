@@ -8,127 +8,168 @@
 #         fish: 등급(common · uncommon · rare · epic · legendary · mystic) — 판매 상점 전용, Kokonut-Fishing 물고기 중 그 등급 전부
 #       icon(목록에 그릴 바닐라 아이템 키, item이면 생략 가능, 없으면 "?"), name(표시 이름), price(1개 가격),
 #       currency(silver | gold | kokonut — 골드·코코넛은 정수, 실버는 소수 둘째 자리까지), description(최대 2줄 표시)
-# daily-tier: true 인 판매 상점은 실버 판매액이 아래 sell-tiers(개인별·매일 초기화)에 합산되고 구간 단가가 적용됩니다.
+# daily-tier: true 인 판매 상점은 실버 판매액이 sell-tiers(개인별·매일 초기화)에 합산되고 구간 단가가 적용됩니다.
+#   2026-11-29부터 쓰지 않음: daily-tier 인 상점이 없고 sell-tiers 도 지움 (다시 켜면 sell-tiers 가 없을 때 기본 3,200/6,400 구간).
 # NPC에 연결하려면 콘솔 명령으로: coreui shop <id> %player%
 #
 # 매입가 출처: 에고버스 경제 기획서 (2026-11-23) — 밀 3실버 / 철 원석 10실버 기준, 행운 0.
-
-# 판매 단가 구간 (기획서 8절). until = 하루 누적 판매액(기본 매입가 기준) 상한, 마지막 구간은 until 없음.
-# 경계는 채광 시급(약 2,143) × 1.5 / × 3 → 100 단위 반올림. 3구간 진입 전 최대 실수령 4,800실버.
-sell-tiers:
-  zone: Asia/Seoul        # 이 시간대의 0시에 초기화
-  tiers:
-    - {until: 3200, rate: 1.0}
-    - {until: 6400, rate: 0.5}
-    - {rate: 0.1}
+# 매입소 시세는 2026-11-30부터 에고버스_시세표_수정.xlsx 값 x10 (밀 40). 광물은 원석 대신 주괴·블록 매입. 판매 단가 구간은 없앰. 양털은 매입 안 함. 잡화점(구매 상점)은 없앰.
 
 shops:
-  general:
-    name: 에고버스 잡화점
-    mode: buy
-    products:
-      - {item: oak_planks, name: 참나무 판자, price: 0.2, currency: silver, description: [집 짓기의 기본 재료예요.]}
-      - {item: stone_bricks, name: 석재 벽돌, price: 0.28, currency: silver, description: [튼튼한 성벽에 어울려요.]}
-      - {item: bricks, name: 벽돌, price: 0.75, currency: silver}
-      - {item: light_blue_stained_glass_pane, name: 하늘색 유리판, price: 0.5, currency: silver, description: [창문에 쓰는 얇은 유리예요.]}
-      - {item: white_wool, name: 흰색 양털, price: 0.6, currency: silver}
-      - {item: lantern, name: 랜턴, price: 1, currency: gold, description: [밤길을 밝혀 주는 등불이에요.]}
-      - {item: bookshelf, name: 책장, price: 2, currency: gold}
-      - {item: iron_pickaxe, name: 철 곡괭이, price: 40, currency: silver, description: [가장 무난한 채굴 도구예요.]}
-      - {item: fishing_rod, name: 낚싯대, price: 30, currency: silver, description: [강과 바다에서 물고기를 낚아요.]}
-      - {item: diamond_pickaxe, name: 다이아몬드 곡괭이, price: 25, currency: gold, description: [단단한 광석도 빠르게 캐요.]}
-      - {item: bread, name: 빵, price: 0.5, currency: silver, description: [든든한 한 끼예요.]}
-      - {item: cooked_beef, name: 스테이크, price: 1.25, currency: silver, description: [포만감이 오래가요.]}
-      - {item: cake, name: 케이크, price: 2, currency: gold, description: [함께 나눠 먹어요.]}
-      - {item: name_tag, name: 이름표, price: 5, currency: kokonut, description: [몹에게 이름을 붙여요.]}
-      - {item: totem_of_undying, name: 불사의 토템, price: 30, currency: kokonut, description: [한 번 죽음을 막아 줘요., 장신구 칸에 넣을 수 있어요.]}
-      - {item: elytra, name: 겉날개, price: 120, currency: kokonut, description: [하늘을 활공해요.]}
-
   # 기획서 4절 농작물. 매입 안 함: 독감자, 수박 블록, 대나무·켈프, 모든 씨앗.
+  # 시세: 에고버스_시세표_수정.xlsx x10 (2026-11-30).
   farm:
     name: 농산물 매입소
     mode: sell
-    daily-tier: true
     products:
-      - {item: wheat, name: 밀, price: 3, currency: silver, description: [기준 작물이에요.]}
-      - {item: carrot, name: 당근, price: 1.8, currency: silver}
-      - {item: potato, name: 감자, price: 1.8, currency: silver, description: [독감자는 받지 않아요.]}
-      - {item: beetroot, name: 비트, price: 2, currency: silver}
-      - {item: pumpkin, name: 호박, price: 3, currency: silver}
-      - {item: melon_slice, name: 수박 조각, price: 0.7, currency: silver, description: [수박 블록은 조각으로 나눠서 팔아 주세요.]}
-      - {item: sugar_cane, name: 사탕수수, price: 1.2, currency: silver}
-      - {item: cactus, name: 선인장, price: 1, currency: silver}
-      - {item: cocoa_beans, name: 코코아 콩, price: 0.3, currency: silver}
-      - {item: sweet_berries, name: 달콤한 열매, price: 0.3, currency: silver}
-      - {item: nether_wart, name: 네더 사마귀, price: 2, currency: silver, description: [네더에서만 자라는 작물이에요.]}
-      - {item: torchflower, name: 횃불꽃, price: 5, currency: silver, description: [스니퍼가 찾아 준 고대 꽃이에요.]}
-      - {item: pitcher_plant, name: 낭상화, price: 5, currency: silver, description: [스니퍼가 찾아 준 고대 꽃이에요.]}
-      - {nexo: onion, name: 양파, price: 3, currency: silver, description: [에고버스 커스텀 작물이에요.]}
+      - {item: wheat, name: 밀, price: 40, currency: silver}
+      - {item: carrot, name: 당근, price: 20, currency: silver}
+      - {item: potato, name: 감자, price: 20, currency: silver, description: [독감자는 받지 않습니다.]}
+      - {item: beetroot, name: 비트, price: 20, currency: silver}
+      - {item: pumpkin, name: 호박, price: 200, currency: silver}
+      - {item: melon_slice, name: 수박 조각, price: 20, currency: silver, description: [수박 블록은 조각으로 나눠서 팔아 주십시오.]}
+      - {item: sugar_cane, name: 사탕수수, price: 20, currency: silver}
+      - {item: cactus, name: 선인장, price: 40, currency: silver}
+      - {item: cocoa_beans, name: 코코아 콩, price: 40, currency: silver}
+      - {item: sweet_berries, name: 달콤한 열매, price: 20, currency: silver}
+      - {item: nether_wart, name: 네더 사마귀, price: 60, currency: silver, description: [네더에서만 자라는 작물입니다.]}
+      - {item: torchflower, name: 횃불꽃, price: 1280, currency: silver, description: [스니퍼가 찾아 준 고대 꽃입니다.]}
+      - {item: pitcher_plant, name: 낭상화, price: 640, currency: silver, description: [스니퍼가 찾아 준 고대 꽃입니다.]}
+      - {nexo: onion, name: 양파, price: 20, currency: silver, description: [에고버스 커스텀 작물입니다.]}
 
-  # 기획서 7절 축산물. 생고기만 매입. 매입 안 함: 익힌 고기, 가죽, 토끼 가죽, 우유, 몹 농장 드롭.
+      - {nexo: tomato, name: 토마토, price: 40, currency: silver, description: [에고버스 커스텀 작물입니다.]}
+      - {nexo: cabbage, name: 양배추, price: 60, currency: silver, description: [에고버스 커스텀 작물입니다.]}
+      - {nexo: corn, name: 옥수수, price: 60, currency: silver, description: [에고버스 커스텀 작물입니다.]}
+      - {nexo: rice, name: 쌀, price: 40, currency: silver, description: [에고버스 커스텀 작물입니다.]}
+      - {nexo: red_grape, name: 적포도, price: 40, currency: silver, description: [울타리 포도나무에서 따요.]}
+      - {nexo: white_grape, name: 청포도, price: 40, currency: silver, description: [울타리 포도나무에서 따요.]}
+      - {nexo: peach, name: 복숭아, price: 300, currency: silver, description: [가문비나무에 열리는 열매입니다.]}
+  # 기획서 7절 축산물. 생고기만 매입. 매입 안 함: 익힌 고기, 가죽, 토끼 가죽, 우유, 양털, 몹 농장 드롭.
+  # 시세: 에고버스_시세표_수정.xlsx x10 (2026-11-30). 양털은 매입 안 함.
   ranch:
     name: 축산물 매입소
     mode: sell
-    daily-tier: true
     products:
-      - {item: beef, name: 생 소고기, price: 4, currency: silver, description: [익힌 고기는 받지 않아요.]}
-      - {item: porkchop, name: 생 돼지고기, price: 4, currency: silver}
-      - {item: mutton, name: 생 양고기, price: 3.5, currency: silver}
-      - {item: chicken, name: 생 닭고기, price: 3, currency: silver}
-      - {item: rabbit, name: 생 토끼고기, price: 3, currency: silver}
-      - {item: feather, name: 깃털, price: 2, currency: silver}
-      - {item: rabbit_foot, name: 토끼발, price: 5, currency: silver}
-      - {item: egg, name: 달걀, price: 0.3, currency: silver}
-      - {item: brown_egg, name: 갈색 달걀, price: 0.3, currency: silver}
-      - {item: blue_egg, name: 파란색 달걀, price: 0.3, currency: silver}
-      - {item: white_wool, name: 흰색 양털, price: 0.5, currency: silver}
-      - {item: light_gray_wool, name: 회백색 양털, price: 0.5, currency: silver}
-      - {item: gray_wool, name: 회색 양털, price: 0.5, currency: silver}
-      - {item: black_wool, name: 검은색 양털, price: 0.5, currency: silver}
-      - {item: brown_wool, name: 갈색 양털, price: 0.5, currency: silver}
-      - {item: red_wool, name: 빨간색 양털, price: 0.5, currency: silver}
-      - {item: orange_wool, name: 주황색 양털, price: 0.5, currency: silver}
-      - {item: yellow_wool, name: 노란색 양털, price: 0.5, currency: silver}
-      - {item: lime_wool, name: 연두색 양털, price: 0.5, currency: silver}
-      - {item: green_wool, name: 초록색 양털, price: 0.5, currency: silver}
-      - {item: cyan_wool, name: 청록색 양털, price: 0.5, currency: silver}
-      - {item: light_blue_wool, name: 하늘색 양털, price: 0.5, currency: silver}
-      - {item: blue_wool, name: 파란색 양털, price: 0.5, currency: silver}
-      - {item: purple_wool, name: 보라색 양털, price: 0.5, currency: silver}
-      - {item: magenta_wool, name: 자홍색 양털, price: 0.5, currency: silver}
-      - {item: pink_wool, name: 분홍색 양털, price: 0.5, currency: silver}
+      - {item: beef, name: 생 소고기, price: 160, currency: silver, description: [익힌 고기는 받지 않습니다.]}
+      - {item: porkchop, name: 생 돼지고기, price: 320, currency: silver}
+      - {item: mutton, name: 생 양고기, price: 160, currency: silver}
+      - {item: chicken, name: 생 닭고기, price: 80, currency: silver}
+      - {item: rabbit, name: 생 토끼고기, price: 640, currency: silver}
+      - {item: feather, name: 깃털, price: 160, currency: silver}
+      - {item: rabbit_foot, name: 토끼발, price: 6000, currency: silver}
+      - {item: egg, name: 달걀, price: 40, currency: silver}
+      - {item: brown_egg, name: 갈색 달걀, price: 40, currency: silver}
+      - {item: blue_egg, name: 파란색 달걀, price: 40, currency: silver}
 
-  # 기획서 5절 광물. 원석·광물 형태만, 블록은 정확히 9배. 판매 단가 구간 없음.
-  # 매입 안 함: 주괴·조각, 섬세한 손길 광석 블록, 숯, 자수정 조각, 네더 석영(피글린 정책 결정 전), 에메랄드.
+  # 기획서 5절 광물. 2026-11-30부터 원석 대신 주괴·블록, 블록은 정확히 9배.
+  # 시세: 에고버스_시세표_수정.xlsx x10 (2026-11-30).
+  # 고대 잔해: 시세표 500 x10.
+  # 매입 안 함: 원석·원석 블록, 조각, 섬세한 손길 광석 블록, 숯, 자수정 조각, 네더 석영(피글린 정책 결정 전), 에메랄드.
   mine:
     name: 광물 매입소
     mode: sell
     products:
-      - {item: coal, name: 석탄, price: 5, currency: silver}
-      - {item: raw_iron, name: 철 원석, price: 10, currency: silver, description: [기준 광물이에요. 주괴는 받지 않아요.]}
-      - {item: raw_copper, name: 구리 원석, price: 3.5, currency: silver}
-      - {item: raw_gold, name: 금 원석, price: 24, currency: silver}
-      - {item: redstone, name: 레드스톤 가루, price: 4, currency: silver}
-      - {item: lapis_lazuli, name: 청금석, price: 8, currency: silver}
-      - {item: diamond, name: 다이아몬드, price: 120, currency: silver}
-      - {item: ancient_debris, name: 고대 잔해, price: 300, currency: silver, description: [네더라이트 파편·주괴는 받지 않아요.]}
-      - {item: coal_block, name: 석탄 블록, price: 45, currency: silver}
-      - {item: raw_iron_block, name: 철 원석 블록, price: 90, currency: silver}
-      - {item: raw_copper_block, name: 구리 원석 블록, price: 31.5, currency: silver}
-      - {item: raw_gold_block, name: 금 원석 블록, price: 216, currency: silver}
-      - {item: redstone_block, name: 레드스톤 블록, price: 36, currency: silver}
-      - {item: lapis_block, name: 청금석 블록, price: 72, currency: silver}
-      - {item: diamond_block, name: 다이아몬드 블록, price: 1080, currency: silver}
+      - {item: coal, name: 석탄, price: 10, currency: silver}
+      - {item: iron_ingot, name: 철 주괴, price: 60, currency: silver, description: [원석은 제련해서 팔아 주십시오.]}
+      - {item: copper_ingot, name: 구리 주괴, price: 60, currency: silver}
+      - {item: gold_ingot, name: 금 주괴, price: 160, currency: silver}
+      - {item: redstone, name: 레드스톤 가루, price: 10, currency: silver}
+      - {item: lapis_lazuli, name: 청금석, price: 60, currency: silver}
+      - {item: diamond, name: 다이아몬드, price: 500, currency: silver}
+      - {item: ancient_debris, name: 고대 잔해, price: 5000, currency: silver, description: [네더라이트 파편·주괴는 받지 않습니다.]}
+      - {item: coal_block, name: 석탄 블록, price: 90, currency: silver}
+      - {item: iron_block, name: 철 블록, price: 540, currency: silver}
+      - {item: copper_block, name: 구리 블록, price: 540, currency: silver}
+      - {item: gold_block, name: 금 블록, price: 1440, currency: silver}
+      - {item: redstone_block, name: 레드스톤 블록, price: 90, currency: silver}
+      - {item: lapis_block, name: 청금석 블록, price: 540, currency: silver}
+      - {item: diamond_block, name: 다이아몬드 블록, price: 4500, currency: silver}
 
-  # 기획서 6절 물고기. 같은 등급은 같은 가격, 쓰레기는 매입 안 함. 판매 단가 구간 없음.
+  # 기획서 6절 물고기. 같은 등급은 같은 가격, 쓰레기는 매입 안 함.
   # 미스틱은 실버로 매입하지 않고 골드로만 매입.
+  # 시세: 에고버스_시세표_수정.xlsx x10 (2026-11-30). 미스틱 5골드도 x10 = 50골드.
   fish:
     name: 어시장
     mode: sell
     products:
-      - {fish: common, icon: cod, name: 커먼 물고기, price: 1.5, currency: silver, description: [커먼 등급이면 어떤 종이든 받아요.]}
-      - {fish: uncommon, icon: salmon, name: 언커먼 물고기, price: 5, currency: silver, description: [언커먼 등급이면 어떤 종이든 받아요.]}
-      - {fish: rare, icon: tropical_fish, name: 레어 물고기, price: 12, currency: silver, description: [레어 등급이면 어떤 종이든 받아요.]}
-      - {fish: epic, icon: pufferfish, name: 에픽 물고기, price: 30, currency: silver, description: [에픽 등급이면 어떤 종이든 받아요.]}
-      - {fish: legendary, icon: heart_of_the_sea, name: 레전더리 물고기, price: 100, currency: silver, description: [레전더리 등급이면 어떤 종이든 받아요.]}
-      - {fish: mystic, icon: nether_star, name: 미스틱 물고기, price: 5, currency: gold, description: [미스틱은 골드로만 매입해요.]}
+      - {fish: common, icon: cod, name: 커먼 물고기, price: 240, currency: silver, description: [커먼 등급이면 어떤 종이든 받습니다.]}
+      - {fish: uncommon, icon: salmon, name: 언커먼 물고기, price: 640, currency: silver, description: [언커먼 등급이면 어떤 종이든 받습니다.]}
+      - {fish: rare, icon: tropical_fish, name: 레어 물고기, price: 1600, currency: silver, description: [레어 등급이면 어떤 종이든 받습니다.]}
+      - {fish: epic, icon: pufferfish, name: 에픽 물고기, price: 3500, currency: silver, description: [에픽 등급이면 어떤 종이든 받습니다.]}
+      - {fish: legendary, icon: heart_of_the_sea, name: 레전더리 물고기, price: 6000, currency: silver, description: [레전더리 등급이면 어떤 종이든 받습니다.]}
+      - {fish: mystic, icon: nether_star, name: 미스틱 물고기, price: 50, currency: gold, description: [미스틱은 골드로만 매입합니다.]}
+
+  # 요리 매입소. 시세 출처: Sunlit Valley 위키 Sell_Values (https://sunlitvalley.miraheze.org/wiki/Sell_Values?oldid=1325).
+  # 별 등급이 없으므로 위키의 기본가를 그대로 실버로. 위키에 없는 요리(조각·손질 재료·주스 등)는 아직 매입 안 함.
+  # 아이콘은 상점 화면이 바닐라 아이템만 그려서 각 Nexo 아이템의 기본 재료.
+  cooking:
+    name: 요리 매입소
+    mode: sell
+    products:
+      - {nexo: cook_hot_cocoa, icon: honey_bottle, name: 핫 코코아, price: 50, currency: silver}
+      - {nexo: cook_apple_cider, icon: honey_bottle, name: 사과주, price: 310, currency: silver}
+      - {nexo: cook_melon_juice, icon: honey_bottle, name: 수박 주스, price: 260, currency: silver}
+      - {nexo: cook_tomato_sauce, icon: beetroot_soup, name: 토마토 소스, price: 90, currency: silver}
+      - {nexo: cook_pumpkin_slice, icon: pumpkin, name: 호박 조각, price: 20, currency: silver}
+      - {nexo: cook_ham, icon: porkchop, name: 햄, price: 60, currency: silver}
+      - {nexo: cook_smoked_ham, icon: cooked_porkchop, name: 훈제 햄, price: 80, currency: silver}
+      - {nexo: cook_apple_pie, icon: pumpkin_pie, name: 사과 파이, price: 730, currency: silver}
+      - {nexo: cook_sweet_berry_cheesecake, icon: pumpkin_pie, name: 달콤한 열매 치즈케이크, price: 550, currency: silver}
+      - {nexo: cook_chocolate_pie, icon: pumpkin_pie, name: 초콜릿 파이, price: 800, currency: silver}
+      - {nexo: cook_sweet_berry_cookie, icon: cookie, name: 달콤한 열매 쿠키, price: 20, currency: silver}
+      - {nexo: cook_honey_cookie, icon: cookie, name: 꿀 쿠키, price: 170, currency: silver}
+      - {nexo: cook_melon_popsicle, icon: melon_slice, name: 수박바, price: 60, currency: silver}
+      - {nexo: cook_glow_berry_custard, icon: glow_berries, name: 발광 열매 커스터드, price: 370, currency: silver}
+      - {nexo: cook_fruit_salad, icon: mushroom_stew, name: 과일 샐러드, price: 200, currency: silver}
+      - {nexo: cook_mixed_salad, icon: mushroom_stew, name: 샐러드, price: 90, currency: silver}
+      - {nexo: cook_nether_salad, icon: mushroom_stew, name: 네더 샐러드, price: 350, currency: silver}
+      - {nexo: cook_barbecue_stick, icon: cooked_beef, name: 바비큐 꼬치, price: 70, currency: silver}
+      - {nexo: cook_egg_sandwich, icon: bread, name: 달걀 샌드위치, price: 30, currency: silver}
+      - {nexo: cook_chicken_sandwich, icon: bread, name: 닭고기 샌드위치, price: 140, currency: silver}
+      - {nexo: cook_hamburger, icon: bread, name: 햄버거, price: 190, currency: silver}
+      - {nexo: cook_bacon_sandwich, icon: bread, name: 베이컨 샌드위치, price: 210, currency: silver}
+      - {nexo: cook_mutton_wrap, icon: bread, name: 케밥, price: 140, currency: silver}
+      - {nexo: cook_dumplings, icon: bread, name: 만두, price: 180, currency: silver}
+      - {nexo: cook_stuffed_potato, icon: bread, name: 속 채운 감자, price: 110, currency: silver}
+      - {nexo: cook_cabbage_rolls, icon: bread, name: 양배추 쌈, price: 120, currency: silver}
+      - {nexo: cook_salmon_roll, icon: cooked_salmon, name: 연어 초밥, price: 40, currency: silver}
+      - {nexo: cook_cod_roll, icon: cooked_cod, name: 대구 초밥, price: 70, currency: silver}
+      - {nexo: cook_kelp_roll, icon: dried_kelp, name: 김밥, price: 90, currency: silver}
+      - {nexo: cook_kelp_roll_slice, icon: dried_kelp, name: 김밥 조각, price: 30, currency: silver}
+      - {nexo: cook_cooked_rice, icon: mushroom_stew, name: 밥, price: 30, currency: silver}
+      - {nexo: cook_beef_stew, icon: mushroom_stew, name: 소고기 스튜, price: 110, currency: silver}
+      - {nexo: cook_chicken_soup, icon: mushroom_stew, name: 닭고기 수프, price: 210, currency: silver}
+      - {nexo: cook_vegetable_soup, icon: mushroom_stew, name: 야채 수프, price: 250, currency: silver}
+      - {nexo: cook_fish_stew, icon: mushroom_stew, name: 생선 스튜, price: 270, currency: silver}
+      - {nexo: cook_fried_rice, icon: mushroom_stew, name: 볶음밥, price: 150, currency: silver}
+      - {nexo: cook_pumpkin_soup, icon: mushroom_stew, name: 호박 수프, price: 240, currency: silver}
+      - {nexo: cook_baked_cod_stew, icon: mushroom_stew, name: 구운 대구 스튜, price: 440, currency: silver}
+      - {nexo: cook_noodle_soup, icon: mushroom_stew, name: 우동, price: 150, currency: silver}
+      - {nexo: cook_pasta_with_meatballs, icon: mushroom_stew, name: 미트볼 파스타, price: 150, currency: silver}
+      - {nexo: cook_pasta_with_mutton_chop, icon: mushroom_stew, name: 양고기 파스타, price: 190, currency: silver}
+      - {nexo: cook_mushroom_rice, icon: mushroom_stew, name: 버섯 볶음밥, price: 130, currency: silver}
+      - {nexo: cook_roasted_mutton_chops, icon: mushroom_stew, name: 구운 양고기 요리, price: 160, currency: silver}
+      - {nexo: cook_vegetable_noodles, icon: mushroom_stew, name: 잡채, price: 240, currency: silver}
+      - {nexo: cook_steak_and_potatoes, icon: mushroom_stew, name: 스테이크와 감자, price: 170, currency: silver}
+      - {nexo: cook_ratatouille, icon: mushroom_stew, name: 라따뚜이, price: 220, currency: silver}
+      - {nexo: cook_squid_ink_pasta, icon: mushroom_stew, name: 오징어 먹물 파스타, price: 290, currency: silver}
+      - {nexo: cook_grilled_salmon, icon: cooked_salmon, name: 구운 연어요리, price: 130, currency: silver}
+      - {nexo: cook_roast_chicken_block, icon: cooked_chicken, name: 로스트 치킨, price: 300, currency: silver}
+      - {nexo: cook_stuffed_pumpkin_block, icon: carved_pumpkin, name: 속 채운 호박, price: 520, currency: silver}
+      - {nexo: cook_honey_glazed_ham_block, icon: cooked_porkchop, name: 꿀 바른 햄, price: 290, currency: silver}
+      - {nexo: cook_shepherds_pie_block, icon: pumpkin_pie, name: 셰퍼드 파이, price: 320, currency: silver}
+      - {nexo: cook_rice_roll_medley_block, icon: dried_kelp, name: 모듬 초밥, price: 350, currency: silver}
+      - {nexo: cook_noir_wine, icon: honey_bottle, name: 와인, price: 1250, currency: silver}
+      - {nexo: cook_glowing_wine, icon: honey_bottle, name: 화이트 와인, price: 1250, currency: silver}
+      # 위키에 없는 최종 요리: 위키 값의 규칙(냄비·조합 요리 = 재료값 합 × 2)으로 계산. 사골 국물의 뼈 값은 위키에 없어 4로 잡음.
+      - {nexo: cook_bone_broth, icon: mushroom_stew, name: 사골국, price: 20, currency: silver}
+      - {nexo: cook_onion_soup, icon: mushroom_stew, name: 양파 수프, price: 110, currency: silver}
+      - {nexo: cook_bacon_and_eggs, icon: mushroom_stew, name: 베이컨과 계란 프라이, price: 100, currency: silver}
+      - {nexo: cook_gleaming_salad_block, icon: mushroom_stew, name: 빛나는 샐러드, price: 690, currency: silver}
+      # 주스: 병 하나에 포도 3개(위키 20) × 2.
+      - {nexo: cook_red_grape_juice, icon: honey_bottle, name: 포도 주스, price: 100, currency: silver}
+      - {nexo: cook_white_grape_juice, icon: honey_bottle, name: 청포도 주스, price: 100, currency: silver}
+      # 냄비로 만드는 바닐라 요리 (위키 값).
+      - {item: mushroom_stew, name: 버섯 스튜, price: 20, currency: silver}
+      - {item: beetroot_soup, name: 비트 수프, price: 130, currency: silver}
+      - {item: rabbit_stew, name: 토끼 스튜, price: 290, currency: silver}

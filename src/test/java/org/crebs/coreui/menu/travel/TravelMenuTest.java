@@ -114,11 +114,11 @@ class TravelMenuTest {
         Log log = new Log();
         click(TravelMenu.build(GLYPHS, TODAY, State.START, log), tab(1)[0], tab(1)[1]);
         CoreMenu server = TravelMenu.build(GLYPHS, TODAY, new State("server", null, 0), log);
-        assertTrue(texts(server).containsAll(List.of("로비", "스폰", "3/100", "처음 접속하면 도착하는 곳이에요.", "준비 중")),
+        assertTrue(texts(server).containsAll(List.of("로비", "스폰", "3/100", "처음 접속하면 도착하는 곳입니다.", "준비 중")),
                 "서버 starts on 로비, which is not on the proxy yet");
         click(server, row(1)[0], row(1)[1]);
         CoreMenu spawn = TravelMenu.build(GLYPHS, TODAY, new State("server", "spawn", 0), log);
-        assertTrue(texts(spawn).containsAll(List.of("모험가들이 모이는 중심 마을이에요.", "이동")));
+        assertTrue(texts(spawn).containsAll(List.of("모험가들이 모이는 중심 마을입니다.", "이동")));
         click(spawn, row(1)[0], row(1)[1]);   // already chosen: nothing
         click(spawn, GO[0], GO[1]);
         assertEquals(List.of("go server null 0", "go server spawn 0", "travel spawn"), log.calls);
@@ -147,7 +147,7 @@ class TravelMenuTest {
         TravelCatalog empty = new TravelCatalog(List.of(new Category("x", "분류", "bell", "설명", List.of())), null);
         Log log = new Log();
         CoreMenu menu = TravelMenu.build(GLYPHS, empty, State.START, log);
-        assertTrue(texts(menu).containsAll(List.of("아직 열린 서버가 없어요", "준비 중")));
+        assertTrue(texts(menu).containsAll(List.of("아직 열린 서버가 없습니다", "준비 중")));
         click(menu, GO[0], GO[1]);
         assertEquals(List.of(), log.calls);
     }

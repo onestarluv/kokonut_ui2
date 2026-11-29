@@ -42,17 +42,17 @@ public final class FurnitureCrafts {
         String name = FurnitureCatalog.name(wood, type);
         ItemStack result = result(plugin, wood, type);
         if (result == null) {
-            finish(player, false, "가구 아이템(" + FurnitureCatalog.itemId(wood, type) + ")을 찾지 못해서 만들 수 없어요.", done);
+            finish(player, false, "가구 아이템(" + FurnitureCatalog.itemId(wood, type) + ")을 찾지 못해서 만들 수 없습니다.", done);
             return;
         }
         List<FurnitureCatalog.Material> materials = FurnitureCatalog.materials(wood, type);
         String missing = missing(player.getInventory(), materials);
         if (missing != null) {
-            finish(player, false, missing + "이(가) 부족해요.", done);
+            finish(player, false, missing + "이(가) 부족합니다.", done);
             return;
         }
         if (ShopTrades.space(player.getInventory(), result) < 1) {
-            finish(player, false, "인벤토리에 가구가 들어갈 자리를 비워 주세요.", done);
+            finish(player, false, "인벤토리에 가구가 들어갈 자리를 비워 주십시오.", done);
             return;
         }
         BUSY.add(id);
@@ -60,17 +60,17 @@ public final class FurnitureCrafts {
         var context = new CurrencyChangeContext("furniture:craft", "가구 제작 " + name, id);
         ShopTrades.async(plugin, () -> CurrencyUtil.takeKokonut(id, cost, context), (paid, error) -> {
             BUSY.remove(id);
-            if (error != null) { finish(player, false, "결제 중 오류가 났어요. 잠시 후 다시 시도해 주세요.", done); return; }
-            if (!paid) { finish(player, false, "코코넛이 부족해요.", done); return; }
+            if (error != null) { finish(player, false, "결제 중 오류가 났습니다. 잠시 후 다시 시도해 주십시오.", done); return; }
+            if (!paid) { finish(player, false, "코코넛이 부족합니다.", done); return; }
             // Paid. The inventory may have changed while the payment ran: take the materials now or undo the payment.
             if (!player.isOnline() || missing(player.getInventory(), materials) != null) {
                 refund(plugin, id, cost, name);
-                finish(player, false, "재료가 바뀌어서 제작을 취소하고 코코넛을 돌려드렸어요.", done);
+                finish(player, false, "재료가 바뀌어서 제작을 취소하고 코코넛을 돌려드렸습니다.", done);
                 return;
             }
             for (FurnitureCatalog.Material m : materials) ShopTrades.removePlain(player.getInventory(), plain(m), m.amount());
             ShopTrades.give(player, result, 1);
-            finish(player, true, name + "을(를) 만들었어요. (-" + cost + " 코코넛)", done);
+            finish(player, true, name + "을(를) 만들었습니다. (-" + cost + " 코코넛)", done);
         });
     }
 

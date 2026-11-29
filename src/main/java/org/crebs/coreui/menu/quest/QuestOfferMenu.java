@@ -44,26 +44,28 @@ public final class QuestOfferMenu {
 
     /** False while the glyphs are not loaded; {@code giver} must exist (see {@link #givers()}). */
     public static boolean open(CoreUi coreUi, Player player, String giver) {
-        if (!QuestMenu.ready(coreUi) || QuestCatalog.SAMPLE.giver(giver) == null) return false;
+        if (!QuestMenu.ready(coreUi) || !givers().contains(giver)) return false;
         player.playSound(player, Sound.ENTITY_VILLAGER_AMBIENT, SoundCategory.NEUTRAL, 0.6f, 1f);
-        show(coreUi, player, QuestCatalog.SAMPLE, new State(giver, null));
+        show(coreUi, player, new State(giver, null));
         return true;
     }
 
     public static List<String> givers() {
-        return QuestCatalog.SAMPLE.givers().stream().map(Giver::id).toList();
+        return QuestMenu.source().giverIds();
     }
 
-    private static void show(CoreUi coreUi, Player player, QuestCatalog catalog, State state) {
+    private static void show(CoreUi coreUi, Player player, State state) {
         if (!player.isOnline()) return;
-        coreUi.open(player, build(coreUi.getGlyphs().all(), catalog, state, QuestProgress.of(player), new Actions() {
-            public void go(Player p, State next) { show(coreUi, p, catalog, next); }
+        QuestCatalog catalog = QuestMenu.source().catalog(player);
+        if (catalog.giver(state.giver()) == null) { coreUi.close(player); return; }
+        coreUi.open(player, build(coreUi.getGlyphs().all(), catalog, state, Quest::status, new Actions() {
+            public void go(Player p, State next) { show(coreUi, p, next); }
             public void move(Player p, Quest quest, Status status, String message, boolean good) {
-                QuestProgress.set(p, quest, status);
-                QuestMenu.feedback(p, message, good);
-                show(coreUi, p, catalog, state.select(quest));
+                QuestSource.Outcome out = QuestMenu.source().move(p, quest, status);
+                if (out.message() != null) QuestMenu.feedback(p, out.message(), out.ok());
+                show(coreUi, p, state.select(quest));
             }
-            public void journal(Player p) { QuestMenu.show(coreUi, p, catalog, QuestMenu.State.START); }
+            public void journal(Player p) { QuestMenu.show(coreUi, p, QuestMenu.State.START); }
             public void close(Player p) { coreUi.close(p); }
         }));
     }
@@ -140,10 +142,10 @@ public final class QuestOfferMenu {
         c.rewards(q.rewards(), RIGHT, 171, RIGHT + PAGE);
 
         String hint = switch (s) {
-            case OFFERED -> active >= QuestCatalog.MAX_ACTIVE ? "진행 중인 퀘스트가 가득 찼어요 (최대 " + QuestCatalog.MAX_ACTIVE + "개)"
-                    : "수락하면 퀘스트 일지에 추가돼요";
-            case ACTIVE -> q.complete() ? "목표를 모두 채웠어요! 보고해 주세요" : "진행 중인 의뢰예요";
-            case DONE -> "이미 완료한 의뢰예요";
+            case OFFERED -> active >= QuestCatalog.MAX_ACTIVE ? "진행 중인 퀘스트가 가득 찼습니다 (최대 " + QuestCatalog.MAX_ACTIVE + "개)"
+                    : "수락하면 퀘스트 일지에 추가됩니다";
+            case ACTIVE -> q.complete() ? "목표를 모두 채웠습니다! 보고해 주십시오" : "진행 중인 의뢰입니다";
+            case DONE -> "이미 완료한 의뢰입니다";
         };
         c.centered(hint, RIGHT, PAGE, 238, s == Status.OFFERED && active >= QuestCatalog.MAX_ACTIVE ? RED : DIM);
 
@@ -151,15 +153,15 @@ public final class QuestOfferMenu {
         switch (s) {
             case OFFERED -> {
                 c.button("paper", 98, "거절", left, BUTTON_Y, INK,
-                        p -> { QuestMenu.feedback(p, giver.name() + ": “그래요, 마음이 바뀌면 다시 와요.”", false); act.close(p); });
+                        p -> { QuestMenu.feedback(p, giver.name() + ": “그렇군요, 마음이 바뀌면 다시 오십시오.”", false); act.close(p); });
                 if (active >= QuestCatalog.MAX_ACTIVE) c.button("off", 98, "진행 칸 가득", rightX, BUTTON_Y, RED, null);
                 else c.button("green", 98, "수락", rightX, BUTTON_Y, WHITE,
-                        p -> act.move(p, q, Status.ACTIVE, "'" + q.name() + "' 의뢰를 수락했어요. 퀘스트 일지에서 확인하세요.", true));
+                        p -> act.move(p, q, Status.ACTIVE, "'" + q.name() + "' 의뢰를 수락했습니다. 퀘스트 일지에서 확인하십시오.", true));
             }
             case ACTIVE -> {
                 c.button("paper", 98, "일지 열기", left, BUTTON_Y, INK, act::journal);
                 if (q.complete()) c.button("green", 98, "완료 보고", rightX, BUTTON_Y, WHITE,
-                        p -> act.move(p, q, Status.DONE, "'" + q.name() + "' 완료! [프로토타입] 보상은 지급되지 않아요.", true));
+                        p -> act.move(p, q, Status.DONE, "'" + q.name() + "' 완료! [프로토타입] 보상은 지급되지 않습니다.", true));
                 else c.button("off", 98, "진행 중", rightX, BUTTON_Y, DIM, null);
             }
             case DONE -> {

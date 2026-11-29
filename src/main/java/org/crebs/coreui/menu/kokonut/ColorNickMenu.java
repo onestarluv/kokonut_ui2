@@ -154,8 +154,8 @@ public final class ColorNickMenu {
         // Left page: the owned colors, the player's name in each.
         c.text("보유 색상", LEFT, TOP, INK);
         c.right(v.owned().size() + " / " + NickColor.ALL.size() + "개", LEFT + PAGE, TOP, DIM);
-        if (!v.ready()) c.centered("색상 정보를 불러오는 중이에요", LEFT, PAGE, 120, DIM);
-        else if (v.owned().isEmpty()) c.centered("보유한 색상이 없어요", LEFT, PAGE, 120, DIM);
+        if (!v.ready()) c.centered("색상 정보를 불러오는 중입니다", LEFT, PAGE, 120, DIM);
+        else if (v.owned().isEmpty()) c.centered("보유한 색상이 없습니다", LEFT, PAGE, 120, DIM);
         int from = v.page() * ROWS;
         for (int i = 0; i < ROWS && from + i < v.owned().size(); i++) {
             NickColor color = v.owned().get(from + i);
@@ -176,7 +176,7 @@ public final class ColorNickMenu {
         // Right page, laid out like the title detail: name plate preview, info rows, description, bottom buttons.
         NickColor s = v.selected();
         if (s == null) {
-            c.centered(v.ready() ? "색상을 고르면 미리보기가 보여요" : "잠시만 기다려 주세요", RIGHT, PAGE, 140, DIM);
+            c.centered(v.ready() ? "색상을 고르면 미리보기가 보여요" : "잠시만 기다려 주십시오", RIGHT, PAGE, 140, DIM);
             if (v.ready() && !v.busy() && v.equipped() != null) c.button("paper", 52, "해제", RIGHT + 84, BUTTON_Y, INK, act::unequip);
             return c.b.build();
         }
@@ -199,7 +199,7 @@ public final class ColorNickMenu {
         c.text("현재 장착", RIGHT, 165, DIM);
         if (v.equipped() == null) c.text("없음", RIGHT + 48, 165, INK);
         else c.tagged(v.equipped().apply(v.player()), v.player(), RIGHT + 48, 165, PAGE - 48);
-        c.text("별명(없으면 계정 이름)에 입히는 색이에요.", RIGHT, 179, BODY);
+        c.text("별명(없으면 계정 이름)에 입히는 색입니다.", RIGHT, 179, BODY);
         c.text("채팅·귓속말·이름표에 이 색으로 보여요.", RIGHT, 191, BODY);
 
         if (!v.ready()) c.button("off", 60, "준비 중", RIGHT + 140, BUTTON_Y, DIM, null);

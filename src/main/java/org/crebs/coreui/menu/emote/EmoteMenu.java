@@ -155,11 +155,11 @@ public final class EmoteMenu {
         }
         coreUi.close(p);
         if (!EmoteCatalog.usable(p, emote)) {
-            Messages.send(p, "아직 가지고 있지 않은 감정표현이에요.");
+            Messages.send(p, "아직 가지고 있지 않은 감정표현입니다.");
             return;
         }
         if (!coreUi.getServer().getPluginManager().isPluginEnabled(EmotePlayer.PLUGIN)) {
-            Messages.send(p, "감정표현을 재생할 수 없어요 (Kokonut_Model 꺼짐).");
+            Messages.send(p, "감정표현을 재생할 수 없습니다 (Kokonut_Model 꺼짐).");
             return;
         }
         String problem = EmotePlayer.play(coreUi, p, emote);

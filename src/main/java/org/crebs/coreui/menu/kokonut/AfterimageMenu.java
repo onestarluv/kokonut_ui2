@@ -93,17 +93,17 @@ public final class AfterimageMenu {
             public void equip(Player p, Effect effect) {
                 if (catalog.select(p, effect.id())) {
                     p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.5f, 1.2f);
-                    org.crebs.coreui.Messages.send(p, effect.name() + " 잔상을 장착했어요.");
+                    org.crebs.coreui.Messages.send(p, effect.name() + " 잔상을 장착했습니다.");
                 } else {
                     p.playSound(p, Sound.ENTITY_VILLAGER_NO, SoundCategory.NEUTRAL, 0.8f, 1f);
-                    org.crebs.coreui.Messages.send(p, "이 잔상을 장착할 수 없어요.");
+                    org.crebs.coreui.Messages.send(p, "이 잔상을 장착할 수 없습니다.");
                 }
                 AfterimageMenu.show(coreUi, catalog, tabs, p, now);
             }
             public void unequip(Player p) {
                 catalog.clear(p);
                 p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.5f, 0.9f);
-                org.crebs.coreui.Messages.send(p, "잔상을 해제했어요.");
+                org.crebs.coreui.Messages.send(p, "잔상을 해제했습니다.");
                 AfterimageMenu.show(coreUi, catalog, tabs, p, now);
             }
             public void titles(Player p) { tabs.titles().accept(p); }
@@ -163,7 +163,7 @@ public final class AfterimageMenu {
         long usable = v.effects().stream().filter(Effect::usable).count();
         c.text("잔상 목록", LEFT, TOP, INK);
         c.right(usable + " / " + v.effects().size() + "개", LEFT + PAGE, TOP, DIM);
-        if (v.effects().isEmpty()) c.centered("등록된 잔상이 없어요", LEFT, PAGE, 120, DIM);
+        if (v.effects().isEmpty()) c.centered("등록된 잔상이 없습니다", LEFT, PAGE, 120, DIM);
         int from = v.page() * ROWS;
         for (int i = 0; i < ROWS && from + i < v.effects().size(); i++) {
             Effect e = v.effects().get(from + i);
@@ -200,8 +200,8 @@ public final class AfterimageMenu {
         String current = v.selectedId() == null ? "없음" : v.effects().stream().filter(e -> e.id().equals(v.selectedId()))
                 .map(Effect::name).findFirst().orElse(v.selectedId());
         c.text(current, RIGHT + 48, 153, INK);
-        c.text("걸어 다니면 발밑에 잔상이 남아요.", RIGHT, 179, BODY);
-        if (!s.usable()) c.text("아직 얻지 못한 잔상이에요.", RIGHT, 191, RED);
+        c.text("걸어 다니면 발밑에 잔상이 남습니다.", RIGHT, 179, BODY);
+        if (!s.usable()) c.text("아직 얻지 못한 잔상입니다.", RIGHT, 191, RED);
 
         if (on) c.button("off", 60, "사용 중", RIGHT + 140, BUTTON_Y, DIM, null);
         else if (s.usable()) c.button("green", 60, "장착", RIGHT + 140, BUTTON_Y, WHITE, p -> act.equip(p, s));

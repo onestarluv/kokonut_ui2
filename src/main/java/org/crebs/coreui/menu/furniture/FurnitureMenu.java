@@ -103,7 +103,7 @@ public final class FurnitureMenu {
     /** Real craft through Kokonut-Core and Nexo ({@code FurnitureCrafts}); redraws with fresh amounts if still open. */
     private static void craft(CoreUi coreUi, Player player, Wood wood, Type type, State state) {
         if (!coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
-            Messages.send(player, "재화 플러그인이 꺼져 있어서 지금은 제작할 수 없어요.");
+            Messages.send(player, "재화 플러그인이 꺼져 있어서 지금은 제작할 수 없습니다.");
             return;
         }
         try {
@@ -113,7 +113,7 @@ public final class FurnitureMenu {
                 }
             });
         } catch (LinkageError olderCore) {
-            Messages.send(player, "재화 플러그인 버전이 맞지 않아 제작할 수 없어요.");
+            Messages.send(player, "재화 플러그인 버전이 맞지 않아 제작할 수 없습니다.");
         }
     }
 
@@ -196,8 +196,8 @@ public final class FurnitureMenu {
         }
 
         if (chosen == null) {
-            c.text("만들 가구를 골라 주세요", 8, NAME_Y, HINT);
-            button(c, null, "먼저 만들 가구를 골라 주세요");
+            c.text("만들 가구를 골라 주십시오", 8, NAME_Y, HINT);
+            button(c, null, "먼저 만들 가구를 골라 주십시오");
             return c.b.build();
         }
 
@@ -225,7 +225,7 @@ public final class FurnitureMenu {
             button(c, p -> act.craft(p, wood, chosen), FurnitureCatalog.name(wood, chosen) + " 제작");
         } else {
             c.right("재료 부족", WIDTH - 8, NAME_Y, SHORT);
-            button(c, null, "재료나 코코넛이 부족해요");
+            button(c, null, "재료나 코코넛이 부족합니다");
         }
         return c.b.build();
     }

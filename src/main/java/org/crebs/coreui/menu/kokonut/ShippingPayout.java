@@ -16,5 +16,6 @@ public final class ShippingPayout implements ShippingBins.Payout {
         if (silver > 0) CurrencyUtil.addSilver(owner, silver, context);
         if (gold > 0) CurrencyUtil.addGold(owner, gold, context);
         if (kokonut > 0) CurrencyUtil.addKokonut(owner, kokonut, context);
+        QuestHooks.progress(owner, "ship", 1);
     }
 }

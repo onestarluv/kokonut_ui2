@@ -49,14 +49,25 @@ public final class QuestMenu {
         void close(Player p);
     }
 
+    private static QuestSource source = QuestSource.SAMPLE;
+
     private QuestMenu() {
+    }
+
+    /** Kokonut-Core quests replace the prototype data (CoreUi enable). */
+    public static void source(QuestSource next) {
+        source = next == null ? QuestSource.SAMPLE : next;
+    }
+
+    static QuestSource source() {
+        return source;
     }
 
     /** Returns false while the glyphs are not loaded (pack still generating or an older pack on the server). */
     public static boolean open(CoreUi coreUi, Player player) {
         if (!ready(coreUi)) return false;
         player.playSound(player, Sound.ITEM_BOOK_PAGE_TURN, SoundCategory.MASTER, 0.6f, 1f);
-        show(coreUi, player, QuestCatalog.SAMPLE, State.START);
+        show(coreUi, player, State.START);
         return true;
     }
 
@@ -66,14 +77,15 @@ public final class QuestMenu {
                 && g.containsKey("quest/ui/speech_200") && g.containsKey("dex/ui/bar_100");
     }
 
-    static void show(CoreUi coreUi, Player player, QuestCatalog catalog, State state) {
+    static void show(CoreUi coreUi, Player player, State state) {
         if (!player.isOnline()) return;
-        coreUi.open(player, build(coreUi.getGlyphs().all(), catalog, state, QuestProgress.of(player), new Actions() {
-            public void go(Player p, State next) { show(coreUi, p, catalog, next); }
+        QuestCatalog catalog = source.catalog(player);
+        coreUi.open(player, build(coreUi.getGlyphs().all(), catalog, state, Quest::status, new Actions() {
+            public void go(Player p, State next) { show(coreUi, p, next); }
             public void move(Player p, Quest quest, Status status, String message, boolean good) {
-                QuestProgress.set(p, quest, status);
-                feedback(p, message, good);
-                show(coreUi, p, catalog, state);
+                QuestSource.Outcome out = source.move(p, quest, status);
+                if (out.message() != null) feedback(p, out.message(), out.ok());
+                show(coreUi, p, state);
             }
             public void close(Player p) { coreUi.close(p); }
         }));
@@ -108,8 +120,8 @@ public final class QuestMenu {
         }
         c.right(shown.size() + "개", LEFT + PAGE, 49, DIM);
         if (shown.isEmpty()) {
-            c.centered(state.filter() == Status.ACTIVE ? "진행 중인 퀘스트가 없어요" : "완료한 퀘스트가 없어요", LEFT, PAGE, 135, DIM);
-            if (state.filter() == Status.ACTIVE) c.centered("마을 NPC에게 말을 걸어 의뢰를 받아 보세요", LEFT, PAGE, 160, DIM);
+            c.centered(state.filter() == Status.ACTIVE ? "진행 중인 퀘스트가 없습니다" : "완료한 퀘스트가 없습니다", LEFT, PAGE, 135, DIM);
+            if (state.filter() == Status.ACTIVE) c.centered("마을 NPC에게 말을 걸어 의뢰를 받아 보십시오", LEFT, PAGE, 160, DIM);
         }
         for (int i = 0; i < rows.size(); i++) {
             Quest q = rows.get(i);
@@ -162,16 +174,16 @@ public final class QuestMenu {
         c.rewards(q.rewards(), RIGHT, 198, RIGHT + PAGE);
 
         c.button("paper", 98, "위치 찾기", RIGHT, BUTTON_Y, INK, p -> {
-            Messages.send(p, "[프로토타입] " + (giver == null ? "의뢰인" : giver.name()) + " 위치 안내는 아직 연결되지 않았어요.");
+            Messages.send(p, "[프로토타입] " + (giver == null ? "의뢰인" : giver.name()) + " 위치 안내는 아직 연결되지 않았습니다.");
         });
         int bx = RIGHT + PAGE - 98;
         if (done) c.button("off", 98, "완료한 퀘스트", bx, BUTTON_Y, DIM, null);
         else if (q.complete()) c.button("green", 98, "완료하기", bx, BUTTON_Y, WHITE,
-                p -> act.move(p, q, Status.DONE, "'" + q.name() + "' 완료! [프로토타입] 보상은 지급되지 않아요.", true));
+                p -> act.move(p, q, Status.DONE, "'" + q.name() + "' 완료! [프로토타입] 보상은 지급되지 않습니다.", true));
         else {
             c.button("paper", 98, "포기하기", bx, BUTTON_Y, RED, null);
-            c.click(bx, BUTTON_Y, 98, 20, p -> act.move(p, q, Status.OFFERED, "'" + q.name() + "' 퀘스트를 포기했어요. 의뢰인에게 다시 받을 수 있어요.", false),
-                    HoverEvent.showText(Component.text("진행도는 사라지고, 의뢰인에게 다시 받을 수 있어요")));
+            c.click(bx, BUTTON_Y, 98, 20, p -> act.move(p, q, Status.OFFERED, "'" + q.name() + "' 퀘스트를 포기했습니다. 의뢰인에게 다시 받을 수 있습니다.", false),
+                    HoverEvent.showText(Component.text("진행도는 사라지고, 의뢰인에게 다시 받을 수 있습니다")));
         }
         return c.build();
     }

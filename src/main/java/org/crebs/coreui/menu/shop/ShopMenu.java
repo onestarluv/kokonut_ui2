@@ -154,7 +154,7 @@ public final class ShopMenu {
                         .canCloseWithEscape(true).pause(false)
                         .afterAction(DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
                         .body(List.of(DialogBody.plainMessage(Component.text(
-                                "상품 이름이나 초성, 설명으로 찾을 수 있어요.\n예) 벽돌 · ㅂㄷ — 비우고 검색하면 전체 목록"), 240)))
+                                "상품 이름이나 초성, 설명으로 찾을 수 있습니다.\n예) 벽돌 · ㅂㄷ — 비우고 검색하면 전체 목록"), 240)))
                         .inputs(List.of(DialogInput.text("query", Component.text("검색어"))
                                 .initial(state.query()).maxLength(32).width(200).build()))
                         .build())
@@ -169,7 +169,7 @@ public final class ShopMenu {
     /** Real trade through Kokonut-Core ({@code ShopTrades}); redraws with fresh balances if the shop is still open. */
     private static void trade(CoreUi coreUi, Player player, ShopCatalog shop, Product product, int units, State state) {
         if (!coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
-            Messages.send(player, "재화 플러그인이 꺼져 있어서 지금은 거래할 수 없어요.");
+            Messages.send(player, "재화 플러그인이 꺼져 있어서 지금은 거래할 수 없습니다.");
             return;
         }
         try {
@@ -177,7 +177,7 @@ public final class ShopMenu {
                 if (stillOpen(coreUi, player)) show(coreUi, player, shop, state);
             });
         } catch (LinkageError olderCore) {
-            Messages.send(player, "재화 플러그인 버전이 맞지 않아 거래할 수 없어요.");
+            Messages.send(player, "재화 플러그인 버전이 맞지 않아 거래할 수 없습니다.");
         }
     }
 
@@ -224,10 +224,10 @@ public final class ShopMenu {
         c.click(LEFT, 44, SEARCH_W, 18, act::search, HoverEvent.showText(Component.text("눌러서 검색어 입력")));
         if (searching) c.button("paper", 20, "x", LEFT + PAGE - 20, 43, INK, p -> act.go(p, state.search("")));
 
-        if (all.isEmpty()) c.centered("준비된 상품이 없어요", LEFT, PAGE, 140, DIM);
+        if (all.isEmpty()) c.centered("준비된 상품이 없습니다", LEFT, PAGE, 140, DIM);
         else if (shown.isEmpty()) {
-            c.centered("검색 결과가 없어요", LEFT, PAGE, 137, DIM);
-            c.centered("다른 이름이나 초성으로 찾아보세요", LEFT, PAGE, 160, DIM);
+            c.centered("검색 결과가 없습니다", LEFT, PAGE, 137, DIM);
+            c.centered("다른 이름이나 초성으로 찾아보십시오", LEFT, PAGE, 160, DIM);
         }
         for (int i = 0; i < rows.size(); i++) {
             Product p = rows.get(i);
@@ -324,7 +324,7 @@ public final class ShopMenu {
             }
             c.fitted(line, RIGHT, 240, PAGE, colour);
             c.click(RIGHT, 238, PAGE, 12, pl -> { }, HoverEvent.showText(Component.text(tiers.describe()
-                    + "\n농산물·축산물 판매액을 합산해요. 광물·물고기는 제외.")));
+                    + "\n농산물·축산물 판매액을 합산합니다. 광물·물고기는 제외.")));
         }
 
         // Buy shops: one 100 px button. Sell shops: "전체 판매" and "판매하기" side by side, 98 px each, where
@@ -409,7 +409,7 @@ public final class ShopMenu {
         void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick) {
             image("dex/ui/btn_" + kind + "_" + width, x, y);
             centered(label, x, width, y + 6, color);
-            if (onClick != null) click(x, y, width, 20, onClick, null);
+            if (onClick != null) b.hotspot("hit" + ids++).position(x, y).size(width, 20).onClick(onClick).framed().add();
         }
     }
 }

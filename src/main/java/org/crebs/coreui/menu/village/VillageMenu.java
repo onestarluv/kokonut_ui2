@@ -187,7 +187,7 @@ public final class VillageMenu {
     private static void reload(CoreUi coreUi, Backend backend, Player player, State next) {
         backend.load(player, overview -> {
             if (!player.isOnline()) return;
-            if (overview == null) { Messages.send(player, "마을 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."); return; }
+            if (overview == null) { Messages.send(player, "마을 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주십시오."); return; }
             State state = next;
             if (overview.village() == null) state = state != null && state.view() == View.NONE ? state : State.NONE;
             else if (state == null || state.view() == View.NONE) state = State.MAIN;
@@ -206,7 +206,7 @@ public final class VillageMenu {
         coreUi.open(player, build(coreUi.getGlyphs().all(), overview, viewer, state, new Actions() {
             public void go(Player p, State next) { show(coreUi, backend, p, overview, next); }
             public void mainMenu(Player p) {
-                if (!org.crebs.coreui.menu.kokonut.MainMenu.open(coreUi, p)) Messages.send(p, "메인 메뉴를 아직 불러오지 못했어요.");
+                if (!org.crebs.coreui.menu.kokonut.MainMenu.open(coreUi, p)) Messages.send(p, "메인 메뉴를 아직 불러오지 못했습니다.");
             }
             public void create(Player p) { askName(coreUi, backend, p, overview); }
             public void accept(Player p, Invite i) { backend.accept(p, i.villageId(), after.apply(p, State.MAIN)); }
@@ -218,7 +218,7 @@ public final class VillageMenu {
             public void setHome(Player p) { backend.setHome(p, after.apply(p, State.SETTINGS)); }
             public void territoryView(Player p) {
                 coreUi.close(p);
-                feedback(p, backend.toggleTerritoryView(p) ? "영토 보기를 켰어요. 다시 누르거나 /마을 영토 보기 로 꺼요." : "영토 보기를 껐어요.", true);
+                feedback(p, backend.toggleTerritoryView(p) ? "영토 보기를 켰습니다. 다시 누르거나 /마을 영토 보기 로 꺼요." : "영토 보기를 껐습니다.", true);
             }
             public void transfer(Player p, Member m) { backend.transfer(p, m.id(), after.apply(p, State.members(m.id().toString()))); }
             public void disband(Player p) { backend.disband(p, after.apply(p, State.NONE)); }
@@ -281,7 +281,7 @@ public final class VillageMenu {
     }
 
     private static void askInvite(CoreUi coreUi, Backend backend, Player player, Overview o) {
-        ask(coreUi, player, "주민 초대", "초대는 3일 동안 유효해요.",
+        ask(coreUi, player, "주민 초대", "초대는 3일 동안 유효합니다.",
                 "target", "닉네임", "", 32, null, "초대", target -> {
                     if (target.isEmpty()) { show(coreUi, backend, player, o, State.members(null)); return; }
                     backend.invite(player, target, reply -> {
@@ -293,7 +293,7 @@ public final class VillageMenu {
 
     /** Multi-line notice editor (Paper dialog); 저장 stores it and reopens the village screen. */
     private static void askNotice(CoreUi coreUi, Backend backend, Player player, Overview o, Village v) {
-        ask(coreUi, player, "마을 공지 수정", "비우고 저장하면 지워져요.",
+        ask(coreUi, player, "마을 공지 수정", "비우고 저장하면 지워집니다.",
                 "notice", "공지", v.notice(), 400, new int[]{12, 140}, "저장", text -> backend.setNotice(player, text, reply -> {
                     feedback(player, reply.message(), reply.ok());
                     reload(coreUi, backend, player, State.MAIN);
@@ -303,7 +303,7 @@ public final class VillageMenu {
     /** Multi-line introduction editor for the viewer's own member row. */
     private static void askIntro(CoreUi coreUi, Backend backend, Player player, Overview o, Member m) {
         State back = State.members(m.id().toString());
-        ask(coreUi, player, "내 소개 수정", "비우고 저장하면 지워져요.",
+        ask(coreUi, player, "내 소개 수정", "비우고 저장하면 지워집니다.",
                 "intro", "소개", m.intro(), 200, new int[]{6, 90}, "저장", text -> backend.setIntro(player, text, reply -> {
                     feedback(player, reply.message(), reply.ok());
                     reload(coreUi, backend, player, back);
@@ -371,7 +371,7 @@ public final class VillageMenu {
         c.text("마을", LEFT, TOP, INK);
         c.image("menu/ui/well", LEFT, 43);
         icon(c, "vil", LEFT, 43);
-        c.fitted("아직 마을이 없어요", LEFT + 44, 49, PAGE - 44, INK);
+        c.fitted("아직 마을이 없습니다", LEFT + 44, 49, PAGE - 44, INK);
         c.image("shop/ui/divider_200", LEFT, 85);
         String[][] rows = {{"창설 비용", money(o.createCost()) + " 실버"}, {"최대 인원", o.startMembers() + "명"},
                 {"마을 등급", "0 ~ " + MAX_GRADE + "등급"}, {"초대 유효", "3일"}};
@@ -379,7 +379,7 @@ public final class VillageMenu {
             c.text(rows[i][0], LEFT, 91 + i * 12, DIM);
             c.right(rows[i][1], LEFT + PAGE, 91 + i * 12, INK);
         }
-        c.button("green", 98, "마을 창설", LEFT, BUTTON_Y, WHITE, act::create, "지금 서 있는 곳이 마을 홈과 첫 영토가 돼요");
+        c.button("green", 98, "마을 창설", LEFT, BUTTON_Y, WHITE, act::create, "지금 서 있는 곳이 마을 홈과 첫 영토가 됩니다");
 
         // Right page: invitations.
         List<Invite> invites = o.invites();
@@ -387,7 +387,7 @@ public final class VillageMenu {
         c.right(invites.size() + "개", RIGHT + PAGE, TOP, DIM);
         c.image("shop/ui/divider_200", RIGHT, 43);
         if (invites.isEmpty()) {
-            c.centered("받은 초대가 없어요", RIGHT, PAGE, 120, DIM);
+            c.centered("받은 초대가 없습니다", RIGHT, PAGE, 120, DIM);
             return;
         }
         Invite picked = invites.stream().filter(i -> Long.toString(i.villageId()).equals(state.member())).findFirst().orElse(invites.getFirst());
@@ -406,7 +406,7 @@ public final class VillageMenu {
         c.fitted(picked.inviter() + "님의 초대 · " + picked.at(), RIGHT, 203, PAGE, BODY);
         boolean full = picked.members() >= picked.maxMembers();
         c.button("paper", 98, "거절", RIGHT, BUTTON_Y, INK, p -> act.decline(p, picked));
-        if (full) c.button("off", 98, "수락", RIGHT + PAGE - 98, BUTTON_Y, DIM, null, "인원이 가득 차서 들어갈 수 없어요");
+        if (full) c.button("off", 98, "수락", RIGHT + PAGE - 98, BUTTON_Y, DIM, null, "인원이 가득 차서 들어갈 수 없습니다");
         else c.button("green", 98, "수락", RIGHT + PAGE - 98, BUTTON_Y, WHITE, p -> act.accept(p, picked));
     }
 
@@ -438,15 +438,15 @@ public final class VillageMenu {
         c.right(next, LEFT + PAGE, 171, v.nextChunkCost() == 0 ? GREEN : INK);
         // Row above the bottom buttons: 관리자+ buy the chunk they stand in and open the settings; others see borders.
         if (role.manages()) {
-            if (v.nextChunkCost() < 0) c.button("off", 98, "이 청크 구매", LEFT, 232, DIM, null, "영토가 최대예요");
+            if (v.nextChunkCost() < 0) c.button("off", 98, "이 청크 구매", LEFT, 232, DIM, null, "영토가 최대입니다");
             else if (state.asks(CLAIM)) c.button("green", 98, "정말 구매", LEFT, 232, WHITE, act::claimChunk, "지금 서 있는 청크를 " + next + "로 사요");
             else c.button("paper", 98, "이 청크 구매", LEFT, 232, INK, p -> act.go(p, State.MAIN.asking(CLAIM)),
-                    "지금 서 있는 청크를 사요 · 기존 영토와 맞닿아야 해요");
+                    "지금 서 있는 청크를 사요 · 기존 영토와 맞닿아야 합니다");
             c.button("paper", 98, "마을 설정", LEFT + 102, 232, INK, p -> act.go(p, State.SETTINGS), "영토·홈·아이콘·공지·초대");
         } else {
-            c.button("paper", 98, "영토 보기", LEFT, 232, INK, act::territoryView, "주변 영토 경계를 파티클로 보여 줘요");
+            c.button("paper", 98, "영토 보기", LEFT, 232, INK, act::territoryView, "주변 영토 경계를 파티클로 보여 줍니다");
         }
-        if ("-".equals(v.home())) c.button("off", 98, "마을로 이동", LEFT, BUTTON_Y, DIM, null, "마을 홈이 아직 없어요");
+        if ("-".equals(v.home())) c.button("off", 98, "마을로 이동", LEFT, BUTTON_Y, DIM, null, "마을 홈이 아직 없습니다");
         else c.button("paper", 98, "마을로 이동", LEFT, BUTTON_Y, INK, act::home);
         c.button("paper", 98, "주민 목록", LEFT + 102, BUTTON_Y, INK, p -> act.go(p, State.members(null)));
 
@@ -455,7 +455,7 @@ public final class VillageMenu {
         if (!v.notice().isEmpty()) c.right(v.noticeBy() + " · " + v.noticeAt(), RIGHT + PAGE, TOP, DIM);
         c.image("shop/ui/divider_200", RIGHT, 43);
         if (v.notice().isEmpty()) {
-            c.centered("아직 공지가 없어요", RIGHT, PAGE, 120, DIM);
+            c.centered("아직 공지가 없습니다", RIGHT, PAGE, 120, DIM);
         } else {
             List<String> lines = c.wrap(v.notice(), PAGE);
             for (int i = 0; i < lines.size() && i < NOTICE_Y.length; i++) {
@@ -463,7 +463,7 @@ public final class VillageMenu {
                 c.text(last ? lines.get(i) + " …" : lines.get(i), RIGHT, NOTICE_Y[i], BODY);
             }
         }
-        c.button("off", 98, "마을 테크", RIGHT, BUTTON_Y, DIM, null, "준비 중이에요");
+        c.button("off", 98, "마을 테크", RIGHT, BUTTON_Y, DIM, null, "준비 중입니다");
         if (role.manages()) c.button("paper", 98, "공지 수정", RIGHT + PAGE - 98, BUTTON_Y, INK, p -> act.editNotice(p, v));
     }
 
@@ -490,7 +490,7 @@ public final class VillageMenu {
         c.button("paper", 52, "돌아가기", LEFT, BUTTON_Y, INK, p -> act.go(p, State.MAIN));
         if (role.manages()) {
             if (members.size() < v.maxMembers()) c.button("paper", 52, "초대", LEFT + 56, BUTTON_Y, INK, act::invite);
-            else c.button("paper", 52, "가득 참", LEFT + 56, BUTTON_Y, DIM, null, "마을 인원이 가득 찼어요");
+            else c.button("paper", 52, "가득 참", LEFT + 56, BUTTON_Y, DIM, null, "마을 인원이 가득 찼습니다");
         }
         if (pages > 1) {
             c.button("paper", 20, "<", LEFT + 132, BUTTON_Y, INK, page > 0 ? p -> act.go(p, state.page(page - 1)) : null);
@@ -514,7 +514,7 @@ public final class VillageMenu {
         c.image("shop/ui/divider_200", RIGHT, 96);
         boolean self = m.id().equals(viewer);
         c.text("소개", RIGHT, 102, DIM);
-        if (m.intro().isEmpty()) c.text("아직 소개글이 없어요", RIGHT, 115, DIM);
+        if (m.intro().isEmpty()) c.text("아직 소개글이 없습니다", RIGHT, 115, DIM);
         else {
             List<String> lines = c.wrap(m.intro(), PAGE);
             int[] ys = {115, 126, 137, 159, 170, 181, 192, 203, 214};
@@ -527,8 +527,8 @@ public final class VillageMenu {
         boolean canKick = !self && (role == Role.OWNER ? m.role() != Role.OWNER : role == Role.OFFICER && m.role() == Role.MEMBER);
         if (self) {
             c.button("paper", 98, "소개 수정", RIGHT, BUTTON_Y, INK, p -> act.editIntro(p, m));
-            if (role == Role.OWNER) c.button("off", 98, "탈퇴 불가", bx, BUTTON_Y, DIM, null, "마을장은 위임하거나 해산해야 해요");
-            else if (state.asks(LEAVE)) c.button("paper", 98, "정말 탈퇴", bx, BUTTON_Y, RED, act::leave, "한 번 더 누르면 마을에서 나가요");
+            if (role == Role.OWNER) c.button("off", 98, "탈퇴 불가", bx, BUTTON_Y, DIM, null, "마을장은 위임하거나 해산해야 합니다");
+            else if (state.asks(LEAVE)) c.button("paper", 98, "정말 탈퇴", bx, BUTTON_Y, RED, act::leave, "한 번 더 누르면 마을에서 나갑니다");
             else c.button("paper", 98, "마을 탈퇴", bx, BUTTON_Y, RED, p -> act.go(p, State.members(m.id().toString()).asking(LEAVE)));
             return;
         }
@@ -537,11 +537,11 @@ public final class VillageMenu {
                     "초대·주민 추방·공지·영토를 맡겨요");
             else c.button("paper", 98, "관리자 해제", RIGHT, BUTTON_Y, INK, p -> act.toggleOfficer(p, m));
             if (state.asks(TRANSFER)) c.button("green", 98, "정말 위임", RIGHT, 232, WHITE, p -> act.transfer(p, m),
-                    m.name() + "님이 마을장이 되고, 나는 관리자가 돼요");
+                    m.name() + "님이 마을장이 되고, 나는 관리자가 됩니다");
             else c.button("paper", 98, "마을장 위임", RIGHT, 232, INK, p -> act.go(p, State.members(m.id().toString()).asking(TRANSFER)));
         }
         if (canKick) {
-            if (state.asks(KICK)) c.button("paper", 98, "정말 추방", bx, BUTTON_Y, RED, p -> act.kick(p, m), "한 번 더 누르면 " + m.name() + "님을 추방해요");
+            if (state.asks(KICK)) c.button("paper", 98, "정말 추방", bx, BUTTON_Y, RED, p -> act.kick(p, m), "한 번 더 누르면 " + m.name() + "님을 추방합니다");
             else c.button("paper", 98, "추방", bx, BUTTON_Y, RED, p -> act.go(p, State.members(m.id().toString()).asking(KICK)));
         }
     }
@@ -556,26 +556,26 @@ public final class VillageMenu {
         c.right(role.label, LEFT + PAGE, TOP, GREEN);
         c.image("shop/ui/divider_200", LEFT, 43);
         int a = LEFT, b = LEFT + 102;
-        c.button("paper", 98, "영토 보기", a, 51, INK, act::territoryView, "주변 영토 경계를 파티클로 보여 줘요");
+        c.button("paper", 98, "영토 보기", a, 51, INK, act::territoryView, "주변 영토 경계를 파티클로 보여 줍니다");
         if (state.asks(UNCLAIM)) c.button("paper", 98, "정말 해제", b, 51, RED, act::unclaimChunk, "지금 서 있는 청크를 영토에서 빼요 · 가격의 25% 환불");
         else c.button("paper", 98, "이 청크 해제", b, 51, INK, p -> act.go(p, State.SETTINGS.asking(UNCLAIM)),
                 "지금 서 있는 청크를 영토에서 빼요 · 가격의 25% 환불");
         if (owner) c.button("paper", 98, "홈 위치 변경", a, 75, INK, act::setHome, "지금 위치를 마을 홈으로 · 우리 영토 안에서만");
-        else c.button("off", 98, "홈 위치 변경", a, 75, DIM, null, "마을장만 바꿀 수 있어요");
+        else c.button("off", 98, "홈 위치 변경", a, 75, DIM, null, "마을장만 바꿀 수 있습니다");
         if (owner) c.button("paper", 98, "아이콘 변경", b, 75, INK, p -> act.go(p, State.icon(v.icon())));
-        else c.button("off", 98, "아이콘 변경", b, 75, DIM, null, "마을장만 바꿀 수 있어요");
+        else c.button("off", 98, "아이콘 변경", b, 75, DIM, null, "마을장만 바꿀 수 있습니다");
         // 공지 수정 is on the main page, 초대 on the member list.
         c.button("paper", 98, "돌아가기", LEFT, BUTTON_Y, INK, p -> act.go(p, State.MAIN));
 
         // Right page: 마을장 only.
         c.text("마을장 전용", RIGHT, TOP, INK);
         c.image("shop/ui/divider_200", RIGHT, 43);
-        if (!owner) c.button("off", 98, "마을 해산", RIGHT, 51, DIM, null, "마을장만 할 수 있어요");
-        else if (state.asks(DISBAND)) c.button("paper", 98, "정말 해산", RIGHT, 51, RED, act::disband, "주민·영토·공지가 모두 사라져요 · 되돌릴 수 없어요");
+        if (!owner) c.button("off", 98, "마을 해산", RIGHT, 51, DIM, null, "마을장만 할 수 있습니다");
+        else if (state.asks(DISBAND)) c.button("paper", 98, "정말 해산", RIGHT, 51, RED, act::disband, "주민·영토·공지가 모두 사라집니다 · 되돌릴 수 없습니다");
         else c.button("paper", 98, "마을 해산", RIGHT, 51, RED, p -> act.go(p, State.SETTINGS.asking(DISBAND)),
-                "주민·영토·공지가 모두 사라져요");
+                "주민·영토·공지가 모두 사라집니다");
         c.button(owner ? "paper" : "off", 98, "마을장 위임", RIGHT + 102, 51, owner ? INK : DIM, owner ? p -> act.go(p, State.members(null)) : null,
-                owner ? "주민 목록에서 새 마을장을 골라요" : "마을장만 할 수 있어요");
+                owner ? "주민 목록에서 새 마을장을 골라요" : "마을장만 할 수 있습니다");
     }
 
     private static net.kyori.adventure.text.object.PlayerHeadObjectContents head(Member m) {

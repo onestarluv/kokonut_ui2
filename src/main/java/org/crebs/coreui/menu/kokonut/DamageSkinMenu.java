@@ -100,17 +100,17 @@ public final class DamageSkinMenu {
             public void equip(Player p, Skin skin) {
                 if (catalog.equip(p, skin.id())) {
                     p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.5f, 1.2f);
-                    org.crebs.coreui.Messages.send(p, skin.name() + " 데미지 스킨을 장착했어요.");
+                    org.crebs.coreui.Messages.send(p, skin.name() + " 데미지 스킨을 장착했습니다.");
                 } else {
                     p.playSound(p, Sound.ENTITY_VILLAGER_NO, SoundCategory.NEUTRAL, 0.8f, 1f);
-                    org.crebs.coreui.Messages.send(p, "이 데미지 스킨을 장착할 수 없어요.");
+                    org.crebs.coreui.Messages.send(p, "이 데미지 스킨을 장착할 수 없습니다.");
                 }
                 show(coreUi, catalog, titleTab, colorTab, p, now);
             }
             public void unequip(Player p) {
                 catalog.unequip(p);
                 p.playSound(p, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.5f, 0.9f);
-                org.crebs.coreui.Messages.send(p, "데미지 스킨을 해제했어요.");
+                org.crebs.coreui.Messages.send(p, "데미지 스킨을 해제했습니다.");
                 show(coreUi, catalog, titleTab, colorTab, p, now);
             }
             public void titles(Player p) { titleTab.accept(p); }
@@ -167,10 +167,10 @@ public final class DamageSkinMenu {
         // Left page: owned skins.
         c.text("보유 스킨", LEFT, TOP, INK);
         c.right(v.owned().size() + " / " + v.total() + "개", LEFT + PAGE, TOP, DIM);
-        if (!v.ready()) c.centered("데미지 스킨 정보를 불러오는 중이에요", LEFT, PAGE, 120, DIM);
+        if (!v.ready()) c.centered("데미지 스킨 정보를 불러오는 중입니다", LEFT, PAGE, 120, DIM);
         else if (v.owned().isEmpty()) {
-            c.centered("보유한 데미지 스킨이 없어요", LEFT, PAGE, 117, DIM);
-            c.centered("데미지 스킨 쿠폰을 사용해 보세요", LEFT, PAGE, 129, DIM);
+            c.centered("보유한 데미지 스킨이 없습니다", LEFT, PAGE, 117, DIM);
+            c.centered("데미지 스킨 쿠폰을 사용해 보십시오", LEFT, PAGE, 129, DIM);
         }
         int from = v.page() * ROWS;
         for (int i = 0; i < ROWS && from + i < v.owned().size(); i++) {
@@ -193,7 +193,7 @@ public final class DamageSkinMenu {
         // Right page: the digits 1 to 0 in the field frame, info rows, buttons.
         Skin s = v.selected();
         if (s == null) {
-            c.centered(v.ready() ? "스킨을 고르면 미리보기가 보여요" : "잠시만 기다려 주세요", RIGHT, PAGE, 140, DIM);
+            c.centered(v.ready() ? "스킨을 고르면 미리보기가 보여요" : "잠시만 기다려 주십시오", RIGHT, PAGE, 140, DIM);
             if (v.ready() && v.equipped() != null) c.button("paper", 52, "해제", RIGHT + 84, BUTTON_Y, INK, act::unequip);
             return c.b.build();
         }
@@ -203,7 +203,7 @@ public final class DamageSkinMenu {
         if (on) c.right("장착 중", RIGHT + 195, TOP + 4, STAMP);
         int width = digitsWidth(g, s.id(), PREVIEW);
         if (width > 0) digits(c, s.id(), PREVIEW, RIGHT + (PAGE - width) / 2, TOP + 32);
-        else c.centered("미리보기 이미지가 없어요", RIGHT, PAGE, TOP + 36, PAPER);
+        else c.centered("미리보기 이미지가 없습니다", RIGHT, PAGE, TOP + 36, PAPER);
 
         c.text(s.name() + " 데미지 스킨", RIGHT, 125, INK);
         c.text("스킨 ID", RIGHT, 141, DIM);
@@ -215,7 +215,7 @@ public final class DamageSkinMenu {
                 .map(Skin::name).findFirst().orElse(v.equipped());
         c.text(current, RIGHT + 48, 165, INK);
         c.text("공격하면 이 숫자로 데미지가 보여요.", RIGHT, 179, BODY);
-        c.text("해제하면 기본 숫자로 돌아가요.", RIGHT, 191, BODY);
+        c.text("해제하면 기본 숫자로 돌아갑니다.", RIGHT, 191, BODY);
 
         if (!v.ready()) c.button("off", 60, "준비 중", RIGHT + 140, BUTTON_Y, DIM, null);
         else if (on) c.button("off", 60, "장착 중", RIGHT + 140, BUTTON_Y, DIM, null);

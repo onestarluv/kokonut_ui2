@@ -71,6 +71,13 @@ vanilla:
     ascent: 8
     advance: 15
     offsets: [2]
+  nexo/cook_apple_cider:
+    texture: cook:item/apple_cider.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
   nexo/cook_apple_pie:
     texture: cook:item/apple_pie.png
     width: 16
@@ -260,6 +267,13 @@ vanilla:
     ascent: 8
     advance: 15
     offsets: [2]
+  nexo/cook_cooking_pot:
+    texture: cook:item/cooking_pot.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
   nexo/cook_diamond_knife:
     texture: cook:item/diamond_knife.png
     width: 16
@@ -344,12 +358,26 @@ vanilla:
     ascent: 8
     advance: 15
     offsets: [2]
+  nexo/cook_glowing_wine:
+    texture: cook:item/glowing_wine.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 13
+    offsets: [2]
   nexo/cook_golden_knife:
     texture: cook:item/golden_knife.png
     width: 16
     height: 16
     ascent: 8
     advance: 15
+    offsets: [2]
+  nexo/cook_grape_pot:
+    texture: cook:item/grape_pot.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 17
     offsets: [2]
   nexo/cook_grilled_salmon:
     texture: cook:item/grilled_salmon.png
@@ -400,6 +428,13 @@ vanilla:
     ascent: 8
     advance: 17
     offsets: [2]
+  nexo/cook_hot_cocoa:
+    texture: cook:item/hot_cocoa.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
   nexo/cook_iron_knife:
     texture: cook:item/iron_knife.png
     width: 16
@@ -420,6 +455,13 @@ vanilla:
     height: 16
     ascent: 8
     advance: 14
+    offsets: [2]
+  nexo/cook_melon_juice:
+    texture: cook:item/melon_juice.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
     offsets: [2]
   nexo/cook_melon_popsicle:
     texture: cook:item/melon_popsicle.png
@@ -483,6 +525,13 @@ vanilla:
     height: 16
     ascent: 8
     advance: 15
+    offsets: [2]
+  nexo/cook_noir_wine:
+    texture: cook:item/noir_wine.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 12
     offsets: [2]
   nexo/cook_noodle_soup:
     texture: cook:item/noodle_soup.png
@@ -553,6 +602,13 @@ vanilla:
     height: 16
     ascent: 8
     advance: 16
+    offsets: [2]
+  nexo/cook_red_grape_juice:
+    texture: cook:item/red_grapejuice.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 13
     offsets: [2]
   nexo/cook_rice_roll_medley_block:
     texture: cook:item/rice_roll_medley_block.png
@@ -721,6 +777,13 @@ vanilla:
     height: 16
     ascent: 8
     advance: 15
+    offsets: [2]
+  nexo/cook_white_grape_juice:
+    texture: cook:item/white_grapejuice.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 13
     offsets: [2]
   nexo/cook_wine_bottle:
     texture: cook:item/wine_bottle.png

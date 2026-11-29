@@ -150,7 +150,7 @@ public final class PetMenu {
                 later(coreUi, () -> show(coreUi, catalog, p, now));
             }
             public void revoke(Player p, Pet pet) {
-                if (!catalog.revoke(p, pet.id())) org.crebs.coreui.Messages.send(p, "이 펫은 소환 중이 아니에요.");
+                if (!catalog.revoke(p, pet.id())) org.crebs.coreui.Messages.send(p, "이 펫은 소환 중이 아닙니다.");
                 later(coreUi, () -> show(coreUi, catalog, p, now));
             }
             public void option(Player p, Pet pet, Option option) {
@@ -209,7 +209,7 @@ public final class PetMenu {
                         .canCloseWithEscape(true).pause(false)
                         .afterAction(io.papermc.paper.registry.data.dialog.DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
                         .body(List.of(io.papermc.paper.registry.data.dialog.body.DialogBody.plainMessage(Component.text(
-                                "펫에게 붙일 이름을 입력하세요. (최대 " + max + "자)\n비우고 확인하면 이름이 지워져요."), 240)))
+                                "펫에게 붙일 이름을 입력하십시오. (최대 " + max + "자)\n비우고 확인하면 이름이 지워집니다."), 240)))
                         .inputs(List.of(io.papermc.paper.registry.data.dialog.input.DialogInput.text("name", Component.text("이름"))
                                 .initial(current.length() > max ? current.substring(0, max) : current).maxLength(max).width(200).build()))
                         .build())
@@ -222,7 +222,7 @@ public final class PetMenu {
     }
 
     private static void notSummoned(Player p) {
-        org.crebs.coreui.Messages.send(p, "펫을 소환해야 쓸 수 있어요.");
+        org.crebs.coreui.Messages.send(p, "펫을 소환해야 쓸 수 있습니다.");
     }
 
     /** Next tick: Kokonut_Pets spawns and revokes on the main thread, so the redraw sees the new state. */
@@ -287,7 +287,7 @@ public final class PetMenu {
         c.text("내 펫", LEFT, TOP, INK);
         c.right(active > 0 ? "소환 " + active + " · 전체 " + v.pets().size() : "전체 " + v.pets().size(), LEFT + PAGE, TOP, DIM);
         if (v.pets().isEmpty()) {
-            c.centered("아직 함께하는 펫이 없어요", LEFT, PAGE, 117, DIM);
+            c.centered("아직 함께하는 펫이 없습니다", LEFT, PAGE, 117, DIM);
             c.centered("펫을 얻으면 여기에 보여요", LEFT, PAGE, 129, DIM);
         }
         int from = v.page() * ROWS;
@@ -352,7 +352,7 @@ public final class PetMenu {
         c.text(NUMBER.format(st.regeneration()) + " /초", RIGHT + 134, 165, st.regeneration() > 0 ? GREEN : INK);
 
         String level = PLAIN.serialize(st.level());
-        if (st.maxLevel()) c.text(level + " · 최고 레벨에 도달했어요", RIGHT, 179, BODY);
+        if (st.maxLevel()) c.text(level + " · 최고 레벨에 도달했습니다", RIGHT, 179, BODY);
         else {
             String next = PLAIN.serialize(st.next());
             c.fitted(level + " · " + next + "까지 " + NUMBER.format(Math.max(0, Math.ceil(st.levelEnd() - st.experience()))) + " XP", RIGHT, 179, PAGE, BODY);
@@ -441,7 +441,7 @@ public final class PetMenu {
             c.button(usable ? "paper" : "dark", 36, option.label, x, y, usable ? INK : LOCKED,
                     usable ? p -> act.option(p, s, option) : null);
             if (!usable) c.click(x, y, 36, 20, p -> { },
-                    HoverEvent.showText(Component.text("펫을 소환하면 쓸 수 있어요", WHITE)));
+                    HoverEvent.showText(Component.text("펫을 소환하면 쓸 수 있습니다", WHITE)));
             x += 41;
         }
     }

@@ -109,14 +109,16 @@ public final class BookCanvas {
     public void rewards(List<Reward> rewards, int x, int slotY, int maxX) {
         int cx = x;
         for (Reward r : rewards) {
-            String value = r.kind() == Reward.Kind.ITEM ? "×" + NUMBER.format(r.amount()) : NUMBER.format(r.amount());
+            String value = r.kind() == Reward.Kind.ITEM ? "×" + NUMBER.format(r.amount())
+                    : r.kind() == Reward.Kind.NOTE ? "본서버" : NUMBER.format(r.amount());
             int w = 22 + width(value);
             if (cx + w > maxX) break;
             image("dex/ui/slot_normal", cx, slotY);
             if (r.kind() == Reward.Kind.GOLD) image("menu/icon/gold", cx + 2, slotY + 2);
+            else if (r.kind() == Reward.Kind.SILVER) image("menu/icon/silver", cx + 2, slotY + 2);
             else item(r.item(), cx + 2, slotY + 2);
             text(value, cx + 22, slotY + 6, INK);
-            click(cx, slotY, w, 20, p -> { }, HoverEvent.showText(Component.text(r.name() + " " + NUMBER.format(r.amount()))));
+            click(cx, slotY, w, 20, p -> { }, HoverEvent.showText(Component.text(r.kind() == Reward.Kind.NOTE ? r.name() + " (본서버 오픈 때 지급)" : r.name() + " " + NUMBER.format(r.amount()))));
             cx += w + 8;
         }
     }
@@ -148,8 +150,14 @@ public final class BookCanvas {
     }
 
     public void click(int x, int y, int w, int h, Consumer<Player> onClick, HoverEventSource<?> hover) {
+        click(x, y, w, h, onClick, hover, false);
+    }
+
+    /** {@code button}: shows the shared hover frame around the area (only drawn buttons get it). */
+    public void click(int x, int y, int w, int h, Consumer<Player> onClick, HoverEventSource<?> hover, boolean button) {
         var spot = b.hotspot("hit" + ids++).position(x, y).size(w, h).onClick(onClick);
         if (hover != null) spot.hover(hover);
+        if (button) spot.framed();
         spot.add();
     }
 
@@ -182,13 +190,13 @@ public final class BookCanvas {
     public void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick) {
         image("dex/ui/btn_" + kind + "_" + width, x, y);
         centered(label, x, width, y + 6, color);
-        if (onClick != null) click(x, y, width, 20, onClick, null);
+        if (onClick != null) click(x, y, width, 20, onClick, null, true);
     }
 
     /** A button whose explanation shows on mouse-over; a disabled button ({@code onClick} null) still shows it. */
     public void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick, String hover) {
         image("dex/ui/btn_" + kind + "_" + width, x, y);
         centered(label, x, width, y + 6, color);
-        click(x, y, width, 20, onClick != null ? onClick : p -> { }, hover == null ? null : HoverEvent.showText(Component.text(hover)));
+        click(x, y, width, 20, onClick != null ? onClick : p -> { }, hover == null ? null : HoverEvent.showText(Component.text(hover)), onClick != null);
     }
 }

@@ -113,7 +113,7 @@ public final class MainMenu {
                     if (!org.crebs.coreui.menu.travel.TravelMenu.open(coreUi, p)) soon(p, "이동");
                 }),
                 new Button("dex", "도감", "menu/icon/collect_32", p -> {
-                    if (!ItemDexMenu.open(coreUi, p)) Messages.send(p, "도감을 아직 불러오지 못했어요.");
+                    if (!ItemDexMenu.open(coreUi, p)) Messages.send(p, "도감을 아직 불러오지 못했습니다.");
                 }),
                 new Button("style", "꾸미기", "menu/icon/deco_32", p -> {
                     // 꾸미기 = titles for now (Kokonut-Core); later it can become a hub for titles and cosmetics.
@@ -121,17 +121,17 @@ public final class MainMenu {
                             || !CoreViews.openTitles(coreUi, p)) soon(p, "꾸미기");
                 }),
                 new Button("quest", "퀘스트", "menu/icon/quest_32", p -> {
-                    // Prototype with sample quests (QuestMenu); real quest data is not connected yet.
+                    // Quest journal: Kokonut-Core quests when present (QuestMenu.source), else the prototype samples.
                     if (!org.crebs.coreui.menu.quest.QuestMenu.open(coreUi, p)) soon(p, "퀘스트");
                 }),
                 new Button("mail", "우편함", "menu/icon/post_32", p -> {
                     // Kokonut-Mail's MailboxService opens its own mailbox screen; close this dialog first.
                     if (!coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Mail")) {
-                        Messages.send(p, "우편함 플러그인이 꺼져 있어요.");
+                        Messages.send(p, "우편함 플러그인이 꺼져 있습니다.");
                         return;
                     }
                     coreUi.close(p);
-                    if (!MailBridge.open(p)) Messages.send(p, "우편함이 아직 준비되지 않았어요.");
+                    if (!MailBridge.open(p)) Messages.send(p, "우편함이 아직 준비되지 않았습니다.");
                 }),
                 new Button("settings", "설정", "menu/icon/setting_32", p -> {
                     if (!SettingsMenu.open(coreUi, p)) soon(p, "설정");
@@ -151,14 +151,14 @@ public final class MainMenu {
                             opened = false;
                         }
                     }
-                    if (!opened) Messages.send(p, "펫 플러그인이 꺼져 있어요.");
+                    if (!opened) Messages.send(p, "펫 플러그인이 꺼져 있습니다.");
                 }));
     }
 
     /** Closes the menu and runs another plugin's command (e.g. /장신구 opens the accessory inventory). */
     private static void run(CoreUi coreUi, Player player, String command) {
         if (coreUi.getServer().getPluginCommand(command) == null) {
-            Messages.send(player, command + " 플러그인이 꺼져 있어요.");
+            Messages.send(player, command + " 플러그인이 꺼져 있습니다.");
             return;
         }
         coreUi.close(player);
@@ -166,7 +166,7 @@ public final class MainMenu {
     }
 
     private static void soon(Player player, String name) {
-        Messages.send(player, name + " 기능은 준비 중이에요.");
+        Messages.send(player, name + " 기능은 준비 중입니다.");
     }
 
     /** Builds one frame; {@code coreUi} is only used inside click callbacks, so offline checks may pass null. */
@@ -182,7 +182,7 @@ public final class MainMenu {
             c.image("menu/icon/vil", 108, 2);
             c.text("마을", 126, 6, WHITE);
             c.click(104, 0, 88, 20, p -> {
-                if (coreUi == null || !org.crebs.coreui.menu.village.VillageMenu.open(coreUi, p)) Messages.send(p, "마을 화면을 아직 불러오지 못했어요.");
+                if (coreUi == null || !org.crebs.coreui.menu.village.VillageMenu.open(coreUi, p)) Messages.send(p, "마을 화면을 아직 불러오지 못했습니다.");
             });
         }
         c.image("dex/ui/close", PANEL_W - 24, 0);
@@ -218,9 +218,9 @@ public final class MainMenu {
             c.image("dex/ui/btn_paper_24", x, 33);
             c.image(link.icon(), x + 4, 35);
             var tooltip = net.kyori.adventure.text.event.HoverEvent.showText(Component.text(link.label(), WHITE));
-            var spot = c.b.hotspot("link" + c.ids++).position(x, 33).size(24, 20).hover(tooltip);
+            var spot = c.b.hotspot("link" + c.ids++).position(x, 33).size(24, 20).hover(tooltip).framed();
             if (link.url() != null) spot.url(link.url()).add();
-            else spot.onClick(p -> Messages.send(p, link.label() + " 주소가 아직 준비되지 않았어요.")).add();
+            else spot.onClick(p -> Messages.send(p, link.label() + " 주소가 아직 준비되지 않았습니다.")).add();
         }
 
         // Top row: the menus. Lower row (below the second divider at screen y 142): 장비 · 동료.
@@ -228,7 +228,7 @@ public final class MainMenu {
         cards(c, buttons(coreUi, info), CARD_Y, info);
         c.text("장비 · 동료", 16, 156, DIM);
         cards(c, gear(coreUi), GEAR_Y, info);
-        c.centered("Shift+F 로 언제든 이 메뉴를 열 수 있어요", 0, PANEL_W, 250, DIM);
+        c.centered("Shift+F 로 언제든 이 메뉴를 열 수 있습니다", 0, PANEL_W, 250, DIM);
         return c.b.build();
     }
 

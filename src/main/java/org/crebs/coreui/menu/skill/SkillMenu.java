@@ -92,22 +92,22 @@ public final class SkillMenu {
             public void go(Player p, State next) { show(coreUi, p, next); }
             public void invest(Player p, Node node) {
                 if (SkillStore.learn(p.getUniqueId(), skill, node)) {
-                    feedback(p, "「" + node.name() + "」 기술을 배웠어요. 남은 포인트 " + SkillStore.of(p.getUniqueId()).points(skill) + " P", true);
-                } else feedback(p, "지금은 배울 수 없는 기술이에요.", false);
+                    feedback(p, "「" + node.name() + "」 기술을 배웠습니다. 남은 포인트 " + SkillStore.of(p.getUniqueId()).points(skill) + " P", true);
+                } else feedback(p, "지금은 배울 수 없는 기술입니다.", false);
                 show(coreUi, p, state.select(node.id()));
             }
             public void reset(Player p) {
                 int back = SkillStore.reset(p.getUniqueId(), skill);
-                feedback(p, "기술을 모두 초기화하고 " + back + " P를 돌려받았어요.", false);
+                feedback(p, "기술을 모두 초기화하고 " + back + " P를 돌려받았습니다.", false);
                 show(coreUi, p, state.confirm(false));
             }
             public void claim(Player p, LevelReward reward) {
-                if (SkillStore.claim(p.getUniqueId(), reward)) feedback(p, reward.title() + " 보상 「" + reward.reward() + "」을(를) 받았어요. (샘플)", true);
+                if (SkillStore.claim(p.getUniqueId(), reward)) feedback(p, reward.title() + " 보상 「" + reward.reward() + "」을(를) 받았습니다. (샘플)", true);
                 show(coreUi, p, state);
             }
             public void claimAll(Player p) {
                 long count = skill.rewards().stream().filter(r -> SkillStore.claim(p.getUniqueId(), r)).count();
-                feedback(p, count > 0 ? "레벨 보상 " + count + "개를 받았어요. (샘플)" : "받을 수 있는 보상이 없어요.", count > 0);
+                feedback(p, count > 0 ? "레벨 보상 " + count + "개를 받았습니다. (샘플)" : "받을 수 있는 보상이 없습니다.", count > 0);
                 show(coreUi, p, state);
             }
             public void close(Player p) { coreUi.close(p); }
@@ -203,7 +203,7 @@ public final class SkillMenu {
         // Bottom row: the legend and 초기화 (asks once more).
         int spent = pr.spent(skill);
         if (state.confirmReset() && spent > 0) {
-            c.fitted(spent + " P를 모두 돌려받을까요?", LEFT, BUTTON_Y + 6, PAGE - 84, RED);
+            c.fitted(spent + " P를 모두 돌려받으시겠습니까?", LEFT, BUTTON_Y + 6, PAGE - 84, RED);
             c.button("paper", 36, "취소", LEFT + PAGE - 76, BUTTON_Y, INK, p -> act.go(p, state.confirm(false)));
             c.button("paper", 36, "확인", LEFT + PAGE - 36, BUTTON_Y, RED, act::reset);
         } else {
@@ -305,7 +305,7 @@ public final class SkillMenu {
 
         c.text("이어지는 기술", RIGHT, 214, INK);
         List<Node> next = skill.children(n);
-        if (next.isEmpty()) c.text("이 가지의 마지막 기술이에요.", RIGHT, 231, DIM);
+        if (next.isEmpty()) c.text("이 가지의 마지막 기술입니다.", RIGHT, 231, DIM);
         for (int i = 0; i < next.size() && i < 2; i++) {
             Node child = next.get(i);
             int x = RIGHT + i * 102;
@@ -319,13 +319,13 @@ public final class SkillMenu {
         int bx = RIGHT + PAGE - 100;
         String price = n.cost() + " P 투자";
         if (s == Status.LEARNED) {
-            c.text("이미 배운 기술이에요", RIGHT, BUTTON_Y + 6, DIM);
+            c.text("이미 배운 기술입니다", RIGHT, BUTTON_Y + 6, DIM);
             c.button("off", 100, "습득 완료", bx, BUTTON_Y, DIM, null);
         } else if (s == Status.LOCKED) {
-            c.text("요구 조건이 남았어요", RIGHT, BUTTON_Y + 6, RED);
+            c.text("요구 조건이 남았습니다", RIGHT, BUTTON_Y + 6, RED);
             c.button("off", 100, "잠김", bx, BUTTON_Y, DIM, null);
         } else if (!affordable) {
-            c.text("포인트가 부족해요", RIGHT, BUTTON_Y + 6, RED);
+            c.text("포인트가 부족합니다", RIGHT, BUTTON_Y + 6, RED);
             c.button("off", 100, price, bx, BUTTON_Y, DIM, null);
         } else {
             c.text("보유 " + pr.points(skill) + " P → " + (pr.points(skill) - n.cost()) + " P", RIGHT, BUTTON_Y + 6, DIM);
@@ -353,7 +353,7 @@ public final class SkillMenu {
             else c.button("off", 46, "잠김", LEFT + PAGE - 46, y, DIM, null);
         }
         long waiting = rewards.stream().filter(pr::claimable).count();
-        c.text(waiting > 0 ? "받을 수 있는 보상 " + waiting + "개" : "받을 보상이 없어요", LEFT, BUTTON_Y + 6, waiting > 0 ? GREEN : DIM);
+        c.text(waiting > 0 ? "받을 수 있는 보상 " + waiting + "개" : "받을 보상이 없습니다", LEFT, BUTTON_Y + 6, waiting > 0 ? GREEN : DIM);
         if (waiting > 0) c.button("green", 98, "모두 받기", LEFT + PAGE - 98, BUTTON_Y, WHITE, act::claimAll);
         else c.button("off", 98, "모두 받기", LEFT + PAGE - 98, BUTTON_Y, DIM, null);
 
@@ -385,7 +385,7 @@ public final class SkillMenu {
                 y += 12;
             }
         } else {
-            c.text("최고 레벨에 도달했어요", RIGHT, y, GOLD);
+            c.text("최고 레벨에 도달했습니다", RIGHT, y, GOLD);
             y += 12;
         }
         LevelReward coming = rewards.stream().filter(r -> r.level() > pr.level()).findFirst().orElse(null);
@@ -403,7 +403,7 @@ public final class SkillMenu {
             c.text(src.name(), LEFT + 22, y + 4, BODY);
             c.right("+" + NUMBER.format(src.xp()) + " XP", LEFT + PAGE, y + 4, GOLD);
         }
-        c.text("섬세한 손길로 캔 광석은 경험치를 주지 않아요.", LEFT, BUTTON_Y + 6, DIM);
+        c.text("섬세한 손길로 캔 광석은 경험치를 주지 않습니다.", LEFT, BUTTON_Y + 6, DIM);
 
         c.text("통계", RIGHT, TOP, INK);
         c.image("shop/ui/divider_200", RIGHT, 43);
@@ -423,8 +423,8 @@ public final class SkillMenu {
             c.right(mine + " / " + all + " P", RIGHT + PAGE, y, mine > 0 ? INK : DIM);
         }
         c.text("포인트 규칙", RIGHT, 156, INK);
-        String[] rules = {skill.levelsPerPoint() + "레벨마다 포인트 1 P를 얻어요.", "요구 조건을 모두 채운 기술만 배울 수 있어요.",
-                "마지막 단계 기술은 2 P가 필요해요.", "초기화하면 투자한 포인트를 모두 돌려받아요."};
+        String[] rules = {skill.levelsPerPoint() + "레벨마다 포인트 1 P를 얻습니다.", "요구 조건을 모두 채운 기술만 배울 수 있습니다.",
+                "마지막 단계 기술은 2 P가 필요합니다.", "초기화하면 투자한 포인트를 모두 돌려받습니다."};
         for (int i = 0; i < rules.length; i++) c.fitted("· " + rules[i], RIGHT, 168 + i * 12, PAGE, BODY);
     }
 }

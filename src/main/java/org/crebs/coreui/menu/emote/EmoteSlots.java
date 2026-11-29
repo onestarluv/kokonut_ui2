@@ -56,16 +56,16 @@ public final class EmoteSlots {
                             ((MysqlEmoteStore) mysql).createTable();
                             store = mysql;
                         } catch (Exception failure) {
-                            coreUi.getLogger().log(Level.WARNING, "감정표현 슬롯 표를 만들지 못했어요 (이 서버 메모리에만 저장)", failure);
+                            coreUi.getLogger().log(Level.WARNING, "감정표현 슬롯 표를 만들지 못했습니다 (이 서버 메모리에만 저장)", failure);
                         }
                     });
                     return;
                 }
             } catch (LinkageError olderCore) {
-                coreUi.getLogger().warning("Kokonut-Core 에 DB API 가 없어 감정표현 슬롯을 이 서버 메모리에만 저장해요");
+                coreUi.getLogger().warning("Kokonut-Core 에 DB API 가 없어 감정표현 슬롯을 이 서버 메모리에만 저장합니다");
             }
         }
-        coreUi.getLogger().warning("Kokonut-Core DB 가 없어 감정표현 슬롯을 이 서버 메모리에만 저장해요");
+        coreUi.getLogger().warning("Kokonut-Core DB 가 없어 감정표현 슬롯을 이 서버 메모리에만 저장합니다");
     }
 
     public static void disable() {

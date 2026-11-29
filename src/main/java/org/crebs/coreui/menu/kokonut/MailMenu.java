@@ -107,7 +107,7 @@ public final class MailMenu {
     }
 
     private static void failed(Player player) {
-        if (player.isOnline()) Messages.send(player, "우편을 불러오지 못했어요. 잠시 후 다시 열어 주세요.");
+        if (player.isOnline()) Messages.send(player, "우편을 불러오지 못했습니다. 잠시 후 다시 열어 주십시오.");
     }
 
     /** Observe both service failures and exceptions thrown while building/showing the dialog.
@@ -197,7 +197,7 @@ public final class MailMenu {
         // Left page: the mail list.
         c.text("받은 우편", LEFT, TOP, INK);
         c.right("미수령 " + page.total() + "통", LEFT + PAGE, TOP, DIM);
-        if (page.entries().isEmpty()) c.centered("받을 우편이 없어요", LEFT, PAGE, 120, DIM);
+        if (page.entries().isEmpty()) c.centered("받을 우편이 없습니다", LEFT, PAGE, 120, DIM);
         for (int i = 0; i < view.rows().size() && i < ROWS; i++) {
             MailEntry e = view.rows().get(i).mail();
             Slot preview = view.rows().get(i).preview();
@@ -324,7 +324,7 @@ public final class MailMenu {
         void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick) {
             image("dex/ui/btn_" + kind + "_" + width, x, y);
             centered(label, x, width, y + 6, color);
-            if (onClick != null) click(x, y, width, 20, onClick, null);
+            if (onClick != null) b.hotspot("hit" + ids++).position(x, y).size(width, 20).onClick(onClick).framed().add();
         }
     }
 }

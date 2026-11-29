@@ -339,7 +339,8 @@ public final class ShippingBins {
     private static void tellSold(UUID owner, List<ShippingEntry> entries, ShippingTotals totals) {
         Player player = Bukkit.getPlayer(owner);
         if (player == null) return;
-        Messages.send(player, "판매 상자에서 " + summary(entries) + "이(가) 팔렸어요. (+" + totals.text() + ")");
+        Messages.send(player, Component.text("판매 상자에서 " + summary(entries) + "이(가) 팔렸습니다. (+")
+                .append(ShippingTotals.coins(totals.text(), null)).append(Component.text(")")));
         player.playSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.6f, 1.4f);
     }
 

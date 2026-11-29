@@ -46,7 +46,7 @@ public final class EmoteEditMenu {
     public static void open(CoreUi coreUi, Player player, int slot) {
         Map<String, Glyph> g = coreUi.getGlyphs().all();
         if (!EmoteMenu.ready(g)) {
-            Messages.send(player, "감정표현 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+            Messages.send(player, "감정표현 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
             return;
         }
         player.playSound(player, Sound.UI_BUTTON_CLICK, SoundCategory.MASTER, 0.4f, 1.4f);
@@ -101,7 +101,7 @@ public final class EmoteEditMenu {
         centered(b, "c1", (state.slot() + 1) + "번 칸", ccx, ccy - 16, GOLD);
         centered(b, "c2", selected == null ? "비어 있음" : selected.name(), ccx, ccy - 4, selected == null ? DIM : WHITE);
         if (selected != null) {
-            button(b, "clear", "[ 비우기 ]", ccx, ccy + 12, DIM, Component.text("이 칸을 비워요"), p -> {
+            button(b, "clear", "[ 비우기 ]", ccx, ccy + 12, DIM, Component.text("이 칸을 비웁니다"), p -> {
                 String[] now = EmoteSlots.get(p.getUniqueId());
                 now[state.slot()] = null;
                 EmoteSlots.set(p.getUniqueId(), now);
@@ -110,7 +110,7 @@ public final class EmoteEditMenu {
             });
         }
         button(b, "back", "[ 휠 열기 ]", WX + EmoteMenu.CENTER, WY + EmoteMenu.SIZE + 8, GOLD,
-                Component.text("감정표현 휠로 돌아가요"), p -> EmoteMenu.open(coreUi, p));
+                Component.text("감정표현 휠로 돌아갑니다"), p -> EmoteMenu.open(coreUi, p));
 
         // 오른쪽: 분류 탭
         int tx = GX;
@@ -134,7 +134,7 @@ public final class EmoteEditMenu {
         List<EmoteCatalog.Emote> page = list.subList(Math.min(list.size(), state.page() * PER_PAGE),
                 Math.min(list.size(), (state.page() + 1) * PER_PAGE));
         if (page.isEmpty()) {
-            b.label("none", Component.text("감정표현이 없어요", DIM)).position(GX, GY + 4).size(120, 9).add();
+            b.label("none", Component.text("감정표현이 없습니다", DIM)).position(GX, GY + 4).size(120, 9).add();
         }
         for (int i = 0; i < page.size(); i++) {
             EmoteCatalog.Emote e = page.get(i);
@@ -160,8 +160,8 @@ public final class EmoteEditMenu {
                     p -> show(coreUi, p, new State(state.category(), state.page() + 1, state.slot())));
         }
         centered(b, "pages", (state.page() + 1) + " / " + pages, (GX + right) / 2, py, DIM);
-        b.label("hint1", Component.text("칸을 고른 뒤 감정표현을 누르면 넣어져요", DIM)).position(GX, py + 16).size(240, 9).add();
-        b.label("hint2", Component.text("G키 휠은 다시 접속하면 바뀌어요", DIM)).position(GX, py + 28).size(240, 9).add();
+        b.label("hint1", Component.text("칸을 고른 뒤 감정표현을 누르면 넣어집니다", DIM)).position(GX, py + 16).size(240, 9).add();
+        b.label("hint2", Component.text("G키 휠은 다시 접속하면 바뀝니다", DIM)).position(GX, py + 28).size(240, 9).add();
         return b.build();
     }
 

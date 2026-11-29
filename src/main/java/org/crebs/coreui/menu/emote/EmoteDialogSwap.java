@@ -89,7 +89,7 @@ public final class EmoteDialogSwap implements Listener {
             holder.getMethod("addListener", Key.class, listenerType).invoke(null, LISTENER, listener);
             active = true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            coreUi.getLogger().log(Level.WARNING, "G 키 감정표현 휠을 플레이어별로 바꾸지 못해요 (모두 기본 휠)", failure);
+            coreUi.getLogger().log(Level.WARNING, "G 키 감정표현 휠을 플레이어별로 바꾸지 못합니다 (모두 기본 휠)", failure);
         }
     }
 
@@ -119,7 +119,7 @@ public final class EmoteDialogSwap implements Listener {
             Object tag = EmoteQuickAction.playerDialog(plugin, slots);
             if (tag != null) PENDING.put(id, tag);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            warnOnce("G 키 감정표현 휠(플레이어별)을 만들지 못했어요", failure);
+            warnOnce("G 키 감정표현 휠(플레이어별)을 만들지 못했습니다", failure);
         }
     }
 
@@ -183,7 +183,7 @@ public final class EmoteDialogSwap implements Listener {
             try {
                 out = swap(ctx.channel(), msg);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-                warnOnce("G 키 감정표현 휠을 바꿔 보내지 못했어요 (기본 휠)", failure);
+                warnOnce("G 키 감정표현 휠을 바꿔 보내지 못했습니다 (기본 휠)", failure);
             }
             super.write(ctx, out, promise);
         }

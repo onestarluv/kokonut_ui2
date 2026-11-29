@@ -175,7 +175,7 @@ class SkillMenuTest {
         Log log = new Log();
         CoreMenu menu = tree(SkillStore.sample(), "frenzy", false, log);
         assertTrue(texts(menu).containsAll(List.of("광란의 채굴", "「폭파 채굴」 습득", "「신속한 손놀림」 습득",
-                "숙련도 Lv. 50 이상 (현재 46)", "이 가지의 마지막 기술이에요.")));
+                "숙련도 Lv. 50 이상 (현재 46)", "이 가지의 마지막 기술입니다.")));
         assertEquals(3, count(menu, "skill/ui/cross"));
         assertEquals(1, count(menu, "skill/ui/check"));
         assertFalse(clickable(menu, 380, 262));
@@ -212,7 +212,7 @@ class SkillMenuTest {
         assertEquals(List.of("go TREE resonance true"), log.calls);
 
         CoreMenu confirm = tree(SkillStore.sample(), "resonance", true, log);
-        assertTrue(texts(confirm).containsAll(List.of("6 P를 모두 돌려받을까요?", "취소", "확인")));
+        assertTrue(texts(confirm).containsAll(List.of("6 P를 모두 돌려받으시겠습니까?", "취소", "확인")));
         click(confirm, 145, 262);
         click(confirm, 190, 262);
         assertEquals(List.of("go TREE resonance true", "go TREE resonance false", "reset"), log.calls);

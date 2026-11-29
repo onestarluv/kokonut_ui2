@@ -3470,86 +3470,6 @@ glyphs:
     ascent: 8
   travel/ui/tab_on:
     ascent: 8
-  nickname/chip/bad_1:
-    ascent: 8
-  nickname/chip/bad_16:
-    ascent: 8
-  nickname/chip/bad_2:
-    ascent: 8
-  nickname/chip/bad_32:
-    ascent: 8
-  nickname/chip/bad_4:
-    ascent: 8
-  nickname/chip/bad_64:
-    ascent: 8
-  nickname/chip/bad_8:
-    ascent: 8
-  nickname/chip/bad_l:
-    ascent: 8
-  nickname/chip/bad_r:
-    ascent: 8
-  nickname/chip/idle_1:
-    ascent: 8
-  nickname/chip/idle_16:
-    ascent: 8
-  nickname/chip/idle_2:
-    ascent: 8
-  nickname/chip/idle_32:
-    ascent: 8
-  nickname/chip/idle_4:
-    ascent: 8
-  nickname/chip/idle_64:
-    ascent: 8
-  nickname/chip/idle_8:
-    ascent: 8
-  nickname/chip/idle_l:
-    ascent: 8
-  nickname/chip/idle_r:
-    ascent: 8
-  nickname/chip/ok_1:
-    ascent: 8
-  nickname/chip/ok_16:
-    ascent: 8
-  nickname/chip/ok_2:
-    ascent: 8
-  nickname/chip/ok_32:
-    ascent: 8
-  nickname/chip/ok_4:
-    ascent: 8
-  nickname/chip/ok_64:
-    ascent: 8
-  nickname/chip/ok_8:
-    ascent: 8
-  nickname/chip/ok_l:
-    ascent: 8
-  nickname/chip/ok_r:
-    ascent: 8
-  nickname/ui/btn_green:
-    ascent: 8
-  nickname/ui/btn_off:
-    ascent: 8
-  nickname/ui/btn_paper:
-    ascent: 8
-  nickname/ui/field_bad_l:
-    ascent: 8
-  nickname/ui/field_bad_r:
-    ascent: 8
-  nickname/ui/field_focus_l:
-    ascent: 8
-  nickname/ui/field_focus_r:
-    ascent: 8
-  nickname/ui/field_idle_l:
-    ascent: 8
-  nickname/ui/field_idle_r:
-    ascent: 8
-  nickname/ui/field_ok_l:
-    ascent: 8
-  nickname/ui/field_ok_r:
-    ascent: 8
-  nickname/ui/panel_0:
-    ascent: 8
-  nickname/ui/panel_1:
-    ascent: 8
   item/copper_axe:
     height: 16
     ascent: 8
@@ -5000,4 +4920,93 @@ glyphs:
     ascent: 8
     offsets: [2]
   shipping/ui/panel_176_125:
+    ascent: 8
+  nickname/chip/bad_1:
+    ascent: 8
+  nickname/chip/bad_16:
+    ascent: 8
+  nickname/chip/bad_2:
+    ascent: 8
+  nickname/chip/bad_32:
+    ascent: 8
+  nickname/chip/bad_4:
+    ascent: 8
+  nickname/chip/bad_64:
+    ascent: 8
+  nickname/chip/bad_8:
+    ascent: 8
+  nickname/chip/bad_l:
+    ascent: 8
+  nickname/chip/bad_r:
+    ascent: 8
+  nickname/chip/idle_1:
+    ascent: 8
+  nickname/chip/idle_16:
+    ascent: 8
+  nickname/chip/idle_2:
+    ascent: 8
+  nickname/chip/idle_32:
+    ascent: 8
+  nickname/chip/idle_4:
+    ascent: 8
+  nickname/chip/idle_64:
+    ascent: 8
+  nickname/chip/idle_8:
+    ascent: 8
+  nickname/chip/idle_l:
+    ascent: 8
+  nickname/chip/idle_r:
+    ascent: 8
+  nickname/chip/ok_1:
+    ascent: 8
+  nickname/chip/ok_16:
+    ascent: 8
+  nickname/chip/ok_2:
+    ascent: 8
+  nickname/chip/ok_32:
+    ascent: 8
+  nickname/chip/ok_4:
+    ascent: 8
+  nickname/chip/ok_64:
+    ascent: 8
+  nickname/chip/ok_8:
+    ascent: 8
+  nickname/chip/ok_l:
+    ascent: 8
+  nickname/chip/ok_r:
+    ascent: 8
+  nickname/ui/btn_green:
+    ascent: 14
+    offsets: [0]
+  nickname/ui/btn_off:
+    ascent: 14
+    offsets: [0]
+  nickname/ui/btn_paper:
+    ascent: 14
+    offsets: [0]
+  nickname/ui/foot_0:
+    ascent: 38
+    offsets: [0]
+  nickname/ui/foot_1:
+    ascent: 38
+    offsets: [0]
+  nickname/ui/panel_0:
+    ascent: 8
+  nickname/ui/panel_1:
+    ascent: 8
+  waystone/ui/row_218:
+    ascent: 8
+  waystone/ui/row_218_on:
+    ascent: 8
+  waystone/ui/panel_252_136_arrows:
+    ascent: 8
+  waystone/ui/arrow_up:
+    ascent: 8
+  waystone/ui/arrow_up_off:
+    ascent: 8
+  waystone/ui/arrow_down:
+    ascent: 8
+  waystone/ui/arrow_down_off:
+    ascent: 8
+  waystone/ui/settings_252_90:
     ascent: 8

@@ -184,7 +184,7 @@ public final class TitleMenu {
                         .canCloseWithEscape(true).pause(false)
                         .afterAction(DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
                         .body(List.of(DialogBody.plainMessage(Component.text(
-                                "칭호 이름이나 초성, 번호로 찾을 수 있어요.\n예) 코코넛 · ㅋㅋㄴ · #12 — 비우고 검색하면 전체 목록"), 240)))
+                                "칭호 이름이나 초성, 번호로 찾을 수 있습니다.\n예) 코코넛 · ㅋㅋㄴ · #12 — 비우고 검색하면 전체 목록"), 240)))
                         .inputs(List.of(DialogInput.text("query", Component.text("검색어"))
                                 .initial(state.query()).maxLength(32).width(200).build()))
                         .build())
@@ -246,11 +246,11 @@ public final class TitleMenu {
         c.click(LEFT, 44, SEARCH_W, 18, act::search, HoverEvent.showText(Component.text("눌러서 검색어 입력")));
         if (searching) c.button("paper", 20, "x", LEFT + PAGE - 20, 43, INK, act::clearSearch);
 
-        if (!v.ready()) c.centered("칭호 정보를 불러오는 중이에요", LEFT, PAGE, 120, DIM);
-        else if (v.owned().isEmpty()) c.centered("보유한 칭호가 없어요", LEFT, PAGE, 120, DIM);
+        if (!v.ready()) c.centered("칭호 정보를 불러오는 중입니다", LEFT, PAGE, 120, DIM);
+        else if (v.owned().isEmpty()) c.centered("보유한 칭호가 없습니다", LEFT, PAGE, 120, DIM);
         else if (v.shown().isEmpty()) {
-            c.centered("검색 결과가 없어요", LEFT, PAGE, 117, DIM);
-            c.centered("다른 이름이나 초성으로 찾아보세요", LEFT, PAGE, 129, DIM);
+            c.centered("검색 결과가 없습니다", LEFT, PAGE, 117, DIM);
+            c.centered("다른 이름이나 초성으로 찾아보십시오", LEFT, PAGE, 129, DIM);
         }
         int from = v.page() * ROWS;
         for (int i = 0; i < ROWS && from + i < v.shown().size(); i++) {
@@ -274,7 +274,7 @@ public final class TitleMenu {
         // Right page, laid out like the dex detail: scene frame, name, info rows, description, bottom buttons.
         Title s = v.selected();
         if (s == null) {
-            c.centered(v.ready() ? "칭호를 고르면 정보가 보여요" : "잠시만 기다려 주세요", RIGHT, PAGE, 140, DIM);
+            c.centered(v.ready() ? "칭호를 고르면 정보가 보여요" : "잠시만 기다려 주십시오", RIGHT, PAGE, 140, DIM);
             return c.b.build();
         }
         boolean on = v.equipped() != null && v.equipped() == s.id();
@@ -299,7 +299,7 @@ public final class TitleMenu {
         if (current == null) c.text("없음", RIGHT + 48, 165, INK);
         else c.tagged(current.name(), current.plain(), RIGHT + 48, 165, PAGE - 48);
 
-        if (s.lines().isEmpty()) c.text("설명이 없어요", RIGHT, 179, DIM);
+        if (s.lines().isEmpty()) c.text("설명이 없습니다", RIGHT, 179, DIM);
         for (int i = 0; i < s.lines().size() && i < DESC_LINES; i++) {
             Component line = s.lines().get(i);
             boolean cut = i == DESC_LINES - 1 && s.lines().size() > DESC_LINES;
@@ -475,7 +475,7 @@ public final class TitleMenu {
         void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick) {
             image("dex/ui/btn_" + kind + "_" + width, x, y);
             centered(label, x, width, y + 6, color);
-            if (onClick != null) click(x, y, width, 20, onClick, null);
+            if (onClick != null) b.hotspot("hit" + ids++).position(x, y).size(width, 20).onClick(onClick).framed().add();
         }
     }
 }

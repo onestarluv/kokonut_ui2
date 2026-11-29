@@ -55,6 +55,18 @@ class ShippingTotalsTest {
     }
 
     @Test
+    void coinSignsStayWhite() {
+        var grey = net.kyori.adventure.text.format.TextColor.color(0x404040);
+        var parts = ShippingTotals.coins("$1,234 · ₩5", grey).children();
+        assertEquals(List.of("$", "1,234 · ", "₩", "5"), parts.stream()
+                .map(c -> ((net.kyori.adventure.text.TextComponent) c).content()).toList());
+        assertEquals(0xFFFFFF, parts.get(0).color().value());
+        assertEquals(0x404040, parts.get(1).color().value());
+        assertEquals(0xFFFFFF, parts.get(2).color().value());
+        assertNull(ShippingTotals.coins("(+3", null).children().getFirst().color());
+    }
+
+    @Test
     void salesHappenOnTheFiveMinuteMarks() {
         long five = 300_000, sixOClock = 1_796_072_400_000L;   // 2026-12-01 06:00 KST
         assertEquals(0, sixOClock % five);

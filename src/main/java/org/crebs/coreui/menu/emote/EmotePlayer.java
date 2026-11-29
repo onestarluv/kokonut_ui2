@@ -42,24 +42,24 @@ final class EmotePlayer {
     static @Nullable String play(Plugin plugin, Player player, EmoteCatalog.Emote emote) {
         ModelRenderer model = BetterModel.limbOrNull(emote.model());
         if (model == null || model.animation(emote.animation()).isEmpty()) {
-            plugin.getLogger().warning("감정표현 '" + emote.id() + "' 을 찾지 못했어요 (Kokonut_Model 의 players/"
+            plugin.getLogger().warning("감정표현 '" + emote.id() + "' 을 찾지 못했습니다 (Kokonut_Model 의 players/"
                     + emote.model() + ".bbmodel 확인)");
-            return "감정표현을 아직 불러오지 못했어요.";
+            return "감정표현을 아직 불러오지 못했습니다.";
         }
         if (player.isInsideVehicle() || player.isGliding() || player.isSwimming() || !player.isOnGround()) {
-            return "땅에 서 있을 때만 감정표현을 할 수 있어요.";
+            return "땅에 서 있을 때만 감정표현을 할 수 있습니다.";
         }
         UUID id = player.getUniqueId();
         stop(id);
         var registry = BetterModel.registryOrNull(id);
         if (registry != null && registry.trackers().stream().anyMatch(other -> !other.isClosed())) {
-            return "다른 동작 중에는 감정표현을 할 수 없어요.";
+            return "다른 동작 중에는 감정표현을 할 수 없습니다.";
         }
         EntityTracker tracker = model.getOrCreate(BukkitAdapter.adapt(player));
         // 끝나는 알림은 뼈마다 한 번씩 오므로 닫기는 한 번만 한다
         if (!tracker.animate(emote.animation(), MODIFIER, () -> finish(id, tracker))) {
             tracker.close();
-            return "감정표현을 재생하지 못했어요.";
+            return "감정표현을 재생하지 못했습니다.";
         }
         Location start = player.getLocation();
         BukkitTask task = plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {

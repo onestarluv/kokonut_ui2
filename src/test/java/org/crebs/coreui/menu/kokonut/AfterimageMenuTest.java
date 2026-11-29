@@ -85,7 +85,7 @@ class AfterimageMenuTest {
         Log log = new Log();
         CoreMenu locked = AfterimageMenu.build(GLYPHS,
                 new AfterimageMenu.View(EFFECTS, null, EFFECTS.get(2), 0, false, false), log);
-        assertTrue(texts(locked).contains("아직 얻지 못한 잔상이에요."));
+        assertTrue(texts(locked).contains("아직 얻지 못한 잔상입니다."));
         CoreMenu usable = AfterimageMenu.build(GLYPHS,
                 new AfterimageMenu.View(EFFECTS, null, EFFECTS.get(1), 0, false, false), log);
         click(usable, 240 + 150, 258 + 5);

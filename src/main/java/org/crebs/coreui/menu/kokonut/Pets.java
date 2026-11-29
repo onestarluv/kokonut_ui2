@@ -113,8 +113,8 @@ public final class Pets implements PetMenu.Catalog, PetPickupMenu.Catalog {
     public String toggle(Player player, String petId, String key) {
         return switch (MCPetsAPI.togglePickupItem(player, petId, key)) {
             case ADDED, DUPLICATE -> null;
-            case EMPTY_HAND -> "그 아이템이 더 이상 인벤토리에 없어요.";
-            case FULL -> "목록이 가득 찼어요. (최대 " + fr.nocsy.mcpets.data.livingpets.PickupFilters.MAX_ENTRIES + "개)";
+            case EMPTY_HAND -> "그 아이템이 더 이상 인벤토리에 없습니다.";
+            case FULL -> "목록이 가득 찼습니다. (최대 " + fr.nocsy.mcpets.data.livingpets.PickupFilters.MAX_ENTRIES + "개)";
         };
     }
 

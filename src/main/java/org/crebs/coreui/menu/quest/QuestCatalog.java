@@ -41,11 +41,16 @@ public record QuestCatalog(List<Giver> givers, List<Quest> quests) {
         }
     }
 
-    /** A reward slot: gold (16 px gold icon), experience (experience bottle) or a vanilla item. */
+    /**
+     * A reward slot: gold / silver (16 px currency icon), experience (experience bottle), a vanilla item, or NOTE
+     * (icon only, "본서버" instead of an amount: 본서버에서 받는 보상 안내).
+     */
     public record Reward(Kind kind, String item, String name, long amount) {
-        public enum Kind { GOLD, EXP, ITEM }
+        public enum Kind { GOLD, SILVER, EXP, ITEM, NOTE }
 
         public static Reward gold(long amount) { return new Reward(Kind.GOLD, null, "골드", amount); }
+        public static Reward silver(long amount) { return new Reward(Kind.SILVER, null, "은화", amount); }
+        public static Reward note(String item, String name) { return new Reward(Kind.NOTE, item, name, 1); }
         public static Reward exp(long amount) { return new Reward(Kind.EXP, "experience_bottle", "경험치", amount); }
         public static Reward item(String item, String name, long amount) { return new Reward(Kind.ITEM, item, name, amount); }
     }
@@ -79,6 +84,12 @@ public record QuestCatalog(List<Giver> givers, List<Quest> quests) {
         quests = List.copyOf(quests);
     }
 
+    /** The same catalog with each quest's status replaced (prototype store). */
+    public QuestCatalog withStatus(java.util.function.Function<Quest, Status> status) {
+        return new QuestCatalog(givers, quests.stream().map(q -> new Quest(q.id(), q.giver(), q.name(), q.icon(), q.description(),
+                q.objectives(), q.rewards(), status.apply(q))).toList());
+    }
+
     public Giver giver(String id) {
         return givers.stream().filter(g -> g.id().equals(id)).findFirst().orElse(null);
     }
@@ -92,25 +103,25 @@ public record QuestCatalog(List<Giver> givers, List<Quest> quests) {
     }
 
     public static final QuestCatalog SAMPLE = new QuestCatalog(List.of(
-            new Giver("elen", "숲지기 엘렌", "oak_sapling", List.of("숲은 오늘도 조용하네요.", "부탁할 일이 좀 있어요.")),
-            new Giver("bori", "상인 보리", "emerald", List.of("어서 와요!", "마침 손이 모자라던 참이에요.")),
+            new Giver("elen", "숲지기 엘렌", "oak_sapling", List.of("숲은 오늘도 조용합니다.", "부탁할 일이 좀 있습니다.")),
+            new Giver("bori", "상인 보리", "emerald", List.of("어서 오십시오!", "마침 손이 모자라던 참입니다.")),
             new Giver("doyun", "광부 도윤", "iron_pickaxe", List.of("동굴 안쪽이 수상해.", "한번 봐 주겠나?")),
-            new Giver("haru", "안내원 하루", "compass", List.of("처음 오셨나요?", "마을을 소개해 드릴게요."))),
+            new Giver("haru", "안내원 하루", "compass", List.of("처음 오셨습니까?", "마을을 소개해 드릴게요."))),
             List.of(
                     new Quest("letter", "elen", "잃어버린 편지", "paper",
-                            List.of("숲길 어딘가에 편지를 떨어뜨렸어요.", "슬라임이 반짝이는 걸 좋아한다던데…"),
+                            List.of("숲길 어딘가에 편지를 떨어뜨렸습니다.", "슬라임이 반짝이는 걸 좋아한다던데…"),
                             List.of(o("슬라임 처치", "slime_ball", 0, 5), o("편지 조각 모으기", "paper", 0, 3)),
                             List.of(Reward.gold(500), Reward.exp(1200)), Status.OFFERED),
                     new Quest("herb", "elen", "약초꾼의 부탁", "sweet_berries",
-                            List.of("상처에 바를 약초가 모자라요.", "강가 근처에서 열매를 찾아 주세요."),
+                            List.of("상처에 바를 약초가 모자라요.", "강가 근처에서 열매를 찾아 주십시오."),
                             List.of(o("달콤한 열매 모으기", "sweet_berries", 0, 8)),
                             List.of(Reward.gold(300), Reward.exp(900), Reward.item("bread", "빵", 8)), Status.OFFERED),
                     new Quest("bridge", "elen", "무너진 다리", "oak_log",
-                            List.of("다리를 고칠 나무가 필요해요."),
+                            List.of("다리를 고칠 나무가 필요합니다."),
                             List.of(o("참나무 원목 모으기", "oak_log", 6, 10)),
                             List.of(Reward.gold(800), Reward.exp(1500)), Status.ACTIVE),
                     new Quest("cellar", "bori", "지하 창고 정리", "barrel",
-                            List.of("창고에 쥐가 너무 많아요.", "상자도 엉망이 됐고요."),
+                            List.of("창고에 쥐가 너무 많습니다.", "상자도 엉망이 됐고요."),
                             List.of(o("창고 쥐 처치", "rotten_flesh", 12, 12), o("상자 정리", "chest", 3, 3)),
                             List.of(Reward.gold(1500), Reward.exp(3100), Reward.item("emerald", "에메랄드", 2)), Status.ACTIVE),
                     new Quest("fish", "bori", "항구의 아침", "cod",

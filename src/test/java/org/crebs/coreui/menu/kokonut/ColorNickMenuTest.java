@@ -160,14 +160,14 @@ class ColorNickMenuTest {
         assertFalse(clickable(busy, 330, 262));
 
         CoreMenu loading = ColorNickMenu.build(GLYPHS, view(List.of(), null, null, 0, false, false), new Log());
-        assertTrue(texts(loading).containsAll(List.of("색상 정보를 불러오는 중이에요", "잠시만 기다려 주세요")));
+        assertTrue(texts(loading).containsAll(List.of("색상 정보를 불러오는 중입니다", "잠시만 기다려 주십시오")));
         assertFalse(clickable(loading, 400, 262));
     }
 
     @Test
     void emptyPaletteExplainsItself() {
         CoreMenu menu = ColorNickMenu.build(GLYPHS, view(List.of(), null, null, 0, true, false), new Log());
-        assertTrue(texts(menu).containsAll(List.of("0 / 43개", "보유한 색상이 없어요", "1/1")));
+        assertTrue(texts(menu).containsAll(List.of("0 / 43개", "보유한 색상이 없습니다", "1/1")));
     }
 
     @Test

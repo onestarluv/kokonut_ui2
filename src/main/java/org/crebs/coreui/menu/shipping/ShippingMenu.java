@@ -12,6 +12,7 @@ import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
 import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
+import org.crebs.coreui.menu.render.TextWidths;
 import org.crebs.coreui.menu.shop.SellPrices;
 import org.crebs.coreui.menu.shop.ShopGoods;
 import org.crebs.coreui.menu.vanilla.VanillaCanvas;
@@ -76,7 +77,7 @@ public final class ShippingMenu {
     /** False while the panel glyph is not loaded (pack still generating or an older pack on the server). */
     public static boolean open(CoreUi coreUi, Player player, String bin) {
         if (!ShippingBins.canPay()) {
-            Messages.send(player, "재화 플러그인이 꺼져 있어서 지금은 판매 상자를 쓸 수 없어요.");
+            Messages.send(player, "재화 플러그인이 꺼져 있어서 지금은 판매 상자를 쓸 수 없습니다.");
             return true;
         }
         if (!coreUi.getGlyphs().all().containsKey(PANEL)) return false;
@@ -112,12 +113,12 @@ public final class ShippingMenu {
 
     private static void ship(CoreUi coreUi, Player player, String bin, int slot, @Nullable ItemStack drawn) {
         if (!ShippingBins.exists(bin)) {
-            Messages.send(player, "판매 상자가 없어졌어요.");
+            Messages.send(player, "판매 상자가 없어졌습니다.");
             coreUi.close(player);
             return;
         }
         if (!near(player, bin)) {
-            Messages.send(player, "판매 상자에서 너무 멀어졌어요. 상자 가까이에서 다시 열어 주세요.");
+            Messages.send(player, "판매 상자에서 너무 멀어졌습니다. 상자 가까이에서 다시 열어 주십시오.");
             coreUi.close(player);
             return;
         }
@@ -207,14 +208,16 @@ public final class ShippingMenu {
         // Title row: the title explains the bin on hover; this player's waiting money on the right.
         c.text("판매 상자", 8, 6, LABEL);
         c.click(8, 5, c.width("판매 상자"), 10, p -> { }, tip(Component.text("판매 상자"),
-                line("아이템을 누르면 상자에 넣어요.", GREY),
-                line("넣은 아이템은 " + view.interval() + "마다 정각에 한꺼번에 팔려요.", GREY),
+                line("아이템을 누르면 상자에 넣습니다.", GREY),
+                line("넣은 아이템은 " + view.interval() + "마다 정각에 한꺼번에 팔립니다.", GREY),
                 line("(예: 6:00, 6:05, 6:10 … 6:55)", GREY),
-                line("마지막에 넣은 것 하나만 되찾을 수 있어요.", GREY)));
-        c.right(view.mine(), WIDTH - 8, 6, LABEL);
-        int moneyW = c.width(view.mine());
+                line("마지막에 넣은 것 하나만 되찾을 수 있습니다.", GREY)));
+        // The coins stay white (a grey coin turns dark), the digits take the label grey.
+        Component mine = ShippingTotals.coins(view.mine(), LABEL);
+        int moneyW = TextWidths.width(mine);
+        c.b.label("money", mine).position(WIDTH - 8 - moneyW, 6).size(moneyW, 9).add();
         c.click(WIDTH - 8 - moneyW, 5, moneyW, 10, p -> { }, tip(Component.text("판매 대기"),
-                line("내 몫 " + view.mine(), WHITE), line("상자 전체 " + view.bin(), GREY)));
+                line("내 몫 " + view.mine(), WHITE), ShippingTotals.coins("상자 전체 " + view.bin(), GREY)));
 
         // Only sellable stacks, packed in inventory order; each remembers its inventory slot.
         Stack[] inventory = view.inventory();
@@ -227,10 +230,10 @@ public final class ShippingMenu {
             drawStack(c, s, x, y);
             int slot = i;
             c.click(x, y, SLOT, SLOT, p -> act.ship(p, slot), tip(counted(s),
-                    line("판매가 " + s.price(), WHITE), line("누르면 판매 상자에 넣어요", GREEN)));
+                    line("판매가 " + s.price(), WHITE), line("누르면 판매 상자에 넣습니다", GREEN)));
         }
         if (shown == 0) {
-            String none = "팔 수 있는 아이템이 없어요";
+            String none = "팔 수 있는 아이템이 없습니다";
             c.text(none, (WIDTH - c.width(none)) / 2, GRID_Y + 32, HINT);
         }
 
@@ -244,7 +247,7 @@ public final class ShippingMenu {
             String clock = clock(view.lastLeft());
             c.text(clock, LAST_X + SLOT + 4, LAST_Y + 5, HINT);
             c.click(LAST_X, LAST_Y, SLOT + 4 + c.width(clock), SLOT, act::takeBack, tip(counted(last),
-                    line(left(view.lastLeft()) + " 뒤 판매 · " + last.price(), WHITE), line("누르면 되찾아요", GREEN)));
+                    line(left(view.lastLeft()) + " 뒤 판매 · " + last.price(), WHITE), line("누르면 되찾습니다", GREEN)));
         }
         return c.build();
     }

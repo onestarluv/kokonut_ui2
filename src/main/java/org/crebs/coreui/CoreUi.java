@@ -83,6 +83,22 @@ public final class CoreUi extends JavaPlugin {
                 getLogger().warning("Nexo API mismatch; shipping bins (sell_box) do not open");
             }
         }
+        // 웨이스톤 (Nexo 가구 decor_waystone): 우클릭으로 활성화(본인에게만 룬이 보임), 활성화한 웨이스톤 사이 이동.
+        org.crebs.coreui.menu.waystone.Waystones.enable(this);
+        if (getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
+            try {
+                org.crebs.coreui.menu.kokonut.WaystoneFares.registerVillages(this);
+            } catch (LinkageError olderCore) {
+                getLogger().warning("Kokonut-Core has no village API; village waystones are closed");
+            }
+        }
+        if (getServer().getPluginManager().isPluginEnabled("Nexo")) {
+            try {
+                org.crebs.coreui.menu.waystone.NexoWaystones.register(this);
+            } catch (LinkageError olderNexo) {
+                getLogger().warning("Nexo API mismatch; waystones (decor_waystone) do not work");
+            }
+        }
         skins =new org.crebs.coreui.skin.SkinFaces(this);
         getServer().getPluginManager().registerEvents(skins, this);
         for (Player online : getServer().getOnlinePlayers()) skins.face(online);
@@ -105,6 +121,12 @@ public final class CoreUi extends JavaPlugin {
         if (getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
             try {
                 org.crebs.coreui.menu.kokonut.CoreViews.register(this);
+                // 퀘스트 일지·의뢰 화면: Core 퀘스트(진행 저장·보상)로. 없으면 프로토타입 샘플.
+                try {
+                    org.crebs.coreui.menu.quest.QuestMenu.source(org.crebs.coreui.menu.kokonut.CoreQuestSource.create());
+                } catch (LinkageError noQuests) {
+                    getLogger().warning("Kokonut-Core has no quest API; the quest journal shows sample quests");
+                }
                 getLogger().info("Kokonut-Core /칭호 and Shift+F now open CoreUi screens (title screen, main menu)");
             } catch (LinkageError olderCore) {
                 getLogger().warning("Kokonut-Core is too old for CoreUi title/main menu views; it keeps its chest GUIs");
@@ -114,11 +136,11 @@ public final class CoreUi extends JavaPlugin {
         Objects.requireNonNull(getCommand("coreui")).setExecutor((sender, command, label, args) -> {
             if (args.length == 1 && (args[0].equalsIgnoreCase("sellore-debug") || args[0].equalsIgnoreCase("selllore-debug"))) {
                 if (!(sender instanceof Player player) || !sender.hasPermission("coreui.reload")) {
-                    Messages.send(sender, "플레이어(관리자)만 쓸 수 있어요.");
+                    Messages.send(sender, "플레이어(관리자)만 쓸 수 있습니다.");
                     return true;
                 }
                 boolean on = org.crebs.coreui.menu.kokonut.SellPriceLore.toggleDebug(player.getUniqueId());
-                Messages.send(sender, on ? "판매가 로어 진단 로그를 켰어요. 콘솔에 [판매가 진단] 줄이 남아요." : "판매가 로어 진단 로그를 껐어요.");
+                Messages.send(sender, on ? "판매가 로어 진단 로그를 켰습니다. 콘솔에 [판매가 진단] 줄이 남습니다." : "판매가 로어 진단 로그를 껐습니다.");
                 return true;
             }
             if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
@@ -146,6 +168,17 @@ public final class CoreUi extends JavaPlugin {
                 // /coreui quest                     : quest journal (prototype, coreui.demo)
                 // /coreui quest npc <giver> [player]: NPC quest offer screen, e.g. from a Citizens console command
                 boolean npc = args.length >= 3 && args.length <= 4 && args[1].equalsIgnoreCase("npc");
+                // /coreui quest <player>: 다른 플레이어의 퀘스트 일지 (콘솔, 퀘스트 NPC 대화의 "퀘스트 일지 보기")
+                if (args.length == 2 && !args[1].equalsIgnoreCase("npc")) {
+                    if (!sender.hasPermission("coreui.quest.others")) {
+                        Messages.send(sender, "You do not have permission to open quest screens for other players");
+                        return true;
+                    }
+                    Player other = getServer().getPlayerExact(args[1]);
+                    if (other == null) Messages.send(sender, "플레이어 '" + args[1] + "'이(가) 접속해 있지 않습니다.");
+                    else if (!org.crebs.coreui.menu.quest.QuestMenu.open(this, other)) Messages.send(other, "퀘스트 화면을 아직 불러오지 못했습니다. 메인 메뉴에서 다시 열어 주십시오.");
+                    return true;
+                }
                 if (args.length != 1 && !npc) {
                     Messages.send(sender, "Usage: /coreui quest | /coreui quest npc <" + String.join("|", org.crebs.coreui.menu.quest.QuestOfferMenu.givers()) + "> [player]");
                     return true;
@@ -158,7 +191,7 @@ public final class CoreUi extends JavaPlugin {
                     }
                     target = getServer().getPlayerExact(args[3]);
                     if (target == null) {
-                        Messages.send(sender, "플레이어 '" + args[3] + "'이(가) 접속해 있지 않아요.");
+                        Messages.send(sender, "플레이어 '" + args[3] + "'이(가) 접속해 있지 않습니다.");
                         return true;
                     }
                 } else if (sender instanceof Player self) {
@@ -172,12 +205,12 @@ public final class CoreUi extends JavaPlugin {
                     return true;
                 }
                 if (npc && !org.crebs.coreui.menu.quest.QuestOfferMenu.givers().contains(args[2])) {
-                    Messages.send(sender, "NPC '" + args[2] + "'이(가) 없어요: " + String.join(", ", org.crebs.coreui.menu.quest.QuestOfferMenu.givers()));
+                    Messages.send(sender, "NPC '" + args[2] + "'이(가) 없습니다: " + String.join(", ", org.crebs.coreui.menu.quest.QuestOfferMenu.givers()));
                     return true;
                 }
                 boolean opened = npc ? org.crebs.coreui.menu.quest.QuestOfferMenu.open(this, target, args[2])
                         : org.crebs.coreui.menu.quest.QuestMenu.open(this, target);
-                if (!opened) Messages.send(sender, "퀘스트 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+                if (!opened) Messages.send(sender, "퀘스트 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
                 return true;
             }
             if (args.length == 1 && args[0].equalsIgnoreCase("gem")) {
@@ -191,7 +224,7 @@ public final class CoreUi extends JavaPlugin {
                     return true;
                 }
                 if (!org.crebs.coreui.menu.gem.GemMenu.open(this, self)) {
-                    Messages.send(sender, "보석 세공 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+                    Messages.send(sender, "보석 세공 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
                 }
                 return true;
             }
@@ -207,7 +240,7 @@ public final class CoreUi extends JavaPlugin {
                     }
                     target = getServer().getPlayerExact(args[1]);
                     if (target == null) {
-                        Messages.send(sender, "플레이어 '" + args[1] + "'이(가) 접속해 있지 않아요.");
+                        Messages.send(sender, "플레이어 '" + args[1] + "'이(가) 접속해 있지 않습니다.");
                         return true;
                     }
                 } else if (sender instanceof Player self) {
@@ -222,11 +255,11 @@ public final class CoreUi extends JavaPlugin {
                 }
                 if (!getServer().getPluginManager().isPluginEnabled("Kokonut-Core")
                         || !getServer().getPluginManager().isPluginEnabled("Kokonut-Enchants")) {
-                    Messages.send(sender, "대장간은 Kokonut-Core와 Kokonut-Enchants가 켜져 있어야 열려요.");
+                    Messages.send(sender, "대장간은 Kokonut-Core와 Kokonut-Enchants가 켜져 있어야 열립니다.");
                     return true;
                 }
                 if (!org.crebs.coreui.menu.smithy.SmithyMenu.open(this, target)) {
-                    Messages.send(sender, "대장간 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+                    Messages.send(sender, "대장간 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
                 }
                 return true;
             }
@@ -242,7 +275,7 @@ public final class CoreUi extends JavaPlugin {
                     }
                     target = getServer().getPlayerExact(args[1]);
                     if (target == null) {
-                        Messages.send(sender, "플레이어 '" + args[1] + "'이(가) 접속해 있지 않아요.");
+                        Messages.send(sender, "플레이어 '" + args[1] + "'이(가) 접속해 있지 않습니다.");
                         return true;
                     }
                 } else if (sender instanceof Player self) {
@@ -256,7 +289,7 @@ public final class CoreUi extends JavaPlugin {
                     return true;
                 }
                 if (!org.crebs.coreui.menu.furniture.FurnitureMenu.open(this, target)) {
-                    Messages.send(sender, "가구 제작대 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+                    Messages.send(sender, "가구 제작대 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
                 }
                 return true;
             }
@@ -271,7 +304,7 @@ public final class CoreUi extends JavaPlugin {
                     return true;
                 }
                 if (!org.crebs.coreui.menu.travel.TravelMenu.open(this, self)) {
-                    Messages.send(sender, "이동 화면 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+                    Messages.send(sender, "이동 화면 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
                 }
                 return true;
             }
@@ -286,7 +319,7 @@ public final class CoreUi extends JavaPlugin {
                     return true;
                 }
                 if (!org.crebs.coreui.menu.skill.SkillMenu.open(this, self)) {
-                    Messages.send(sender, "숙련도 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+                    Messages.send(sender, "숙련도 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
                 }
                 return true;
             }
@@ -299,7 +332,7 @@ public final class CoreUi extends JavaPlugin {
                 }
                 var shop = org.crebs.coreui.menu.shop.ShopRegistry.get(args[1]).orElse(null);
                 if (shop == null) {
-                    Messages.send(sender, "상점 '" + args[1] + "'이(가) shops.yml에 없어요.");
+                    Messages.send(sender, "상점 '" + args[1] + "'이(가) shops.yml에 없습니다.");
                     return true;
                 }
                 Player target;
@@ -310,7 +343,7 @@ public final class CoreUi extends JavaPlugin {
                     }
                     target = getServer().getPlayerExact(args[2]);
                     if (target == null) {
-                        Messages.send(sender, "플레이어 '" + args[2] + "'이(가) 접속해 있지 않아요.");
+                        Messages.send(sender, "플레이어 '" + args[2] + "'이(가) 접속해 있지 않습니다.");
                         return true;
                     }
                 } else if (sender instanceof Player self) {
@@ -324,7 +357,7 @@ public final class CoreUi extends JavaPlugin {
                     return true;
                 }
                 if (!org.crebs.coreui.menu.shop.ShopMenu.open(this, target, shop)) {
-                    Messages.send(sender, "상점 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+                    Messages.send(sender, "상점 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
                 }
                 return true;
             }
@@ -389,7 +422,7 @@ public final class CoreUi extends JavaPlugin {
                 return true;
             }
             if (!org.crebs.coreui.menu.kokonut.MainMenu.open(this, player)) {
-                Messages.send(sender, "메뉴 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+                Messages.send(sender, "메뉴 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
             }
             return true;
         });
@@ -403,7 +436,7 @@ public final class CoreUi extends JavaPlugin {
                 return true;
             }
             if (!org.crebs.coreui.menu.emote.EmoteMenu.open(this, player)) {
-                Messages.send(sender, "감정표현 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+                Messages.send(sender, "감정표현 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
             }
             return true;
         });
@@ -413,7 +446,7 @@ public final class CoreUi extends JavaPlugin {
                 return true;
             }
             if (!org.crebs.coreui.menu.dex.ItemDexMenu.open(this, player)) {
-                Messages.send(sender, "도감 이미지를 아직 불러오지 못했어요. 잠시 후 다시 시도하거나 /coreui reload 하세요.");
+                Messages.send(sender, "도감 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
             }
             return true;
         });
@@ -608,6 +641,14 @@ public final class CoreUi extends JavaPlugin {
     @Override
     public void onDisable() {
         org.crebs.coreui.menu.shipping.ShippingBins.disable();
+        if (getServer().getPluginManager().isPluginEnabled("Nexo")) {
+            try {
+                org.crebs.coreui.menu.waystone.NexoWaystones.unregister(this);
+            } catch (LinkageError olderNexo) {
+                // never registered
+            }
+        }
+        org.crebs.coreui.menu.waystone.Waystones.disable();
         org.crebs.coreui.menu.emote.EmoteDialogSwap.disable();
         org.crebs.coreui.menu.emote.EmoteSlots.disable();
         org.crebs.coreui.menu.kokonut.SellPriceLore.disable();

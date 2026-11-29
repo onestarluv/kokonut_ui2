@@ -104,7 +104,7 @@ class DamageSkinMenuTest {
         // Skins without digit glyphs say so instead.
         CoreMenu missing = DamageSkinMenu.build(glyphs(Set.of()),
                 new DamageSkinMenu.View(true, SKINS, 9, null, SKINS.get(2), 0, false), new Log());
-        assertTrue(texts(missing).contains("미리보기 이미지가 없어요"));
+        assertTrue(texts(missing).contains("미리보기 이미지가 없습니다"));
     }
 
     @Test
@@ -128,9 +128,9 @@ class DamageSkinMenuTest {
     @Test
     void loadingAndEmptyFramesExplainThemselves() {
         CoreMenu loading = DamageSkinMenu.build(glyphs(Set.of()), new DamageSkinMenu.View(false, List.of(), 9, null, null, 0, false), new Log());
-        assertTrue(texts(loading).containsAll(List.of("데미지 스킨 정보를 불러오는 중이에요", "잠시만 기다려 주세요")));
+        assertTrue(texts(loading).containsAll(List.of("데미지 스킨 정보를 불러오는 중입니다", "잠시만 기다려 주십시오")));
         CoreMenu empty = DamageSkinMenu.build(glyphs(Set.of()), new DamageSkinMenu.View(true, List.of(), 9, null, null, 0, false), new Log());
-        assertTrue(texts(empty).containsAll(List.of("0 / 9개", "보유한 데미지 스킨이 없어요")));
+        assertTrue(texts(empty).containsAll(List.of("0 / 9개", "보유한 데미지 스킨이 없습니다")));
     }
 
     @Test

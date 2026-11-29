@@ -88,7 +88,7 @@ public final class GemMenu {
                 show(coreUi, p);
             }
             public void claim(Player p, Grade grade, int score) {
-                Messages.send(p, "[프로토타입] " + grade.label + " 보석을 완성했어요 (점수 " + score + "). 아이템 지급은 아직 연결되지 않았어요.");
+                Messages.send(p, "[프로토타입] " + grade.label + " 보석을 완성했습니다 (점수 " + score + "). 아이템 지급은 아직 연결되지 않았습니다.");
                 p.playSound(p, Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 0.6f, 1.2f);
                 GEMS.put(p.getUniqueId(), new GemCutting());
                 show(coreUi, p);
@@ -126,13 +126,13 @@ public final class GemMenu {
             List<Cell> cells = gem.cells(line);
             for (int i = 0; i < cells.size(); i++) c.image(facet(cells.get(i), line), LEFT - 1 + i * FACET, y + 10);
             c.click(LEFT, y, FACET * GemCutting.SLOTS, 23, p -> { }, HoverEvent.showText(Component.text(line.label
-                    + (line.good ? ": 성공할수록 점수가 올라가요" : ": 성공할수록 점수가 내려가요"))));
+                    + (line.good ? ": 성공할수록 점수가 올라갑니다" : ": 성공할수록 점수가 내려갑니다"))));
             if (gem.full(line)) c.button("off", 46, "완료", CUT_X, y + 3, DIM, null);
             else c.button("green", 46, "세공", CUT_X, y + 3, WHITE, p -> act.cut(p, line));
         }
         c.image("shop/ui/divider_200", LEFT, 196);
         c.text("점수 = 견고함 + 아름다움 − 결함", LEFT, 202, BODY);
-        c.text("점수가 높을수록 좋은 보석이 나와요.", LEFT, 214, BODY);
+        c.text("점수가 높을수록 좋은 보석이 나옵니다.", LEFT, 214, BODY);
 
         // Right page: chance, grade table, last cuts, buttons.
         c.text("세공 확률", RIGHT, TOP, INK);
@@ -154,7 +154,7 @@ public final class GemMenu {
 
         c.text("최근 세공", RIGHT, 160, INK);
         List<Attempt> log = gem.log();
-        if (log.isEmpty()) c.text("세공 버튼을 눌러 원석을 다듬어 보세요", RIGHT, 172, DIM);
+        if (log.isEmpty()) c.text("세공 버튼을 눌러 원석을 다듬어 보십시오", RIGHT, 172, DIM);
         for (int i = 0; i < LOG_LINES && i < log.size(); i++) {
             Attempt a = log.get(log.size() - 1 - i);
             boolean good = a.hit() == a.line().good;

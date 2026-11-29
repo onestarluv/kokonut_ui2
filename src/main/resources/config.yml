@@ -15,3 +15,14 @@ links:
 # 판매가는 shops.yml 판매 상점의 기본가. (예전 키 delay-seconds 도 읽는다)
 shipping-bin:
   interval-seconds: 300
+
+# 웨이스톤 (Nexo 가구 decor_waystone) 이동 요금 (실버).
+# free-servers 에 있는 서버(프록시 이름)에서는 무료. free: true 면 이 서버는 프록시 이름과 상관없이 무료.
+# 같은 월드: 출발 웨이스톤과 도착 웨이스톤 사이 거리(x·z)를 step-blocks 칸 단위로 올림 × silver-per-step.
+#   예) 100칸마다 $100: 1~100칸 $100, 101~200칸 $200. 다른 월드로 가면 other-world 고정.
+waystone:
+  free: false
+  free-servers: [spawn]
+  step-blocks: 100
+  silver-per-step: 100
+  other-world: 1000

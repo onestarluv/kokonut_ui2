@@ -33,7 +33,7 @@ public final class EmoteCatalog {
         try (InputStream in = EmoteCatalog.class.getClassLoader().getResourceAsStream("emotes.yml")) {
             if (in != null) yaml.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         } catch (Exception failure) {
-            throw new IllegalStateException("emotes.yml 을 읽지 못했어요", failure);
+            throw new IllegalStateException("emotes.yml 을 읽지 못했습니다", failure);
         }
         List<Emote> all = new ArrayList<>();
         for (Map<?, ?> row : yaml.getMapList("emotes")) {

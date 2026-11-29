@@ -26,6 +26,16 @@ public final class CoreMenuBuilder {
     public static final int MAX_HEIGHT = 480;
     private boolean background = true;
     private boolean hoverFrame = true;
+    private NativeControls nativeControls;
+
+    /**
+     * Vanilla text fields and buttons under the canvas (see {@link NativeControls}); image glyphs may then reach below
+     * the menu height to draw the background behind them.
+     */
+    public CoreMenuBuilder nativeControls(NativeControls controls) {
+        nativeControls = Objects.requireNonNull(controls);
+        return this;
+    }
 
     /** No shared hover frame (render/HoverFrame) around click areas: for menus whose look it does not suit. */
     public CoreMenuBuilder noHoverFrame() {
@@ -74,14 +84,25 @@ public final class CoreMenuBuilder {
 
         private org.crebs.coreui.menu.element.Bounds frame;
 
-        /** Draws the shared hover frame (render/HoverFrame) around this rectangle (menu coordinates) instead of the area. */
+        private boolean framed;
+
+        /** Shows the shared hover frame (render/HoverFrame) around this area. Only buttons get it; other areas none. */
+        public HotspotBuilder framed() {
+            framed = true;
+            return this;
+        }
+
+        /** Shows the shared hover frame around this rectangle (menu coordinates) instead of the area. */
         public HotspotBuilder frame(int x, int y, int width, int height) {
             frame = new org.crebs.coreui.menu.element.Bounds(x, y, width, height);
             return this;
         }
 
         protected HotspotBuilder self() { return this; }
-        protected MenuElement create() { return new HotspotElement(properties(), onClick, hover, url, frame); }
+        protected MenuElement create() {
+            ElementProperties p = properties();
+            return new HotspotElement(p, onClick, hover, url, frame == null && framed ? p.bounds() : frame);
+        }
     }
 
     public CoreMenuBuilder(String id) {
@@ -245,7 +266,8 @@ public final class CoreMenuBuilder {
         }
         for (MenuElement element : elements) {
             Bounds b = element.bounds();
-            if ((long) b.x() + b.width() > width || (long) b.y() + b.height() > height) {
+            boolean below = nativeControls != null && element instanceof GlyphElement;
+            if ((long) b.x() + b.width() > width || (below ? b.y() >= height : (long) b.y() + b.height() > height)) {
                 throw new IllegalStateException("Element is outside the menu: " + element.id());
             }
             if (element instanceof DropdownElement dropdown && b.y() + 36 + dropdown.options().size() * 24 > height) {
@@ -267,7 +289,7 @@ public final class CoreMenuBuilder {
         }
         Component visibleHeader = headerEnabled ? Objects.requireNonNullElse(header, title) : null;
         return new CoreMenu(id, title, visibleHeader,
-                defaultPage, theme, width, height, rememberValues, elements, background, hoverFrame);
+                defaultPage, theme, width, height, rememberValues, elements, background, hoverFrame, nativeControls);
     }
 
     public abstract class ElementBuilder<B extends ElementBuilder<B>> {

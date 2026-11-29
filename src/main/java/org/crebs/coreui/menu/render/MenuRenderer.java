@@ -1,7 +1,17 @@
 package org.crebs.coreui.menu.render;
 
 import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.input.DialogInput;
+import net.kyori.adventure.text.event.ClickCallback;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.crebs.coreui.glyph.Glyph;
+import org.crebs.coreui.menu.NativeControls;
+import java.time.Duration;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import io.papermc.paper.registry.RegistryKey;
@@ -78,11 +88,67 @@ public final class MenuRenderer {
 
     /** The dialog around an already rendered canvas (see {@link #renderContent}). */
     public static Dialog dialog(MenuSession session, Component canvas) {
+        NativeControls controls = session.getMenu().getNativeControls();
         return Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(NATIVE_TITLE).externalTitle(session.getMenu().getTitle())
                         .pause(false).canCloseWithEscape(true).afterAction(DialogBase.DialogAfterAction.NONE)
-                        .body(List.of(DialogBody.plainMessage(canvas, canvasWidth(session.getMenu()) + 31))).build())
-                .type(DialogType.dialogList(RegistrySet.valueSet(RegistryKey.DIALOG, List.of()), null, 1, 1)));
+                        .body(List.of(DialogBody.plainMessage(canvas, canvasWidth(session.getMenu()) + 31)))
+                        .inputs(controls == null ? List.of() : controls.fields().stream().map(MenuRenderer::nativeField).toList())
+                        .build())
+                .type(controls == null ? DialogType.dialogList(RegistrySet.valueSet(RegistryKey.DIALOG, List.of()), null, 1, 1)
+                        : DialogType.multiAction(controls.buttons().stream().map(b -> nativeButton(controls, b)).toList(),
+                        null, controls.columns())));
+    }
+
+    private static DialogInput nativeField(NativeControls.TextField field) {
+        return DialogInput.text(field.key(), Component.empty()).labelVisible(false).initial(field.initial())
+                .maxLength(field.maxLength()).width(field.width()).build();
+    }
+
+    private static ActionButton nativeButton(NativeControls controls, NativeControls.Button button) {
+        var options = ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(30)).build();
+        return ActionButton.builder(nativeLabel(button)).width(button.width())
+                .action(DialogAction.customClick((response, audience) -> {
+                    if (!(audience instanceof Player player)) return;
+                    Map<String, String> typed = new HashMap<>();
+                    for (NativeControls.TextField field : controls.fields())
+                        typed.put(field.key(), Objects.requireNonNullElse(response.getText(field.key()), ""));
+                    Runnable run = () -> {
+                        if (player.isOnline()) button.onClick().accept(player, Map.copyOf(typed));
+                    };
+                    if (Bukkit.isPrimaryThread()) run.run();
+                    else Bukkit.getScheduler().runTask(JavaPlugin.getProvidingPlugin(MenuRenderer.class), run);
+                }, options)).build();
+    }
+
+    /**
+     * A dialog button's label: the art glyph from the button's left edge (the client centres the label, so it starts
+     * half the width back), then the text centred, then back to the start. The whole label advances 0 px, so the
+     * client neither scrolls nor clips it, and the art covers the vanilla button. Text sits 6 px down, as on a drawn
+     * button.
+     */
+    public static Component nativeLabel(NativeControls.Button button) {
+        Component label = Component.empty().shadowColor(ShadowColor.none());
+        int cursor = 0;
+        if (!button.art().isEmpty()) {
+            int start = -(button.width() / 2) + button.artX();
+            label = label.append(space(start));
+            cursor = start;
+            for (Glyph art : button.art()) {
+                // Step by the glyph's width, not its advance (right edge + 1), so tiles join without a gap.
+                label = label.append(art.component(0)).append(space(art.width() - art.advance()));
+                cursor += art.width();
+            }
+        }
+        Key font = TextWidths.font(0);
+        Component text = Component.text(button.text(), button.color());
+        int subpixels = Math.round(TextWidths.exactWidth(text) * TextWidths.SUBPIXELS);
+        String pad = TextWidths.wholePixelPad(subpixels);
+        int whole = (subpixels + TextWidths.padSixteenths(pad)) / TextWidths.SUBPIXELS;
+        int textStart = -(whole / 2);
+        label = label.append(space(textStart - cursor)).append(Component.empty().font(font).append(text));
+        if (!pad.isEmpty()) label = label.append(Component.text(pad).font(font));
+        return label.append(space(-(textStart + whole)));
     }
 
     public Component renderContent(MenuSession session, long tick) {
@@ -194,7 +260,11 @@ public final class MenuRenderer {
      */
     private Component screenWarning() {
         int width = Math.min(255, (canvasWidth(session.getMenu()) + DIALOG_CHROME_WIDTH + 3) / 4);
-        int height = Math.min(255, (canvasRows() * 9 + DIALOG_CHROME_HEIGHT + 3) / 4);
+        int content = canvasRows() * 9;
+        NativeControls controls = session.getMenu().getNativeControls();
+        // The client clips art below the last widget, so the widgets set the height.
+        if (controls != null) content = Math.max(content, controls.bottom(session.getMenu().getHeight()));
+        int height = Math.min(255, (content + DIALOG_CHROME_HEIGHT + 3) / 4);
         int rowsUp = Math.min(127, overlayLine());
         int argb = 250 << 24 | width << 16 | height << 8 | rowsUp;
         return Component.text("").font(SCREEN_WARNING_FONT).color(TextColor.color(0xFFFFFF))
@@ -244,7 +314,8 @@ public final class MenuRenderer {
             if (element.enabled()) place(b.x() + b.width() - 19, b.y() + 13,
                     Component.text(String.valueOf(ROW_ARROW)).color(TextColor.color(secondary)), 9, click);
         }
-        hitBox(b, click);
+        // Compact buttons get the hover frame; 33-tall row buttons (whole list rows) do not.
+        if (click != null) hitBoxes.add(new HitBox(b, click, overlay, paintingHeader, null, null, b.height() == 24 ? b : null));
         if (element.enabled()) focusBounds.put(element.id(), b);
     }
 
@@ -479,11 +550,11 @@ public final class MenuRenderer {
         for (HitBox hit : hitBoxes) {
             paintingHeader = hit.header();
             for (Bounds b : hit.header() || hit.popup() || popupArea == null ? List.of(hit.bounds()) : subtract(hit.bounds(), popupArea)) {
-            // Every click area gets the shared hover frame (HoverFrame), carried by its tooltip.
-            Bounds f = hit.frame() != null ? hit.frame() : b;
-            int canvasX = (canvasWidth(session.getMenu()) - session.getMenu().getWidth()) / 2 + f.x();
-            var hover = !session.getMenu().hasHoverFrame() ? hit.hover() : HoverFrame.framed(hit.hover(),
-                    HoverFrame.frame(canvasX, f.y() + contentTop(), f.width(), f.height(), canvasRows()));
+            // Buttons (and hotspots that ask for it) get the shared hover frame (HoverFrame), carried by its tooltip.
+            Bounds f = hit.frame();
+            var hover = f == null || !session.getMenu().hasHoverFrame() ? hit.hover() : HoverFrame.framed(hit.hover(),
+                    HoverFrame.frame((canvasWidth(session.getMenu()) - session.getMenu().getWidth()) / 2 + f.x(),
+                            f.y() + contentTop(), f.width(), f.height(), canvasRows()));
             for (int y = 0; y < b.height(); y += 9) {
                 int height = Math.min(9, b.height() - y);
                 int baselineAdjustment = height == 9 ? 0 : 8 - height;

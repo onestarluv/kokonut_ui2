@@ -167,7 +167,7 @@ public final class ItemDexMenu {
                 click(x, y, 20, 20, p -> go(p, state.select(entry.id())));
             }
             if (category.entries().isEmpty()) {
-                centered("샘플 데이터는 광물만 있어요", LEFT, PAGE, 160, DIM);
+                centered("샘플 데이터는 광물만 있습니다", LEFT, PAGE, 160, DIM);
             } else {
                 text("■ 등록   ■ 미획득(실루엣)   ? 미발견", LEFT + 6, 156, DIM);
             }
@@ -197,7 +197,7 @@ public final class ItemDexMenu {
         void dexDetail() {
             Entry e = category.entries().stream().filter(x -> x.id().equals(state.selected())).findFirst().orElse(null);
             if (e == null) {
-                centered("아직 기록된 아이템이 없어요", RIGHT, PAGE, 140, DIM);
+                centered("아직 기록된 아이템이 없습니다", RIGHT, PAGE, 140, DIM);
                 return;
             }
             boolean found = e.found();
@@ -261,7 +261,7 @@ public final class ItemDexMenu {
             text("수집 보상 · " + category.label(), LEFT, TOP, INK);
             right("등록 " + category.registered() + " / " + category.total(), LEFT + PAGE, TOP, DIM);
             if (category.milestones().isEmpty()) {
-                centered("이 카테고리의 보상은 준비 중이에요", LEFT, PAGE, 120, DIM);
+                centered("이 카테고리의 보상은 준비 중입니다", LEFT, PAGE, 120, DIM);
                 return;
             }
             milestones(category.milestones(), LEFT, 49);
@@ -280,7 +280,7 @@ public final class ItemDexMenu {
                         for (Milestone m : cat.milestones())
                             if (isClaimable(m)) next = next.claim(m.id());
                     for (Milestone m : catalog.globalMilestones()) if (isClaimable(m)) next = next.claim(m.id());
-                    Messages.send(p, "보상 " + left + "개를 받았어요 (샘플)");
+                    Messages.send(p, "보상 " + left + "개를 받았습니다 (샘플)");
                     go(p, next);
                 });
             } else {
@@ -365,7 +365,7 @@ public final class ItemDexMenu {
             text("서버 최초 등록", RIGHT, 208, DIM);
             right(catalog.firstDiscovery(), RIGHT + PAGE, 208, RED);
             button("paper", 100, "서버 순위 보기", RIGHT + 100, BUTTON_Y, INK,
-                    p -> Messages.send(p, "서버 순위는 준비 중이에요"));
+                    p -> Messages.send(p, "서버 순위는 준비 중입니다"));
         }
 
         // ------------------------------------------------------------ primitives
@@ -407,7 +407,7 @@ public final class ItemDexMenu {
         void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick) {
             image("ui/btn_" + kind + "_" + width, x, y);
             centered(label, x, width, y + 6, color);
-            if (onClick != null) click(x, y, width, 20, onClick);
+            if (onClick != null) b.hotspot("hit" + ids++).position(x, y).size(width, 20).onClick(onClick).framed().add();
         }
 
         /** Bar background plus power-of-two fill pieces (green = registered, tan = seen only). */

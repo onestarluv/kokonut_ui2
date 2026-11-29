@@ -128,7 +128,7 @@ public final class SellPriceLore implements Listener {
             holder.getMethod("addListener", Key.class, listenerType).invoke(null, LISTENER, listener);
             active = true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            coreUi.getLogger().log(Level.WARNING, "판매가 로어를 붙일 수 없어요 (패킷 연결 실패)", failure);
+            coreUi.getLogger().log(Level.WARNING, "판매가 로어를 붙일 수 없습니다 (패킷 연결 실패)", failure);
             return;
         }
         // 날짜가 바뀌면 구간이 처음으로 돌아가므로 다시 보낸다
@@ -222,7 +222,7 @@ public final class SellPriceLore implements Listener {
             lookupClick(l, game, stack);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             clickType = null;
-            plugin.getLogger().log(Level.WARNING, "클릭 패킷 해시를 고칠 수 없어요 (옮길 때 깜빡일 수 있음)", failure);
+            plugin.getLogger().log(Level.WARNING, "클릭 패킷 해시를 고칠 수 없습니다 (옮길 때 깜빡일 수 있음)", failure);
         }
     }
 
@@ -403,7 +403,7 @@ public final class SellPriceLore implements Listener {
             line.append(" | 커서 ").append(describe(hashes, clickCarried.invoke(msg)));
             plugin.getLogger().info(line.toString());
         } catch (Throwable failure) {
-            plugin.getLogger().log(Level.INFO, "[판매가 진단] 클릭을 적지 못했어요", failure);
+            plugin.getLogger().log(Level.INFO, "[판매가 진단] 클릭을 적지 못했습니다", failure);
         }
     }
 
@@ -428,7 +428,7 @@ public final class SellPriceLore implements Listener {
                     : type == cursorType ? "커서" : "인벤 slot=" + (int) inventorySlot.invoke(msg);
             plugin.getLogger().info("[판매가 진단] 보냄 " + what);
         } catch (Throwable failure) {
-            plugin.getLogger().log(Level.INFO, "[판매가 진단] 보낸 패킷을 적지 못했어요", failure);
+            plugin.getLogger().log(Level.INFO, "[판매가 진단] 보낸 패킷을 적지 못했습니다", failure);
         }
     }
 
@@ -493,7 +493,7 @@ public final class SellPriceLore implements Listener {
             Object handle = playerHandle.invoke(player);
             hashing = new Hashing(slotHasher.invoke(createSlot.invoke(playerSynchronizer.invoke(handle))), registriesOf.invoke(handle));
         } catch (Throwable failure) {
-            warnOnce("아이템 해시 생성기를 찾지 못했어요 (옮길 때 깜빡일 수 있음)", failure);
+            warnOnce("아이템 해시 생성기를 찾지 못했습니다 (옮길 때 깜빡일 수 있음)", failure);
             return null;
         }
         channel.attr(HASHER).set(hashing);
@@ -520,11 +520,11 @@ public final class SellPriceLore implements Listener {
                 viewer.hashes().put(wire, plain);
                 if (!wireDiffLogged) {
                     wireDiffLogged = true;
-                    plugin.getLogger().info("판매가 로어: 서버 쪽 해시와 클라이언트가 받는 아이템의 해시가 달라서 둘 다 기억해요 (한 번만 알림)");
+                    plugin.getLogger().info("판매가 로어: 서버 쪽 해시와 클라이언트가 받는 아이템의 해시가 달라서 둘 다 기억합니다 (한 번만 알림)");
                 }
             }
         } catch (Throwable failure) {
-            warnOnce("판매가 로어 아이템의 네트워크 해시를 구하지 못했어요 (옮길 때 깜빡일 수 있음)", failure);
+            warnOnce("판매가 로어 아이템의 네트워크 해시를 구하지 못했습니다 (옮길 때 깜빡일 수 있음)", failure);
         }
     }
 
@@ -684,7 +684,7 @@ public final class SellPriceLore implements Listener {
                 try {
                     out = outgoing(ctx.channel(), msg);
                 } catch (Throwable failure) {
-                    warnOnce("판매가 로어를 붙이지 못했어요 (원래 아이템으로 보냄)", failure);
+                    warnOnce("판매가 로어를 붙이지 못했습니다 (원래 아이템으로 보냄)", failure);
                 }
             }
             super.write(ctx, out, promise);
@@ -696,7 +696,7 @@ public final class SellPriceLore implements Listener {
             try {
                 in = incoming(ctx.channel(), msg);
             } catch (Throwable failure) {
-                warnOnce("크리에이티브 칸에서 판매가 줄을 지우지 못했어요", failure);
+                warnOnce("크리에이티브 칸에서 판매가 줄을 지우지 못했습니다", failure);
             }
             super.channelRead(ctx, in);
         }

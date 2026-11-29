@@ -77,8 +77,14 @@ final class SmithyCanvas {
     }
 
     void click(int x, int y, int w, int h, Consumer<Player> onClick, HoverEventSource<?> hover) {
+        click(x, y, w, h, onClick, hover, false);
+    }
+
+    /** {@code button}: shows the shared hover frame around the area (only drawn buttons get it). */
+    void click(int x, int y, int w, int h, Consumer<Player> onClick, HoverEventSource<?> hover, boolean button) {
         var spot = b.hotspot("hit" + ids++).position(x, y).size(w, h).onClick(onClick == null ? p -> { } : onClick);
         if (hover != null) spot.hover(hover);
+        if (button && onClick != null) spot.framed();
         spot.add();
     }
 

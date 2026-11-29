@@ -94,11 +94,11 @@ public final class TravelMenu {
             public void travel(Player p, Server server) {
                 coreUi.close(p);
                 if (!sendTravel(coreUi, p, server)) {
-                    Messages.send(p, "서버 이동 기능을 쓸 수 없어요. (Kokonut-Core 확인 필요)");
+                    Messages.send(p, "서버 이동 기능을 쓸 수 없습니다. (Kokonut-Core 확인 필요)");
                     return;
                 }
                 p.playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 0.4f, 1.2f);
-                Messages.send(p, server.name() + "(으)로 이동해요.");
+                Messages.send(p, server.name() + "(으)로 이동합니다.");
             }
         }));
     }
@@ -143,8 +143,8 @@ public final class TravelMenu {
         if (found == null && !categories.isEmpty()) found = categories.getFirst();
         Category category = found;
         if (category == null) {
-            c.text("이동할 수 있는 서버가 없어요", INFO_X, INFO_Y, HINT);
-            c.button("이동", BUTTON_X, BUTTON_Y, null, tip("이동할 서버가 없어요"));
+            c.text("이동할 수 있는 서버가 없습니다", INFO_X, INFO_Y, HINT);
+            c.button("이동", BUTTON_X, BUTTON_Y, null, tip("이동할 서버가 없습니다"));
             return c.build();
         }
         Server picked = category.server(state.server());
@@ -197,11 +197,11 @@ public final class TravelMenu {
             c.click(TRACK_X, below, SCROLLER_W, GRID_Y + TRACK_H - below, p -> act.go(p, state.scroll(Math.min(maxScroll, scroll + ROWS))), tip("아래로"));
         }
 
-        if (servers.isEmpty()) c.text("아직 열린 서버가 없어요", LIST_X + NAME_X, GRID_Y + 5, ON_DIM);
+        if (servers.isEmpty()) c.text("아직 열린 서버가 없습니다", LIST_X + NAME_X, GRID_Y + 5, ON_DIM);
         if (chosen == null) {
             c.text(category.name(), INFO_X, INFO_Y, LABEL);
             c.text(category.description(), INFO_X, INFO_Y + 12, HINT);
-            c.button("준비 중", BUTTON_X, BUTTON_Y, null, tip(category.name() + " 서버는 아직 준비 중이에요"));
+            c.button("준비 중", BUTTON_X, BUTTON_Y, null, tip(category.name() + " 서버는 아직 준비 중입니다"));
             return c.build();
         }
 
@@ -213,14 +213,14 @@ public final class TravelMenu {
             c.fitted(chosen.description().get(i), INFO_X, INFO_Y + 12 + i * 11, textWidth, HINT);
         }
         if (here) {
-            c.button("현재 위치", BUTTON_X, BUTTON_Y, null, tip("지금 이 서버에 있어요"));
+            c.button("현재 위치", BUTTON_X, BUTTON_Y, null, tip("지금 이 서버에 있습니다"));
         } else if (chosen.status().open) {
-            c.button("이동", BUTTON_X, BUTTON_Y, p -> act.travel(p, chosen), tip(chosen.name() + "(으)로 이동해요"));
+            c.button("이동", BUTTON_X, BUTTON_Y, p -> act.travel(p, chosen), tip(chosen.name() + "(으)로 이동합니다"));
         } else {
             c.button(chosen.status().label, BUTTON_X, BUTTON_Y, null, tip(switch (chosen.status()) {
-                case FULL -> "지금은 정원이 가득 찼어요. 잠시 후 다시 시도해 주세요.";
-                case NOT_READY -> "아직 열리지 않은 서버예요.";
-                default -> "지금은 들어갈 수 없는 서버예요.";
+                case FULL -> "지금은 정원이 가득 찼습니다. 잠시 후 다시 시도해 주십시오.";
+                case NOT_READY -> "아직 열리지 않은 서버입니다.";
+                default -> "지금은 들어갈 수 없는 서버입니다.";
             }));
         }
         return c.build();

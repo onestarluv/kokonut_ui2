@@ -43,7 +43,7 @@ public final class EmoteQuickAction {
     public static void write(CoreUi coreUi) {
         Map<String, Glyph> g = coreUi.getGlyphs().all();
         if (!EmoteMenu.ready(g)) {
-            coreUi.getLogger().warning("감정표현 휠 그림이 없어 G 키 휠 데이터팩을 만들지 않았어요");
+            coreUi.getLogger().warning("감정표현 휠 그림이 없어 G 키 휠 데이터팩을 만들지 않았습니다");
             return;
         }
         try {
@@ -56,10 +56,10 @@ public final class EmoteQuickAction {
                     "{\n  \"pack\": {\n    \"description\": \"Kokonut 감정표현 휠 (G 키, Kokonut_UI 가 생성)\",\n"
                             + "    \"min_format\": 121,\n    \"max_format\": 200\n  }\n}\n");
             if (changed) {
-                coreUi.getLogger().warning("G 키 감정표현 휠 데이터팩을 새로 썼어요 (" + pack + "). 서버를 다시 켜야 적용돼요.");
+                coreUi.getLogger().warning("G 키 감정표현 휠 데이터팩을 새로 썼습니다 (" + pack + "). 서버를 다시 켜야 적용됩니다.");
             }
         } catch (ReflectiveOperationException | RuntimeException | IOException e) {
-            coreUi.getLogger().log(Level.WARNING, "G 키 감정표현 휠 데이터팩을 만들지 못했어요", e);
+            coreUi.getLogger().log(Level.WARNING, "G 키 감정표현 휠 데이터팩을 만들지 못했습니다", e);
         }
     }
 

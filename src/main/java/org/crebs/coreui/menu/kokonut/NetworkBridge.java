@@ -27,6 +27,12 @@ public final class NetworkBridge {
         return TravelCatalog.of(live, network.reported(), network.currentServer().orElse(null));
     }
 
+    /** This server's proxy name; null until the proxy has said (or with an older Core). */
+    public static String currentServer(Server server) {
+        NetworkServers network = server.getServicesManager().load(NetworkServers.class);
+        return network == null ? null : network.currentServer().orElse(null);
+    }
+
     /** Asks the proxy to move {@code player}; false when Core has no {@link NetworkServers}. */
     public static boolean travel(Server server, Player player, String target) {
         NetworkServers network = server.getServicesManager().load(NetworkServers.class);

@@ -110,7 +110,7 @@ class ShippingMenuTest {
         Stack[] inv = new Stack[ShippingMenu.STORAGE];
         inv[3] = new Stack("item/diamond_sword", 1, Component.text("다이아몬드 검"), null);
         CoreMenu menu = ShippingMenu.build(GLYPHS, new View(inv, null, 0, "$0", "$0", "5분"), new Log());
-        assertTrue(texts(menu).contains("팔 수 있는 아이템이 없어요"));
+        assertTrue(texts(menu).contains("팔 수 있는 아이템이 없습니다"));
     }
 
     @Test

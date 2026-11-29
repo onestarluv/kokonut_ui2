@@ -167,7 +167,7 @@ public final class SettingsMenu {
         Canvas c = frame(g, act);
         // 머리말 (첫 구분선 위)
         c.text("내 설정", 16, 32, INK);
-        c.text("누르면 바로 바뀌고, 모든 서버에 같이 저장돼요.", 16, 44, DIM);
+        c.text("누르면 바로 바뀌고, 모든 서버에 같이 저장됩니다.", 16, 44, DIM);
 
         // 구역: 표시 (첫 구분선 아래) · 효과 (둘째 구분선 아래)
         Section[] sections = Section.values();
@@ -183,7 +183,7 @@ public final class SettingsMenu {
                 y += ROW_STEP;
             }
             if (section == Section.EFFECT && visual != null) {
-                row(c, VISUAL_ICON, "작업 블록 시각 효과", "모루·제작대 같은 작업 블록 위에 보이는 효과예요.", visual.anyOn(), y);
+                row(c, VISUAL_ICON, "작업 블록 시각 효과", "모루·제작대 같은 작업 블록 위에 보이는 효과입니다.", visual.anyOn(), y);
                 // "자세히" 버튼 (항목별 쪽) 은 켜짐 글자 왼쪽, 그 오른쪽 (글자 · 스위치) 은 전체 켜기/끄기
                 int sx = switchX(), bx = sx - 40 - 6 - 36;
                 c.button("paper", 36, "자세히", bx, y + 5, INK, p -> act.page(p, 0));
@@ -192,7 +192,7 @@ public final class SettingsMenu {
                         visual.anyOn() ? "눌러서 전부 끄기" : "눌러서 전부 켜기", switchFrame(sx, y + 5));
             }
         }
-        c.centered("Shift+F → 설정 에서 언제든 바꿀 수 있어요", 0, PANEL_W, 250, DIM);
+        c.centered("Shift+F → 설정 에서 언제든 바꿀 수 있습니다", 0, PANEL_W, 250, DIM);
         return c.b.build();
     }
 
@@ -310,7 +310,7 @@ public final class SettingsMenu {
         void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick) {
             image("dex/ui/btn_" + kind + "_" + width, x, y);
             centered(label, x, width, y + 6, onClick == null ? DIM : color);
-            if (onClick != null) click(x, y, width, 20, onClick, null);
+            if (onClick != null) click(x, y, width, 20, onClick, null, new int[]{x, y, width, 20});
         }
     }
 }

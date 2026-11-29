@@ -20,7 +20,7 @@ Nexo 블록 `sell_box`(판매 상자, 테스트 서버 `plugins/Nexo/items/shop_
 - 기본 폰트(상자 위 디스플레이·채팅·아이템 설명): Nexo `pack/assets/minecraft/font/default.json` → `kokonut:font/silver.png`, `kokonut:font/gold.png`. 인벤토리 판매가 로어(`SellPriceLore`)와 같은 규칙입니다.
 - 다이얼로그 글자(CoreUi 전용 폰트 `coreui:text_0~8`): 같은 그림을 `TextWidths.fontJson`이 Galmuri보다 앞에 넣습니다. 폭은 9px(그림 8px + 1)로 계산합니다(`CoinFontTest`).
 
-그림이라서 색을 입히면 동전 색이 바뀌어 다른 화폐로 보입니다. 그래서 `$`·`₩`와 금액에는 색을 쓰지 않습니다(다이얼로그는 패널 글자색, 툴팁·디스플레이는 흰색). 오프라인 미리보기(`MenuPreview`)는 동전 그림 대신 글자 `$`·`₩`로 그립니다.
+그림 글자는 글자색이 곱해져서 그려집니다. 색을 입히면 동전 색이 바뀌어 다른 화폐로 보이고, 패널의 진한 회색을 쓰면 동전이 검게 보입니다. 그래서 `$`·`₩` 글자는 **항상 흰색**으로 따로 칠하고(`ShippingTotals.coins`), 숫자만 주변 글자색(다이얼로그는 패널 글자색, 채팅은 메시지 색)을 따릅니다. 툴팁·디스플레이는 전부 흰색입니다. 오프라인 미리보기(`MenuPreview`)는 동전 그림 대신 글자 `$`·`₩`로 그립니다.
 
 ## 화면 (176×125)
 

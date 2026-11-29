@@ -121,6 +121,6 @@ public final class VisualEffects {
         if (warned) return;
         warned = true;
         @Nullable Plugin ui = Bukkit.getPluginManager().getPlugin("Kokonut_UI");
-        if (ui != null) ui.getLogger().log(Level.WARNING, "kokonut_ineteraction 시각 효과 설정을 읽지 못했어요", failure);
+        if (ui != null) ui.getLogger().log(Level.WARNING, "kokonut_ineteraction 시각 효과 설정을 읽지 못했습니다", failure);
     }
 }

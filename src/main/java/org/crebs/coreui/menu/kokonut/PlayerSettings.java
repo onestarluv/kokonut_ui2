@@ -45,9 +45,9 @@ public final class PlayerSettings implements Listener {
      * (이 플러그인 클래스를 볼 수 없는 다른 플러그인이 {@code player.hasMetadata(...)} 로 확인한다).
      */
     public enum Setting {
-        SELL_PRICE("sell_price", Section.DISPLAY, "판매가 표시", "인벤토리 아이템 설명에 상점 판매가를 보여줘요.", true, null),
+        SELL_PRICE("sell_price", Section.DISPLAY, "판매가 표시", "인벤토리 아이템 설명에 상점 판매가를 보여줍니다.", true, null),
         /** Kokonut_Enchants {@code LeapListener} 가 확인한다. */
-        LEAP_ANIMATION("leap_animation", Section.EFFECT, "도약 애니메이션", "도약할 때 몸 동작 애니메이션을 보여줘요.", true,
+        LEAP_ANIMATION("leap_animation", Section.EFFECT, "도약 애니메이션", "도약할 때 몸 동작 애니메이션을 보여줍니다.", true,
                 "kokonut_ui.leap_animation_off");
 
         public final String key, label, description;
@@ -96,7 +96,7 @@ public final class PlayerSettings implements Listener {
                             mysql.createTable();
                             store = mysql;
                         } catch (Exception failure) {
-                            coreUi.getLogger().log(Level.WARNING, "설정 표를 만들지 못했어요 (이 서버 메모리에만 저장)", failure);
+                            coreUi.getLogger().log(Level.WARNING, "설정 표를 만들지 못했습니다 (이 서버 메모리에만 저장)", failure);
                         }
                     });
                     // 플러그인이 켜질 때 이미 접속해 있던 플레이어
@@ -115,7 +115,7 @@ public final class PlayerSettings implements Listener {
                 // 아래 경고
             }
         }
-        coreUi.getLogger().warning("Kokonut-Core DB 가 없어 플레이어 설정을 이 서버 메모리에만 저장해요");
+        coreUi.getLogger().warning("Kokonut-Core DB 가 없어 플레이어 설정을 이 서버 메모리에만 저장합니다");
     }
 
     public static void disable() {
