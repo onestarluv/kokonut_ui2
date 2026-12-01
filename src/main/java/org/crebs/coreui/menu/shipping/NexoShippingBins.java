@@ -32,7 +32,12 @@ public final class NexoShippingBins implements Listener {
         plugin.getServer().getPluginManager().registerEvents(new NexoShippingBins(plugin), plugin);
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    /**
+     * Runs even when the event comes in cancelled: inside a protected region (Kokonut_Guard) Nexo's own listener
+     * cancels it at HIGH when {@code ProtectionLib.canInteract} says no. Opening the bin changes no blocks, so region
+     * protection must not stop it (breaking the bin still goes through the protection). HIGHEST: after that cancel.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onInteract(NexoBlockInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND) return;
         if (!ShippingBins.NEXO_ID.equals(event.getMechanic().getItemID())) return;

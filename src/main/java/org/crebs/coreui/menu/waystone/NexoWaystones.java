@@ -96,7 +96,12 @@ public final class NexoWaystones implements Listener {
         Messages.send(player, "웨이스톤 '" + w.name() + "'을(를) 세웠습니다. 우클릭하면 활성화한 웨이스톤으로 이동할 수 있습니다.");
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    /**
+     * Runs even when the event comes in cancelled: inside a protected region (Kokonut_Guard) Nexo marks it
+     * {@code useFurniture = DENY} and the guard denies the hand too, which reads as cancelled. Using a waystone
+     * changes no blocks, so region protection must not stop it (breaking one still goes through the protection).
+     */
+    @EventHandler(priority = EventPriority.HIGH)
     public void onInteract(NexoFurnitureInteractEvent event) {
         if (!Waystones.NEXO_ID.equals(event.getMechanic().getItemID())) return;
         if (event.getHand() != EquipmentSlot.HAND) return;

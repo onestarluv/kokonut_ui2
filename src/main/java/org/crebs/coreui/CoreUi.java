@@ -519,7 +519,9 @@ public final class CoreUi extends JavaPlugin {
     }
 
     private void draw(Player player, MenuSession session) {
-        player.showDialog(renderer.render(session, player.getWorld().getGameTime()));
+        boolean screenWarning = org.crebs.coreui.menu.kokonut.PlayerSettings.on(player.getUniqueId(),
+                org.crebs.coreui.menu.kokonut.PlayerSettings.Setting.SCREEN_WARNING);
+        player.showDialog(renderer.render(session, player.getWorld().getGameTime(), screenWarning));
     }
 
     public void navigate(Player player, String page) {

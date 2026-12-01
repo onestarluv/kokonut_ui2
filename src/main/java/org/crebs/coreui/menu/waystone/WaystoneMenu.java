@@ -172,6 +172,9 @@ public final class WaystoneMenu {
             WaystoneSounds.arrive(p);
             p.getWorld().spawnParticle(Particle.REVERSE_PORTAL, p.getLocation().add(0, 1, 0), 40, 0.3, 0.6, 0.3, 0.05);
             Messages.send(p, coins("웨이스톤 '" + to.name() + "'(으)로 이동했습니다." + (fare > 0 ? " (-" + silver(fare) + ")" : "")));
+            // 퀘스트: 오피만 만들 수 있는 퍼블릭 웨이스톤만 센다 (플레이어가 같은 이름을 붙여 속일 수 없게).
+            if (to.access() == Waystones.Access.PUBLIC)
+                org.crebs.coreui.menu.kokonut.QuestHooks.progress(p.getUniqueId(), "waystone_travel:" + to.name(), 1);
         });
     }
 

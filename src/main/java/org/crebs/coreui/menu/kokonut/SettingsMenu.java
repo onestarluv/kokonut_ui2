@@ -59,6 +59,7 @@ public final class SettingsMenu {
     static String icon(Setting setting) {
         return switch (setting) {
             case SELL_PRICE -> "menu/icon/silver";
+            case SCREEN_WARNING -> "menu/icon/setting";
             case LEAP_ANIMATION -> "menu/icon/leap";
         };
     }

@@ -70,6 +70,7 @@ public final class FurnitureCrafts {
             }
             for (FurnitureCatalog.Material m : materials) ShopTrades.removePlain(player.getInventory(), plain(m), m.amount());
             ShopTrades.give(player, result, 1);
+            QuestHooks.progress(id, "furniture_craft", 1);
             finish(player, true, name + "을(를) 만들었습니다. (-" + cost + " 코코넛)", done);
         });
     }

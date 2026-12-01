@@ -74,6 +74,7 @@ public final class MenuRenderer {
     private boolean paintingHeader;
     private boolean overlay;
     private Component overlayContent = Component.empty();
+    private boolean showScreenWarning = true;
 
     private int contentTop() { return session.getMenu().hasHeader() && !paintingHeader ? HEADER_HEIGHT : 0; }
     private int canvasHeight() { return session.getMenu().getHeight() + (session.getMenu().hasHeader() ? HEADER_HEIGHT : 0); }
@@ -83,7 +84,12 @@ public final class MenuRenderer {
     private int overlayLine() { return canvasRows() - 1; }
 
     public Dialog render(MenuSession session, long tick) {
-        return dialog(session, renderContent(session, tick));
+        return render(session, tick, true);
+    }
+
+    /** {@code screenWarning}: false면 "화면이 작아요" 알림을 빼고 그린다 (플레이어 설정 "GUI 비율 알림"). */
+    public Dialog render(MenuSession session, long tick, boolean screenWarning) {
+        return dialog(session, renderContent(session, tick, screenWarning));
     }
 
     /** The dialog around an already rendered canvas (see {@link #renderContent}). */
@@ -152,8 +158,13 @@ public final class MenuRenderer {
     }
 
     public Component renderContent(MenuSession session, long tick) {
+        return renderContent(session, tick, true);
+    }
+
+    public Component renderContent(MenuSession session, long tick, boolean screenWarning) {
         MenuRenderer frame = new MenuRenderer();
         frame.session = Objects.requireNonNull(session);
+        frame.showScreenWarning = screenWarning;
         session.renderTick(tick);
         frame.dark = session.getTheme() == ThemeColour.DARK;
         frame.foreground = frame.dark ? 0xF0F0F0 : 0x252826;
@@ -227,7 +238,7 @@ public final class MenuRenderer {
         }
         overlay = false;
         renderHitBoxes();
-        overlayContent = overlayContent.append(screenWarning());
+        if (showScreenWarning) overlayContent = overlayContent.append(screenWarning());
         Component body = Component.empty().shadowColor(ShadowColor.none());
         int count = canvasRows();
         for (int row = 0; row < count; row++) {

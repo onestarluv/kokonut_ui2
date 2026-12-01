@@ -123,8 +123,9 @@ public final class WaystoneSettingsMenu {
                 Waystone now = editable(p, typed);
                 if (now == null) return;
                 OfflinePlayer target = find(typed.getOrDefault(PLAYER, ""));
-                if (target == null) { refuse(p, state.say("그 이름의 플레이어를 찾지 못했습니다. (이 서버에 접속한 적이 있어야 합니다)", true, typed)); return; }
-                String name = target.getName() == null ? typed.get(PLAYER).strip() : target.getName();
+                if (target == null) { refuse(p, state.say("그 별명의 플레이어를 찾지 못했습니다. (접속 중이거나, 이 서버에 접속한 적이 있는 계정명이어야 합니다)", true, typed)); return; }
+                // 화면·목록에는 별명(없으면 계정명)을 쓴다.
+                String name = displayName(target, typed.get(PLAYER).strip());
                 if (target.getUniqueId().equals(now.owner())) { refuse(p, state.say("주인은 따로 허용하지 않아도 됩니다.", true, typed)); return; }
                 if (!Waystones.allow(now.key(), target.getUniqueId(), name)) { show(coreUi, p, state.say(name + "님은 이미 허용되어 있습니다.", false, typed)); return; }
                 WaystoneSounds.renamed(p);
@@ -178,13 +179,23 @@ public final class WaystoneSettingsMenu {
         return next;
     }
 
-    /** An online player by exact name, else one this server has seen (Paper's cache; never a web lookup). */
+    /**
+     * An online player by nickname or account name (Kokonut-Core), else one this server has seen by account name
+     * (Paper's cache; never a web lookup).
+     */
     private static @Nullable OfflinePlayer find(String name) {
         String n = name.strip();
         if (n.isEmpty()) return null;
-        Player online = Bukkit.getPlayerExact(n);
+        Player online = Waystones.findOnline(n);
         if (online != null) return online;
         return Bukkit.getOfflinePlayerIfCached(n);
+    }
+
+    /** Nickname when Kokonut-Core knows it, else the account name, else what was typed. */
+    private static String displayName(OfflinePlayer target, String typed) {
+        String name = Waystones.ownerName(target.getUniqueId());
+        if (name != null && !name.isBlank()) return name;
+        return target.getName() == null ? typed : target.getName();
     }
 
     /** One frame; pure apart from the callbacks, so the preview tool can build it. */

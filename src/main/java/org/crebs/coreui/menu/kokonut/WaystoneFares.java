@@ -41,6 +41,8 @@ public final class WaystoneFares {
             var nickname = kr.gomsv.kokonutCore.api.util.ServerNicknameUtil.cachedNickname(player);
             return nickname == null ? null : nickname.orElse(null);
         });
+        // 허용 목록 입력칸: 별명 또는 계정명으로 접속자 찾기 (Core 캐시, DB 조회 없음)
+        org.crebs.coreui.menu.waystone.Waystones.playerFinder(kr.gomsv.kokonutCore.api.util.ServerNicknameUtil::findOnline);
         org.crebs.coreui.menu.waystone.Waystones.villageNames(player -> {
             var s = service.get();
             if (s == null) return;

@@ -128,6 +128,22 @@ public final class Waystones {
         ownerName = lookup;
     }
 
+    /** Typed name to an online player (Kokonut-Core: nickname or account name); null when not found. */
+    private static java.util.function.Function<String, org.bukkit.entity.@Nullable Player> playerFinder = name -> Bukkit.getPlayerExact(name);
+
+    public static void playerFinder(java.util.function.Function<String, org.bukkit.entity.@Nullable Player> finder) {
+        playerFinder = finder;
+    }
+
+    /** An online player by nickname or account name (see {@link #playerFinder}). */
+    public static org.bukkit.entity.@Nullable Player findOnline(String name) {
+        try {
+            return playerFinder.apply(name);
+        } catch (RuntimeException | LinkageError unavailable) {
+            return Bukkit.getPlayerExact(name);
+        }
+    }
+
     public static void villageNames(java.util.function.Consumer<org.bukkit.entity.Player> learner) {
         villageLearner = learner;
     }
