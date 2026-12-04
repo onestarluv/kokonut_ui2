@@ -50,7 +50,10 @@ public final class PlayerSettings implements Listener {
         SCREEN_WARNING("screen_warning", Section.DISPLAY, "GUI 비율 알림", "화면이 메뉴보다 작을 때 GUI 비율을 줄이라는 알림을 보여줍니다.", true, null),
         /** Kokonut_Enchants {@code LeapListener} 가 확인한다. */
         LEAP_ANIMATION("leap_animation", Section.EFFECT, "도약 애니메이션", "도약할 때 몸 동작 애니메이션을 보여줍니다.", true,
-                "kokonut_ui.leap_animation_off");
+                "kokonut_ui.leap_animation_off"),
+        /** Kokonut_HUD {@code EnchantSkillCache}·{@code FishingMultiCastCache} 가 확인한다 (도약·자르반·다중 투척 쿨타임 칸). */
+        SKILL_HUD("skill_hud", Section.EFFECT, "스킬 HUD 표시", "도약·자르반·다중 투척 같은 스킬 쿨타임을 화면에 보여줍니다.", true,
+                "kokonut_ui.skill_hud_off");
 
         public final String key, label, description;
         public final Section section;

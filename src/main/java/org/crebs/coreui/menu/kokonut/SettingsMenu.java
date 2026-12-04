@@ -38,7 +38,7 @@ public final class SettingsMenu {
     private static final int PANEL_W = 456, PANEL_Y = 20, ROW_X = 14, ROW_W = 428, ROW_H = 30, ROW_STEP = 34;
     /**
      * 구역 제목 줄 y (패널 그림의 두 구분선 y 60 · 142 아래, 메인 메뉴의 "메뉴" 64 · "장비 · 동료" 156 자리), 구역마다
-     * 첫 설정 줄은 제목 14 px 아래. 위 구역은 두 줄(78 · 112), 아래 구역은 두 줄(170 · 204).
+     * 첫 설정 줄은 제목 14 px 아래. 위 구역은 두 줄(78 · 112), 아래 구역은 세 줄(170 · 204 · 238, 패널 아래 끝 292).
      */
     private static final int[] SECTION_Y = {64, 156};
     private static final int ROW_BELOW_TITLE = 14;
@@ -61,6 +61,7 @@ public final class SettingsMenu {
             case SELL_PRICE -> "menu/icon/silver";
             case SCREEN_WARNING -> "menu/icon/setting";
             case LEAP_ANIMATION -> "menu/icon/leap";
+            case SKILL_HUD -> "menu/icon/quest";
         };
     }
 
@@ -193,7 +194,7 @@ public final class SettingsMenu {
                         visual.anyOn() ? "눌러서 전부 끄기" : "눌러서 전부 켜기", switchFrame(sx, y + 5));
             }
         }
-        c.centered("Shift+F → 설정 에서 언제든 바꿀 수 있습니다", 0, PANEL_W, 250, DIM);
+        c.centered("Shift+F → 설정 에서 언제든 바꿀 수 있습니다", 0, PANEL_W, 276, DIM);
         return c.b.build();
     }
 
