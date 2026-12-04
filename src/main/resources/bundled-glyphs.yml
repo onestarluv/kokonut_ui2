@@ -3374,11 +3374,15 @@ glyphs:
     ascent: 8
   skill/ui/edge_off_l28:
     ascent: 8
+  skill/ui/edge_off_l56:
+    ascent: 8
   skill/ui/edge_off_r14:
     ascent: 8
   skill/ui/edge_off_r14_9:
     ascent: 8
   skill/ui/edge_off_r28:
+    ascent: 8
+  skill/ui/edge_off_r56:
     ascent: 8
   skill/ui/edge_off_v7:
     ascent: 8
@@ -3394,11 +3398,15 @@ glyphs:
     ascent: 8
   skill/ui/edge_on_l28:
     ascent: 8
+  skill/ui/edge_on_l56:
+    ascent: 8
   skill/ui/edge_on_r14:
     ascent: 8
   skill/ui/edge_on_r14_9:
     ascent: 8
   skill/ui/edge_on_r28:
+    ascent: 8
+  skill/ui/edge_on_r56:
     ascent: 8
   skill/ui/edge_on_v7:
     ascent: 8

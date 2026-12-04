@@ -619,3 +619,39 @@ vanilla:
     height: 32
     ascent: 8
     advance: 31
+  skill/icon/gold_nugget:
+    texture: minecraft:item/gold_nugget.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 23
+  skill/icon/prismarine_crystals:
+    texture: minecraft:item/prismarine_crystals.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/shears:
+    texture: minecraft:item/shears.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/heart_of_the_sea:
+    texture: minecraft:item/heart_of_the_sea.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/ladder:
+    texture: minecraft:block/ladder.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/iron_chestplate:
+    texture: minecraft:item/iron_chestplate.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31

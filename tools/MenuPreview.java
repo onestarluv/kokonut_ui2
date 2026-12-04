@@ -661,18 +661,24 @@ public class MenuPreview {
         Method build = sMenu.getDeclaredMethod("build", Map.class, sSkill, sProgress, sState, sActions);
         build.setAccessible(true);
         Object noop = Proxy.newProxyInstance(sMenu.getClassLoader(), new Class<?>[]{sActions}, (p, m, a) -> null);
-        Object sample = newProgress.newInstance(46, 1840L, 2600L,
-                java.util.Set.of("sense", "geology", "hawkeye", "arm", "focus", "whet"), java.util.Set.of(10, 20));
-        Object grown = newProgress.newInstance(50, 0L, 0L, java.util.Set.of("sense", "geology", "resonance", "arm", "focus",
-                "whet", "swift", "chain", "blessing"), java.util.Set.of(10, 20, 30));
+        Object sample = newProgress.newInstance(46, 21_540L, 37_188L,
+                java.util.Set.of("gemsense", "steady", "thrift", "arm", "focus", "whet"), java.util.Set.of(10));
+        Object grown = newProgress.newInstance(100, 0L, 0L, java.util.Set.of("gemsense", "steady", "grain", "master", "thrift",
+                "arm", "focus", "deepbreath", "delver", "whet", "survey", "hawkeye"), java.util.Set.of(10, 20, 40));
+        Constructor<?> pendingProgress = sProgress.getDeclaredConstructor(int.class, long.class, long.class, java.util.Set.class,
+                java.util.Set.class, boolean.class);
+        pendingProgress.setAccessible(true);
+        Object promotion = pendingProgress.newInstance(50, 0L, 42_251L, java.util.Set.of("gemsense", "steady", "grain",
+                "thrift", "arm", "focus", "deepbreath", "whet", "survey", "hawkeye"), java.util.Set.of(10, 20, 40), true);
         Object tree = Enum.valueOf((Class) sView, "TREE");
         Object[][] frames = {
-                {"tree", sample, newState.newInstance(tree, "resonance", false)},
-                {"tree-learned", sample, newState.newInstance(tree, "sense", false)},
-                {"tree-locked", sample, newState.newInstance(tree, "frenzy", false)},
-                {"tree-reset", grown, newState.newInstance(tree, "blessing", true)},
-                {"reward", sample, newState.newInstance(Enum.valueOf((Class) sView, "REWARD"), "resonance", false)},
-                {"info", sample, newState.newInstance(Enum.valueOf((Class) sView, "INFO"), "resonance", false)},
+                {"tree", sample, newState.newInstance(tree, "deepbreath", false)},
+                {"tree-learned", sample, newState.newInstance(tree, "gemsense", false)},
+                {"tree-locked", sample, newState.newInstance(tree, "delver", false)},
+                {"tree-reset", grown, newState.newInstance(tree, "master", true)},
+                {"promotion", promotion, newState.newInstance(Enum.valueOf((Class) sView, "REWARD"), "deepbreath", false)},
+                {"reward", sample, newState.newInstance(Enum.valueOf((Class) sView, "REWARD"), "deepbreath", false)},
+                {"info", sample, newState.newInstance(Enum.valueOf((Class) sView, "INFO"), "deepbreath", false)},
         };
         for (Object[] f : frames) {
             CoreMenu m = (CoreMenu) build.invoke(null, glyphs, skill, f[1], f[2], noop);

@@ -14,16 +14,27 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * PROTOTYPE: each player's 채광 progress, kept in server memory (gone after a restart). Everyone starts from the
- * same sample: Lv. 46, six learned nodes, two claimed rewards.
+ * same sample: Lv. 46, six learned nodes, one claimed reward. There are no promotion quests to finish yet.
  */
 final class SkillStore {
     enum Status { LEARNED, OPEN, LOCKED }
 
-    /** Immutable snapshot; {@code learned} holds node ids, {@code claimed} the levels of claimed rewards. */
-    record Progress(int level, long xp, long xpNeed, Set<String> learned, Set<Integer> claimed) {
+    /**
+     * Immutable snapshot; {@code learned} holds node ids, {@code claimed} the levels of claimed rewards.
+     * {@code promotionPending}: the level is a promotion level whose quest is not done, so XP is frozen.
+     */
+    record Progress(int level, long xp, long xpNeed, Set<String> learned, Set<Integer> claimed, boolean promotionPending) {
         Progress {
             learned = Set.copyOf(learned);
             claimed = Set.copyOf(claimed);
+        }
+
+        Progress(int level, long xp, long xpNeed, Set<String> learned, Set<Integer> claimed) {
+            this(level, xp, xpNeed, learned, claimed, false);
+        }
+
+        Progress with(Set<String> learned, Set<Integer> claimed) {
+            return new Progress(level, xp, xpNeed, learned, claimed, promotionPending);
         }
 
         boolean has(String id) {
@@ -72,7 +83,7 @@ final class SkillStore {
     }
 
     static Progress sample() {
-        return new Progress(46, 1840, 2600, Set.of("sense", "geology", "hawkeye", "arm", "focus", "whet"), Set.of(10, 20));
+        return new Progress(46, 21_540, SkillCatalog.xpToNext(46), Set.of("gemsense", "steady", "thrift", "arm", "focus", "whet"), Set.of(10));
     }
 
     static Progress of(UUID player) {
@@ -85,7 +96,7 @@ final class SkillStore {
         if (!p.canInvest(skill, node)) return false;
         Set<String> learned = new HashSet<>(p.learned());
         learned.add(node.id());
-        PLAYERS.put(player, new Progress(p.level(), p.xp(), p.xpNeed(), learned, p.claimed()));
+        PLAYERS.put(player, p.with(learned, p.claimed()));
         return true;
     }
 
@@ -93,7 +104,7 @@ final class SkillStore {
     static int reset(UUID player, Skill skill) {
         Progress p = of(player);
         int back = p.spent(skill);
-        PLAYERS.put(player, new Progress(p.level(), p.xp(), p.xpNeed(), Set.of(), p.claimed()));
+        PLAYERS.put(player, p.with(Set.of(), p.claimed()));
         return back;
     }
 
@@ -103,7 +114,7 @@ final class SkillStore {
         if (!p.claimable(reward)) return false;
         Set<Integer> claimed = new HashSet<>(p.claimed());
         claimed.add(reward.level());
-        PLAYERS.put(player, new Progress(p.level(), p.xp(), p.xpNeed(), p.learned(), claimed));
+        PLAYERS.put(player, p.with(p.learned(), claimed));
         return true;
     }
 }

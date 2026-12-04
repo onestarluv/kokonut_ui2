@@ -98,6 +98,15 @@ class SkillMenuTest {
             for (String req : n.requires())
                 assertTrue(SkillCatalog.HUB.equals(req) || MINING.node(req) != null, n.id() + " requires unknown " + req);
             assertTrue(n.level() <= MINING.maxLevel());
+            // Top-down layout: one parent, one row below it, and a connector glyph for the side step
+            // (straight, one column or two; the root at column 3 reaches two more).
+            assertEquals(1, n.requires().size(), n.id() + " has one parent");
+            Node parent = MINING.node(n.requires().getFirst());
+            int parentRow = parent == null ? 0 : parent.row(), parentH = parent == null ? 6 : parent.h();
+            assertEquals(parentRow + 1, n.row(), n.id() + " sits right below its parent");
+            assertTrue(List.of(0, 2, 4).contains(Math.abs(n.h() - parentH)) || parent == null && Math.abs(n.h() - parentH) == 8,
+                    n.id() + " has no connector glyph for its step");
+            assertTrue(n.h() % 2 == 0 && n.h() >= 0 && n.h() <= 12 && n.row() >= 1 && n.row() <= 6, n.id() + " is off the grid");
         }
         assertEquals(22, ids.size());
         // Every point of a maxed skill can be spent, but not on everything: the tree forces a choice.
@@ -111,28 +120,29 @@ class SkillMenuTest {
         assertEquals(9, p.earned(MINING));
         assertEquals(6, p.spent(MINING));
         assertEquals(3, p.points(MINING));
-        assertEquals(Status.LEARNED, p.status(MINING.node("sense")));
-        assertEquals(Status.OPEN, p.status(MINING.node("resonance")));
-        assertEquals(Status.LOCKED, p.status(MINING.node("frenzy")));
+        assertEquals(Status.LEARNED, p.status(MINING.node("gemsense")));
+        assertEquals(Status.OPEN, p.status(MINING.node("deepbreath")));
+        assertEquals(Status.LOCKED, p.status(MINING.node("delver")), "Lv. 60");
+        assertEquals(Status.LOCKED, p.status(MINING.node("mythic")), "three steps below 결 읽기");
         assertEquals(6, p.branchSpent(MINING).values().stream().mapToInt(Integer::intValue).sum());
     }
 
     @Test
     void storeLearnsResetsAndClaimsOnce() {
         UUID id = UUID.randomUUID();
-        assertFalse(SkillStore.learn(id, MINING, MINING.node("frenzy")), "locked");
-        assertTrue(SkillStore.learn(id, MINING, MINING.node("resonance")));
-        assertFalse(SkillStore.learn(id, MINING, MINING.node("resonance")), "already learned");
+        assertFalse(SkillStore.learn(id, MINING, MINING.node("delver")), "locked");
+        assertTrue(SkillStore.learn(id, MINING, MINING.node("deepbreath")));
+        assertFalse(SkillStore.learn(id, MINING, MINING.node("deepbreath")), "already learned");
         assertEquals(2, SkillStore.of(id).points(MINING));
 
-        LevelReward lv30 = MINING.rewards().get(2), lv50 = MINING.rewards().get(4);
-        assertTrue(SkillStore.claim(id, lv30));
-        assertFalse(SkillStore.claim(id, lv30), "claimed twice");
+        LevelReward lv40 = MINING.rewards().get(2), lv50 = MINING.rewards().get(3);
+        assertTrue(SkillStore.claim(id, lv40));
+        assertFalse(SkillStore.claim(id, lv40), "claimed twice");
         assertFalse(SkillStore.claim(id, lv50), "level not reached");
 
         assertEquals(7, SkillStore.reset(id, MINING));
         assertEquals(9, SkillStore.of(id).points(MINING));
-        assertTrue(SkillStore.of(id).claimed().contains(30), "a reset keeps claimed rewards");
+        assertTrue(SkillStore.of(id).claimed().contains(40), "a reset keeps claimed rewards");
     }
 
     // ---- 테크트리 ----
@@ -140,65 +150,67 @@ class SkillMenuTest {
     @Test
     void treeShowsEveryNodeByStatusAndTheSelection() {
         Log log = new Log();
-        CoreMenu menu = tree(SkillStore.sample(), "resonance", false, log);
+        CoreMenu menu = tree(SkillStore.sample(), "deepbreath", false, log);
         assertEquals(SkillMenu.ID, menu.getId());
-        assertEquals(6, count(menu, "skill/ui/node_on"));
-        assertEquals(22, count(menu, "skill/ui/node_on") + count(menu, "skill/ui/node_open") + count(menu, "skill/ui/node_locked"));
+        assertEquals(6 + 1, count(menu, "skill/ui/node_on"), "learned nodes and the root");
+        assertEquals(22 + 1, count(menu, "skill/ui/node_on") + count(menu, "skill/ui/node_open") + count(menu, "skill/ui/node_locked"));
         assertEquals(1, count(menu, "skill/ui/ring"));
-        assertEquals(1, count(menu, "skill/ui/hub"));
-        assertTrue(texts(menu).containsAll(List.of("채광 숙련도", "Lv. 46 / 50", "보유 3 P", "1,840 / 2,600 XP", "습득", "가능", "잠김", "초기화")));
+        assertEquals(0, count(menu, "skill/ui/hub"));
+        // The root's three branches: one straight down (보조), one bracket to each side.
+        assertTrue(images(menu).containsAll(List.of("skill/ui/edge_on_l56", "skill/ui/edge_on_v7", "skill/ui/edge_on_r56")));
+        assertTrue(texts(menu).containsAll(List.of("채광 숙련도", "Lv. 46 / 100", "보유 3 P", "21,540 / 37,188 XP", "습득", "가능", "잠김", "초기화")));
     }
 
     @Test
     void clickingANodeSelectsIt() {
         Log log = new Log();
-        CoreMenu menu = tree(SkillStore.sample(), "resonance", false, log);
-        click(menu, 95, 95);    // 광부의 감각 (h5, row 1)
-        click(menu, 70, 220);   // 광란의 채굴 (h3, row 5): locked nodes can be inspected too
-        assertEquals(List.of("go TREE sense false", "go TREE frenzy false"), log.calls);
+        CoreMenu menu = tree(SkillStore.sample(), "deepbreath", false, log);
+        click(menu, 59, 100);   // 보석 감별 (h2, row 1)
+        click(menu, 143, 181);  // 길잡이 (h8, row 4): locked nodes can be inspected too
+        assertEquals(List.of("go TREE gemsense false", "go TREE ladder false"), log.calls);
     }
 
     @Test
     void openNodeListsRequirementsAndInvests() {
         Log log = new Log();
-        CoreMenu menu = tree(SkillStore.sample(), "resonance", false, log);
-        assertTrue(texts(menu).containsAll(List.of("광맥 공명", "습득 가능", "효과", "추가 광맥 발견 확률 +25%", "요구 조건",
-                "「광부의 감각」 습득", "「지질 분석」 습득", "숙련도 Lv. 30 이상 (현재 46)", "포인트 1 P (보유 3 P)", "1 P 투자")));
-        assertEquals(4, count(menu, "skill/ui/check"));
+        CoreMenu menu = tree(SkillStore.sample(), "deepbreath", false, log);
+        assertTrue(texts(menu).containsAll(List.of("깊은 숨", "습득 가능", "효과", "에고 광산 층별 채굴 속도 감소 -30%", "요구 조건",
+                "「집중 채굴」 습득", "숙련도 Lv. 40 이상 (현재 46)", "포인트 1 P (보유 3 P)", "1 P 투자")));
+        assertEquals(3, count(menu, "skill/ui/check"));
         assertEquals(0, count(menu, "skill/ui/cross"));
         click(menu, 380, 262);
-        assertEquals(List.of("invest resonance"), log.calls);
+        assertEquals(List.of("invest deepbreath"), log.calls);
     }
 
     @Test
     void lockedNodeSaysWhatIsMissingAndCannotBeBought() {
         Log log = new Log();
-        CoreMenu menu = tree(SkillStore.sample(), "frenzy", false, log);
-        assertTrue(texts(menu).containsAll(List.of("광란의 채굴", "「폭파 채굴」 습득", "「신속한 손놀림」 습득",
-                "숙련도 Lv. 50 이상 (현재 46)", "이 가지의 마지막 기술입니다.")));
-        assertEquals(3, count(menu, "skill/ui/cross"));
-        assertEquals(1, count(menu, "skill/ui/check"));
+        CoreMenu menu = tree(SkillStore.sample(), "delver", false, log);
+        assertTrue(texts(menu).containsAll(List.of("심층 광부", "「깊은 숨」 습득",
+                "숙련도 Lv. 60 이상 (현재 46)", "이 가지의 마지막 기술입니다.")));
+        assertEquals(2, count(menu, "skill/ui/cross"));
+        assertEquals(1, count(menu, "skill/ui/check"), "the 2 P are there");
         assertFalse(clickable(menu, 380, 262));
     }
 
     @Test
     void learnedNodeLinksToTheNextOnes() {
         Log log = new Log();
-        CoreMenu menu = tree(SkillStore.sample(), "sense", false, log);
+        CoreMenu menu = tree(SkillStore.sample(), "gemsense", false, log);
         assertTrue(texts(menu).containsAll(List.of("습득 완료", "포인트 1 P 투자함", "이어지는 기술")));
         assertFalse(clickable(menu, 380, 262), "nothing to buy");
         click(menu, 250, 230);
         click(menu, 350, 230);
         assertEquals(2, log.calls.size());
-        assertEquals(Set.of("go TREE resonance false", "go TREE hawkeye false"), new HashSet<>(log.calls));
+        assertEquals(Set.of("go TREE steady false", "go TREE thrift false"), new HashSet<>(log.calls));
     }
 
     @Test
     void openNodeWithoutPointsIsNotBuyable() {
-        Progress broke = new Progress(46, 0, 100, Set.of("sense", "geology", "hawkeye", "arm", "focus", "whet", "lamp", "stamina", "swift"), Set.of());
+        Progress broke = new Progress(46, 0, 100, Set.of("gemsense", "steady", "thrift", "arm", "focus", "whet", "lamp", "stamina", "survey"), Set.of());
         assertEquals(0, broke.points(MINING));
         Log log = new Log();
-        CoreMenu menu = tree(broke, "resonance", false, log);
+        CoreMenu menu = tree(broke, "deepbreath", false, log);
         assertTrue(texts(menu).contains("포인트 1 P (보유 0 P)"));
         assertEquals(1, count(menu, "skill/ui/cross"));
         assertFalse(clickable(menu, 380, 262));
@@ -241,18 +253,19 @@ class SkillMenuTest {
         Log log = new Log();
         CoreMenu menu = SkillMenu.build(GLYPHS, MINING, SkillStore.sample(), new State(View.REWARD, "resonance", false), log);
         List<String> texts = texts(menu);
-        assertEquals(2, texts.stream().filter("완료"::equals).count());
+        assertEquals(1, texts.stream().filter("완료"::equals).count());
         assertEquals(2, texts.stream().filter("받기"::equals).count());
-        assertEquals(1, texts.stream().filter("잠김"::equals).count());
-        assertTrue(texts.containsAll(List.of("받을 수 있는 보상 2개", "모두 받기", "숙련 보너스", "+9.2%", "다음 레벨까지 760 XP")));
+        assertEquals(2, texts.stream().filter("잠김"::equals).count());
+        assertTrue(texts.containsAll(List.of("받을 수 있는 보상 2개", "모두 받기", "숙련 보너스", "+9.2%", "다음 레벨까지 15,648 XP",
+                "Lv. 50에서 승급 퀘스트", "채광 VIP 라운지 입장")));
         assertFalse(clickable(menu, 190, 76), "Lv. 10 is claimed");
-        click(menu, 190, 130);  // Lv. 30
-        click(menu, 190, 157);  // Lv. 40
-        assertFalse(clickable(menu, 190, 184), "Lv. 50 is not reached");
+        click(menu, 190, 103);  // Lv. 20
+        click(menu, 190, 130);  // Lv. 40
+        assertFalse(clickable(menu, 190, 157), "Lv. 50 is not reached");
         click(menu, 160, 262);
-        assertEquals(List.of("claim 30", "claim 40", "claimAll"), log.calls);
+        assertEquals(List.of("claim 20", "claim 40", "claimAll"), log.calls);
 
-        Progress done = new Progress(46, 1840, 2600, Set.of(), Set.of(10, 20, 30, 40));
+        Progress done = new Progress(46, 1840, 2600, Set.of(), Set.of(10, 20, 40));
         CoreMenu none = SkillMenu.build(GLYPHS, MINING, done, new State(View.REWARD, "resonance", false), log);
         assertTrue(texts(none).contains("보상"), "no count on the tab when nothing waits");
         assertFalse(clickable(none, 160, 262));
@@ -263,13 +276,40 @@ class SkillMenuTest {
     @Test
     void infoListsSourcesStatsAndBranches() {
         CoreMenu menu = SkillMenu.build(GLYPHS, MINING, SkillStore.sample(), new State(View.INFO, "resonance", false), new Log());
-        assertTrue(texts(menu).containsAll(List.of("경험치 획득", "석탄", "+5 XP", "에메랄드", "+50 XP", "통계", "가지별 투자", "탐사", "채굴", "보조", "포인트 규칙")));
+        assertTrue(texts(menu).containsAll(List.of("경험치 획득", "석탄", "+5 XP", "에메랄드", "+50 XP", "통계", "가지별 투자", "채굴", "세공", "보조", "포인트 규칙")));
     }
 
     @Test
     void maxLevelHidesTheXpCount() {
-        Progress max = new Progress(50, 0, 0, Set.of("sense"), Set.of());
-        List<String> texts = texts(tree(max, "sense", false, new Log()));
-        assertTrue(texts.containsAll(List.of("Lv. 50 / 50", "최고 레벨", "보유 9 P")));
+        Progress max = new Progress(100, 0, 0, Set.of("gemsense"), Set.of());
+        List<String> texts = texts(tree(max, "gemsense", false, new Log()));
+        assertTrue(texts.containsAll(List.of("Lv. 100 / 100", "최고 레벨", "보유 19 P")));
+        List<String> reward = texts(SkillMenu.build(GLYPHS, MINING, max, new State(View.REWARD, "gemsense", false), new Log()));
+        assertTrue(reward.containsAll(List.of("최고 레벨에 도달했습니다", "이후 경험치는 서버 순위에만 쌓입니다")));
+    }
+
+    // ---- 기획서(plan/기획/skillpoint.md) 규칙 ----
+
+    @Test
+    void xpCurveMatchesThePlan() {
+        assertEquals(2_147, SkillCatalog.xpToNext(0));
+        assertEquals(37_760, SkillCatalog.xpToReach(10));
+        assertEquals(40_955, SkillCatalog.xpToNext(49));
+        assertEquals(880_000, SkillCatalog.xpToReach(50));
+        assertEquals(130_451, SkillCatalog.xpToNext(99));
+        assertEquals(5_000_000, SkillCatalog.xpToReach(100));
+        assertEquals(List.of(25, 50, 75, 100), MINING.promotions());
+    }
+
+    @Test
+    void pendingPromotionFreezesXp() {
+        Progress stuck = new Progress(50, 0, SkillCatalog.xpToNext(50), Set.of(), Set.of(), true);
+        List<String> tree = texts(tree(stuck, "gemsense", false, new Log()));
+        assertTrue(tree.contains("승급 퀘스트 대기"));
+        assertFalse(tree.stream().anyMatch(t -> t.endsWith(" XP")), "no XP count while frozen");
+        List<String> reward = texts(SkillMenu.build(GLYPHS, MINING, stuck, new State(View.REWARD, "gemsense", false), new Log()));
+        assertTrue(reward.contains("Lv. 50 승급 퀘스트를 완료해야 다시 성장합니다"));
+        assertTrue(texts(SkillMenu.build(GLYPHS, MINING, stuck, new State(View.INFO, "gemsense", false), new Log()))
+                .contains("· 25·50·75·100레벨에서 승급 퀘스트를 깨야 합니다."));
     }
 }

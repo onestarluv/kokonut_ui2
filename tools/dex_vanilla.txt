@@ -105,3 +105,9 @@ skill/icon/bundle minecraft:item/bundle.png 32
 skill/icon/netherite_pickaxe minecraft:item/netherite_pickaxe.png 32
 skill/icon/diamond minecraft:item/diamond.png 32
 skill/icon/totem_of_undying minecraft:item/totem_of_undying.png 32
+skill/icon/gold_nugget minecraft:item/gold_nugget.png 32
+skill/icon/prismarine_crystals minecraft:item/prismarine_crystals.png 32
+skill/icon/shears minecraft:item/shears.png 32
+skill/icon/heart_of_the_sea minecraft:item/heart_of_the_sea.png 32
+skill/icon/ladder minecraft:block/ladder.png 32
+skill/icon/iron_chestplate minecraft:item/iron_chestplate.png 32

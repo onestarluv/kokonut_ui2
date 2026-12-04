@@ -532,12 +532,13 @@ def skill_glyphs():
         hub.set(x, y, CLEAR)
     hub.save("skill/ui/hub")
     # Connectors. v<h>: straight down; r<dx>/l<dx>: elbow to the lower right/left in a 7 px gap (_9: the 9 px gap
-    # under the hub); h<w>: between neighbours of one row.
+    # under the old hub); h<w>: between neighbours of one row. Elbows to every child of one node share their top
+    # half, so together they draw the bracket of a split (r56/l56: the root's outer branches).
     for state, color in SKILL_EDGES.items():
         c = hexc(color)
         for h in (7, 9):
             Img(2, h, c).save(f"skill/ui/edge_{state}_v{h}")
-        for dx in (14, 28):
+        for dx in (14, 28, 56):
             elbow = skill_elbow(dx, 7, c)
             elbow.save(f"skill/ui/edge_{state}_r{dx}")
             mirrored(elbow).save(f"skill/ui/edge_{state}_l{dx}")

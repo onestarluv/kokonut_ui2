@@ -31,24 +31,26 @@ import static org.crebs.coreui.menu.book.BookCanvas.*;
  * Skill (숙련도) screens (prototype) in the book layout, {@code /coreui skill}. The left page always starts with the
  * skill's level, XP bar and points; three tabs share the book:
  * <ul>
- *   <li>{@link View#TREE}: the tech tree on the left page (hub medallion in the middle, 탐사 above, 채굴 below, 보조
- *       beside it). A node's frame shows its state (gold = learned, green = can be learned, grey = locked), the red
+ *   <li>{@link View#TREE}: the tech tree on the left page, top-down: the skill at the top, its branches (탐사,
+ *       보조, 채굴) running down and splitting into brackets. A node's frame shows its state (gold = learned, green = can be learned, grey = locked), the red
  *       ring the selection, gold connectors the learned path. The right page describes the selected node: effect,
  *       every requirement with a ✔/✘, the nodes it leads to, and the invest button.</li>
  *   <li>{@link View#REWARD}: level rewards (받기 / 모두 받기), the level-scaled passive bonuses, the point summary.</li>
  *   <li>{@link View#INFO}: XP per ore, statistics, points invested per branch, the point rules.</li>
  * </ul>
- * Layout rules of the tree: node frames are 20 px with a 16 px vanilla item inside, so node rows sit on y % 9 == 0;
- * the hub ends at y 152 and the row below starts after the book seam (y 153). Connector glyphs exist for the gaps
- * this layout uses only ({@code tools/dex_glyphs.py}, {@code skill_glyphs}).
+ * Layout rules of the tree: node frames are 20 px with a 16 px vanilla item inside, so node rows sit on y % 9 == 0,
+ * 27 px apart (7 px for the connectors); none starts in y 145..152, where the lower book tiles would cover it.
+ * Columns are 28 px apart. A child sits one row below its parent and at most two columns aside (the root's
+ * branches: four); connector glyphs exist for those steps only ({@code tools/dex_glyphs.py}, {@code skill_glyphs}).
  * PROTOTYPE: sample data ({@link SkillCatalog}), progress in server memory ({@link SkillStore}); learned nodes and
  * claimed rewards have no effect on the game.
  */
 public final class SkillMenu {
     static final String ID = "kokonut-skill";
-    /** Top of the node rows: 탐사 3단계, 탐사 1~2단계, beside the hub, 채굴 1단계, 2단계, 3단계. */
-    private static final int[] ROW_Y = {63, 90, 126, 162, 189, 216};
-    private static final int HUB_X = 97, HUB_Y = 117, HUB_CX = HUB_X + 18;
+    /** Top of the node rows; row 0 holds the skill itself (the root every branch hangs from). */
+    private static final int[] ROW_Y = {63, 90, 117, 144, 171, 198, 225};
+    /** The root node: column 3 of the 7, row 0. */
+    private static final int ROOT_X = 105, ROOT_Y = ROW_Y[0];
     private static final int[] REWARD_Y = {72, 99, 126, 153, 180};
     private static final TextColor GOLD = TextColor.color(0x9A6A12), LOCKED_TINT = TextColor.color(0x8C8270);
 
@@ -56,7 +58,7 @@ public final class SkillMenu {
 
     /** {@code selected}: node shown on the right page of TREE; {@code confirmReset}: 초기화 asked once. */
     record State(View view, String selected, boolean confirmReset) {
-        static final State START = new State(View.TREE, "resonance", false);
+        static final State START = new State(View.TREE, "deepbreath", false);
 
         State view(View v) { return new State(v, selected, false); }
         State select(String id) { return new State(View.TREE, id, false); }
@@ -148,16 +150,19 @@ public final class SkillMenu {
         else c.click(x, 0, 88, 20, open, null);
     }
 
-    /** Left page, every view: skill and level, points to invest, XP bar, XP numbers and the point rule. */
+    /**
+     * Left page, every view: skill and level, points to invest, XP bar, XP numbers and the point rule. At a
+     * promotion level whose quest is not done the bar stays full and says that growth waits for the quest.
+     */
     private static void header(BookCanvas c, Skill skill, Progress pr) {
         String title = skill.name() + " 숙련도";
-        boolean max = pr.level() >= skill.maxLevel();
+        boolean max = pr.level() >= skill.maxLevel(), frozen = pr.promotionPending();
         int points = pr.points(skill);
         c.text(title, LEFT, TOP, INK);
         c.text("Lv. " + pr.level() + " / " + skill.maxLevel(), LEFT + c.width(title) + 6, TOP, GOLD);
         c.right("보유 " + points + " P", LEFT + PAGE, TOP, points > 0 ? GREEN : DIM);
         c.image("dex/ui/bar_200", LEFT, 43);
-        int amount = max ? 198 : (int) Math.round(198 * Math.clamp(pr.xpNeed() <= 0 ? 0 : (double) pr.xp() / pr.xpNeed(), 0, 1));
+        int amount = max || frozen ? 198 : (int) Math.round(198 * Math.clamp(pr.xpNeed() <= 0 ? 0 : (double) pr.xp() / pr.xpNeed(), 0, 1));
         for (int piece = 128, cursor = LEFT + 1; piece >= 1; piece /= 2) {
             while (amount >= piece) {
                 c.image("skill/ui/xp_" + piece, cursor, 44);
@@ -165,7 +170,8 @@ public final class SkillMenu {
                 amount -= piece;
             }
         }
-        c.text(max ? "최고 레벨" : NUMBER.format(pr.xp()) + " / " + NUMBER.format(pr.xpNeed()) + " XP", LEFT, 51, DIM);
+        if (frozen) c.text("승급 퀘스트 대기", LEFT, 51, RED);
+        else c.text(max ? "최고 레벨" : NUMBER.format(pr.xp()) + " / " + NUMBER.format(pr.xpNeed()) + " XP", LEFT, 51, DIM);
         c.right(skill.levelsPerPoint() + "레벨당 1 P · 투자 " + pr.spent(skill) + " P", LEFT + PAGE, 51, DIM);
     }
 
@@ -188,9 +194,9 @@ public final class SkillMenu {
                 }
             }
         }
-        c.image("skill/ui/hub", HUB_X, HUB_Y);
-        c.image("skill/icon/" + skill.icon(), HUB_X + 2, HUB_Y + 2);
-        c.click(HUB_X, HUB_Y, 36, 36, p -> { }, HoverEvent.showText(Component.text(skill.name() + " 숙련도 · Lv. " + pr.level())));
+        c.image("skill/ui/node_on", ROOT_X, ROOT_Y);
+        c.item(skill.icon(), ROOT_X + 2, ROOT_Y + 2);
+        c.click(ROOT_X, ROOT_Y, 20, 20, p -> { }, HoverEvent.showText(Component.text(skill.name() + " 숙련도 · Lv. " + pr.level())));
         for (Node n : skill.nodes()) {
             Status s = pr.status(n);
             int x = nodeX(n), y = nodeY(n);
@@ -218,43 +224,25 @@ public final class SkillMenu {
         detail(c, skill, pr, selected, state, act);
     }
 
-    /** The connector between {@code n} and its requirement; gold ({@code on}) when both ends are learned. */
+    /**
+     * The connector from {@code n}'s requirement (the root for {@link SkillCatalog#HUB}) down to {@code n}: straight,
+     * or an elbow to the side. The elbows of one parent's children share their top half, which draws the bracket.
+     * Gold ({@code on}) when both ends are learned.
+     */
     private static void edge(BookCanvas c, Skill skill, Node n, String req, String state) {
-        String base = "skill/ui/edge_" + state + "_";
-        int cx = nodeX(n) + 10, y = nodeY(n);
-        String name;
-        int x, top;
+        int px, py;
         if (SkillCatalog.HUB.equals(req)) {
-            if (n.row() == 2) {  // beside the hub
-                name = "h14";
-                x = cx < HUB_CX ? nodeX(n) + 20 : HUB_X + 36;
-                top = y + 9;
-            } else if (n.row() < 2) {  // above it
-                name = "v7";
-                x = cx - 1;
-                top = y + 20;
-            } else {  // below it, across the book seam: from the hub's left, middle or right foot
-                int from = HUB_CX + 14 * Integer.signum(cx - HUB_CX), dx = cx - from;
-                name = dx == 0 ? "v9" : (dx > 0 ? "r" : "l") + Math.abs(dx) + "_9";
-                x = Math.min(cx, from) - 1;
-                top = HUB_Y + 36;
-            }
+            px = ROOT_X;
+            py = ROOT_Y;
         } else {
             Node parent = skill.node(req);
             if (parent == null) return;
-            if (parent.row() == n.row()) {
-                name = "h8";
-                x = Math.min(nodeX(parent), nodeX(n)) + 20;
-                top = y + 9;
-            } else {
-                Node upper = parent.row() < n.row() ? parent : n, lower = upper == parent ? n : parent;
-                int dx = nodeX(lower) - nodeX(upper);
-                name = dx == 0 ? "v7" : (dx > 0 ? "r" : "l") + Math.abs(dx);
-                x = Math.min(nodeX(upper), nodeX(lower)) + 9;
-                top = nodeY(upper) + 20;
-            }
+            px = nodeX(parent);
+            py = nodeY(parent);
         }
-        if (c.g.containsKey(base + name)) c.image(base + name, x, top);
+        int dx = nodeX(n) - px;
+        String name = "skill/ui/edge_" + state + "_" + (dx == 0 ? "v" + (nodeY(n) - py - 20) : (dx > 0 ? "r" : "l") + Math.abs(dx));
+        if (c.g.containsKey(name)) c.image(name, Math.min(px, nodeX(n)) + 9, py + 20);
     }
 
     /** A locked node's item icon, darkened. */
@@ -333,6 +321,11 @@ public final class SkillMenu {
         }
     }
 
+    /** "25·50·75·100레벨에서 승급 퀘스트를 깨야 합니다." */
+    private static String promotionRule(Skill skill) {
+        return String.join("·", skill.promotions().stream().map(String::valueOf).toList()) + "레벨에서 승급 퀘스트를 깨야 합니다.";
+    }
+
     private static String percent(double value) {
         return "+" + (value == Math.rint(value) ? String.valueOf((long) value) : String.format("%.1f", value)) + "%";
     }
@@ -376,7 +369,11 @@ public final class SkillMenu {
         }
         c.text("다음 목표", RIGHT, 156, INK);
         int y = 168;
-        if (pr.level() < skill.maxLevel()) {
+        Integer promotion = skill.promotions().stream().filter(l -> l > pr.level()).findFirst().orElse(null);
+        if (pr.promotionPending()) {
+            c.fitted("Lv. " + pr.level() + " 승급 퀘스트를 완료해야 다시 성장합니다", RIGHT, y, PAGE, RED);
+            y += 12;
+        } else if (pr.level() < skill.maxLevel()) {
             c.text("다음 레벨까지 " + NUMBER.format(Math.max(0, pr.xpNeed() - pr.xp())) + " XP", RIGHT, y, BODY);
             y += 12;
             int pointLevel = (pr.level() / skill.levelsPerPoint() + 1) * skill.levelsPerPoint();
@@ -384,8 +381,15 @@ public final class SkillMenu {
                 c.text("Lv. " + pointLevel + " 달성 시 포인트 +1 P", RIGHT, y, BODY);
                 y += 12;
             }
+            if (promotion != null) {
+                c.fitted("Lv. " + promotion + "에서 승급 퀘스트", RIGHT, y, PAGE, BODY);
+                y += 12;
+            }
         } else {
             c.text("최고 레벨에 도달했습니다", RIGHT, y, GOLD);
+            y += 12;
+            // Plan "최고 레벨 이후 경험치와 순위": XP keeps adding up past the cap, for the ranking only.
+            c.fitted("이후 경험치는 서버 순위에만 쌓입니다", RIGHT, y, PAGE, BODY);
             y += 12;
         }
         LevelReward coming = rewards.stream().filter(r -> r.level() > pr.level()).findFirst().orElse(null);
@@ -424,7 +428,8 @@ public final class SkillMenu {
         }
         c.text("포인트 규칙", RIGHT, 156, INK);
         String[] rules = {skill.levelsPerPoint() + "레벨마다 포인트 1 P를 얻습니다.", "요구 조건을 모두 채운 기술만 배울 수 있습니다.",
-                "마지막 단계 기술은 2 P가 필요합니다.", "초기화하면 투자한 포인트를 모두 돌려받습니다."};
+                "가지 끝의 상위 기술은 2 P가 필요합니다.", "초기화하면 투자한 포인트를 모두 돌려받습니다.",
+                promotionRule(skill)};
         for (int i = 0; i < rules.length; i++) c.fitted("· " + rules[i], RIGHT, 168 + i * 12, PAGE, BODY);
     }
 }
