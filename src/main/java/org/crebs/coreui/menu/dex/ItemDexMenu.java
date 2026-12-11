@@ -3,6 +3,7 @@ package org.crebs.coreui.menu.dex;
 import org.crebs.coreui.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.entity.Player;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.glyph.Glyph;
@@ -10,6 +11,7 @@ import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.CoreMenuBuilder;
 import org.crebs.coreui.menu.dex.DexCatalog.*;
 import org.crebs.coreui.menu.render.TextWidths;
+import org.crebs.coreui.menu.shipping.ShippingTotals;
 import org.crebs.coreui.menu.style.ThemeColour;
 
 import java.util.*;
@@ -23,14 +25,16 @@ import java.util.function.Consumer;
 public final class ItemDexMenu {
     static final int WIDTH = 480, HEIGHT = 292;
     private static final int BOOK_Y = 20, TOP = 31, LEFT = 15, RIGHT = 240, PAGE = 200;
-    private static final int GRID_COLS = 8, GRID_ROWS = 4, PER_PAGE = GRID_COLS * GRID_ROWS, BUTTON_Y = 258;
+    /** Detail header column right of the 64 px picture; first grid row. */
+    private static final int NAME_X = RIGHT + 84, GRID_Y = 57;
+    private static final int GRID_COLS = 8, GRID_ROWS = 8, PER_PAGE = GRID_COLS * GRID_ROWS, BUTTON_Y = 258;
     private static final TextColor INK = TextColor.color(0x3B2A1A), DIM = TextColor.color(0x7A6446),
             BODY = TextColor.color(0x5A4630), GREEN = TextColor.color(0x3E7A22), GOLD = TextColor.color(0xA8740A),
-            RED = TextColor.color(0xA83A2A), PURPLE = TextColor.color(0x7A4FB0), PAPER = TextColor.color(0xF6ECD0),
-            WHITE = TextColor.color(0xFFFFFF), STAMP = TextColor.color(0xFFD86A),
+            PAPER = TextColor.color(0xF6ECD0),
+            WHITE = TextColor.color(0xFFFFFF),
             SILHOUETTE = TextColor.color(0x3A2A1A);
 
-    public enum View { DEX, REWARD, STATS }
+    public enum View { DEX, REWARD }
 
     public enum Filter {
         ALL("전체"), FOUND("등록"), MISSING("미등록");
@@ -38,15 +42,19 @@ public final class ItemDexMenu {
         Filter(String label) { this.label = label; }
     }
 
-    /** {@code claimed} holds milestone ids and {@code "entry:<id>"} registration rewards taken this session. */
+    /** {@code claimed} holds the collection milestone ids taken this session (entries have no reward of their own). */
     record State(View view, String category, String selected, Filter filter, int page, Set<String> claimed) {
         static State initial(DexCatalog catalog) {
-            String category = catalog.categories().getFirst().key();
-            return new State(View.DEX, category, firstFound(catalog.category(category)), Filter.ALL, 0, Set.of());
+            Category first = catalog.categories().getFirst();
+            String selected = firstFound(first);
+            return new State(View.DEX, first.key(), selected, Filter.ALL, pageOf(first, selected), Set.of());
         }
 
         State with(View v) { return new State(v, category, selected, filter, page, claimed); }
-        State category(Category c) { return new State(view, c.key(), firstFound(c), Filter.ALL, 0, claimed); }
+        State category(Category c) {
+            String first = firstFound(c);
+            return new State(view, c.key(), first, Filter.ALL, pageOf(c, first), claimed);
+        }
         State select(String id) { return new State(view, category, id, filter, page, claimed); }
         State filter(Filter f) { return new State(view, category, selected, f, 0, claimed); }
         State page(int p) { return new State(view, category, selected, filter, p, claimed); }
@@ -63,7 +71,8 @@ public final class ItemDexMenu {
     /** Returns false while the dex glyphs are not loaded (pack still generating or images removed). */
     public static boolean open(CoreUi coreUi, Player player) {
         if (!coreUi.getGlyphs().all().containsKey("dex/ui/page_0_0")) return false;
-        show(coreUi, player, DexCatalog.SAMPLE, State.initial(DexCatalog.SAMPLE));
+        DexCatalog catalog = DexCatalog.sample();
+        show(coreUi, player, catalog, State.initial(catalog));
         return true;
     }
 
@@ -78,9 +87,14 @@ public final class ItemDexMenu {
         switch (state.view()) {
             case DEX -> { c.dexList(); c.dexDetail(); }
             case REWARD -> { c.rewardCategory(); c.rewardGlobal(); }
-            case STATS -> { c.statsOverview(); c.statsDetail(); }
         }
         return c.b.build();
+    }
+
+    /** The grid page (filter 전체) that shows {@code id}; 0 when it is not in the category. */
+    private static int pageOf(Category category, String id) {
+        int index = category.entries().stream().map(Entry::id).toList().indexOf(id);
+        return Math.max(0, index) / PER_PAGE;
     }
 
     /** Opens on the newest registration when there is one, otherwise the first registered entry. */
@@ -132,7 +146,7 @@ public final class ItemDexMenu {
             image("ui/close", 432, 0);
             click(432, 0, 20, 20, p -> coreUi.close(p));
             // Bookmarks: {glyph name, vanilla item icon}. The active one sticks out 4px further.
-            String[][] marks = {{"dex", "knowledge_book"}, {"reward", "nether_star"}, {"stats", "map"}};
+            String[][] marks = {{"dex", "knowledge_book"}, {"reward", "nether_star"}};
             for (int i = 0; i < marks.length; i++) {
                 View view = View.values()[i];
                 boolean active = state.view() == view;
@@ -157,19 +171,26 @@ public final class ItemDexMenu {
                 int index = page * PER_PAGE + i;
                 if (index >= slots.size()) break;
                 Entry entry = slots.get(index);
-                int x = LEFT + 6 + (i % GRID_COLS) * 24, y = 56 + (i / GRID_COLS) * 24;
+                // Rows every 24 px from y=57: the gap between rows 4 and 5 holds the y=153 tile seam, so no slot spans it.
+                int x = LEFT + 6 + (i % GRID_COLS) * 24, y = GRID_Y + (i / GRID_COLS) * 24;
                 if (entry == null) {
                     image("ui/slot_locked", x, y);
                     continue;
                 }
-                image(entry.id().equals(state.selected()) ? "ui/slot_selected" : "ui/slot_normal", x, y);
+                boolean selected = entry.id().equals(state.selected());
+                if (entry.status() == Status.LOCKED) {
+                    // Not discovered yet: the "?" slot, still selectable (its page shows only "???").
+                    image(selected ? "ui/slot_selected" : "ui/slot_locked", x, y);
+                    if (selected) centered("?", x, 20, y + 6, DIM);
+                    click(x, y, 20, 20, p -> go(p, state.select(entry.id())));
+                    continue;
+                }
+                image(selected ? "ui/slot_selected" : "ui/slot_normal", x, y);
                 image("item/" + entry.icon(), x + 2, y + 2, entry.found() ? null : SILHOUETTE);
                 click(x, y, 20, 20, p -> go(p, state.select(entry.id())));
             }
             if (category.entries().isEmpty()) {
-                centered("샘플 데이터는 광물만 있습니다", LEFT, PAGE, 160, DIM);
-            } else {
-                text("■ 등록   ■ 미획득(실루엣)   ? 미발견", LEFT + 6, 156, DIM);
+                centered("샘플 데이터는 광물·물고기만 있습니다", LEFT, PAGE, 160, DIM);
             }
 
             for (int i = 0; i < Filter.values().length; i++) {
@@ -202,57 +223,52 @@ public final class ItemDexMenu {
             }
             boolean found = e.found();
             int no = category.entries().indexOf(e) + 1;
-            image("ui/frame_" + (found ? e.frame() : "locked"), RIGHT, TOP);
-            image("portrait/" + e.icon(), RIGHT + 68, TOP + 10, found ? null : SILHOUETTE);
-            text(String.format("No.%03d", no), RIGHT + 5, TOP + 4, PAPER);
-            if (!found) right("미획득", RIGHT + 195, TOP + 4, PAPER);
-            else if (e.isNew()) right("NEW", RIGHT + 195, TOP + 4, STAMP);
-
-            text(e.name(), RIGHT, 125, INK);
-            for (int i = 0; i < 4; i++) image(i < e.rarity() ? "ui/pip_on" : "ui/pip_off", RIGHT + 170 + i * 8, 126);
-            right(e.rarityLabel(), RIGHT + 166, 125, found ? PURPLE : DIM);
-
-            String[][] rows = {{"획득처", e.where()}, {"획득 방법", e.how()}, {"누적 획득", String.format("%,d 개", e.obtained())}};
-            for (int i = 0; i < rows.length; i++) {
-                text(rows[i][0], RIGHT, 141 + i * 12, DIM);
-                text(rows[i][1], RIGHT + 48, 141 + i * 12, INK);
-            }
-            if (found) {
-                for (int i = 0; i < e.description().size(); i++) text(e.description().get(i), RIGHT, 179 + i * 12, BODY);
+            // Header straight on the page: the 64 px picture in a 76 px slot (tools/dex_fish.py) on the left; number,
+            // big bold name and grade beside it. The frame is added first: same text line, so the picture paints over it.
+            image("portrait_frame", RIGHT, TOP);
+            if (e.status() != Status.LOCKED) image("portrait/" + e.icon(), RIGHT + 6, TOP + 6, found ? null : SILHOUETTE);
+            else centered("?", RIGHT, 76, TOP + 34, DIM);
+            text(String.format("No.%03d", no), NAME_X, TOP + 13, DIM);
+            if (!found) right("미획득", RIGHT + PAGE, TOP + 13, DIM);
+            else if (e.isNew()) right("NEW", RIGHT + PAGE, TOP + 13, GOLD);
+            // Names are pre-drawn larger than text (tools/dex_fish.py: dex/name/<icon>); other entries use bold text.
+            String nameGlyph = "dex/name/" + (e.status() == Status.LOCKED ? "unknown" : e.icon());
+            if (g.containsKey(nameGlyph)) image(nameGlyph.substring(4), NAME_X, TOP + 31, INK);
+            else label(Component.text(e.name(), INK, TextDecoration.BOLD), NAME_X, TOP + 32);
+            // The grade in its Nexo name colour with a darker copy 1 px down-right, like the game's text shadow, so
+            // even white (커먼) reads on the page.
+            if (e.colour() < 0) {
+                text(e.rarityLabel(), NAME_X, TOP + 51, DIM);
             } else {
-                text("등록 조건 · " + e.name() + " 1개 획득", RIGHT, 179, RED);
-                right("0 / 1", RIGHT + PAGE, 179, INK);
-                text(e.description().getFirst(), RIGHT, 191, DIM);
+                text(e.rarityLabel(), NAME_X + 1, TOP + 52, TextColor.color((e.colour() & 0xFCFCFC) >> 2));
+                text(e.rarityLabel(), NAME_X, TOP + 51, TextColor.color(e.colour()));
             }
 
-            text("활용", RIGHT, 213, DIM);
+            // The page runs top to bottom: header, description, then where / how / price as label-over-value blocks
+            // split by rules, down to the left page's button row. Everything above the y=153 tile seam ends by 153.
+            image("rule", RIGHT, 112);
             if (found) {
-                for (int i = 0; i < e.uses().size() && i < 3; i++) {
-                    int x = RIGHT + 48 + i * 24;
-                    image("ui/slot_normal", x, 207);
-                    image("item/" + e.uses().get(i), x + 2, 209);
-                }
-                if (e.uses().isEmpty()) text("기록 없음", RIGHT + 48, 213, DIM);
-                if (e.sellPrice() > 0) right("판매 " + e.sellPrice() + " 코인", RIGHT + PAGE, 213, GOLD);
+                for (int i = 0; i < e.description().size(); i++) text(e.description().get(i), RIGHT, 119 + i * 12, BODY);
             } else {
-                for (int i = 0; i < 3; i++) image("ui/slot_locked", RIGHT + 48 + i * 24, 207);
-                button("paper", 52, "획득 힌트", RIGHT + 148, 207, INK,
+                text("아직 획득하지 못했다.", RIGHT, 119, DIM);
+            }
+            image("rule", RIGHT, 150);
+            // Where, how and the price stay hidden until the first catch.
+            String[] labels = {"획득처", "획득 방법", "판매가"};
+            for (int i = 0; i < labels.length; i++) {
+                int y = 158 + i * 33;
+                text(labels[i], RIGHT, y, DIM);
+                if (!found) text("???", RIGHT, y + 12, DIM);
+                if (i < labels.length - 1) image("rule", RIGHT, y + 26);
+            }
+            if (found) {
+                text(e.where(), RIGHT, 170, INK);
+                text(e.how(), RIGHT, 203, INK);
+                if (e.sell().isEmpty()) text("-", RIGHT, 236, INK);
+                else label(ShippingTotals.coins(e.sell(), INK), RIGHT, 236);
+            } else {
+                button("paper", 52, "획득 힌트", RIGHT + PAGE - 52, BUTTON_Y, INK,
                         p -> Messages.send(p, e.name() + " · " + e.description().getFirst()));
-            }
-
-            image("item/gold_nugget", RIGHT, BUTTON_Y + 2);
-            text("등록 보상", RIGHT + 20, BUTTON_Y + 6, INK);
-            text(e.reward() + " 코인", RIGHT + 60, BUTTON_Y + 6, GOLD);
-            String key = "entry:" + e.id();
-            if (!found) {
-                button("off", 60, "보상 받기", RIGHT + 140, BUTTON_Y, DIM, null);
-            } else if (state.claimed().contains(key)) {
-                button("off", 60, "수령 완료", RIGHT + 140, BUTTON_Y, DIM, null);
-            } else {
-                button("green", 60, "보상 받기", RIGHT + 140, BUTTON_Y, WHITE, p -> {
-                    Messages.send(p, e.name() + " 등록 보상 " + e.reward() + " 코인 (샘플)");
-                    go(p, state.claim(key));
-                });
             }
         }
 
@@ -321,53 +337,6 @@ public final class ItemDexMenu {
             return count;
         }
 
-        // ------------------------------------------------------------ stats
-        void statsOverview() {
-            text("수집 통계", LEFT, TOP, INK);
-            text("전체 수집률", LEFT, 46, DIM);
-            int pct = (int) Math.round(100.0 * catalog.registered() / catalog.total());
-            right(catalog.registered() + " / " + catalog.total() + " · " + pct + "%", LEFT + PAGE, 46, GREEN);
-            progress(LEFT, 58, 200, catalog.registered() / (double) catalog.total(), 0);
-            text("카테고리별", LEFT, 69, DIM);
-            int y = 81;
-            for (Category cat : catalog.categories()) {
-                image("item/" + cat.icon(), LEFT, y);
-                text(cat.label(), LEFT + 20, y + 4, INK);
-                progress(LEFT + 54, y + 6, 100, cat.registered() / (double) cat.total(), 0);
-                right(cat.registered() + " / " + cat.total(), LEFT + PAGE, y + 4, INK);
-                click(LEFT, y, PAGE, 16, p -> go(p, state.with(View.DEX).category(cat)));
-                y += 18;
-            }
-        }
-
-        void statsDetail() {
-            text("최근 등록", RIGHT, TOP, INK);
-            int y = 43;
-            for (Recent r : catalog.recent()) {
-                image("item/" + r.icon(), RIGHT, y);
-                text(r.name(), RIGHT + 20, y + 4, INK);
-                text(r.category(), RIGHT + 24 + TextWidths.width(Component.text(r.name())), y + 4, DIM);
-                right(r.date(), RIGHT + PAGE, y + 4, DIM);
-                y += 18;
-            }
-            text("가장 많이 얻은 아이템", RIGHT, 122, INK);
-            y = 135;
-            for (int i = 0; i < catalog.top().size(); i++) {
-                TopItem t = catalog.top().get(i);
-                text(String.valueOf(i + 1), RIGHT, y + 4, GOLD);
-                image("item/" + t.icon(), RIGHT + 10, y);
-                text(t.name(), RIGHT + 30, y + 4, INK);
-                right(String.format("%,d", t.count()), RIGHT + PAGE, y + 4, INK);
-                y += 18;
-            }
-            text("서버 수집 순위", RIGHT, 194, DIM);
-            right("#" + catalog.serverRank() + " / " + catalog.serverPlayers() + "명", RIGHT + PAGE, 194, INK);
-            text("서버 최초 등록", RIGHT, 208, DIM);
-            right(catalog.firstDiscovery(), RIGHT + PAGE, 208, RED);
-            button("paper", 100, "서버 순위 보기", RIGHT + 100, BUTTON_Y, INK,
-                    p -> Messages.send(p, "서버 순위는 준비 중입니다"));
-        }
-
         // ------------------------------------------------------------ primitives
         void go(Player player, State next) {
             coreUi.open(player, build(coreUi, coreUi.getGlyphs().all(), catalog, next));
@@ -397,6 +366,15 @@ public final class ItemDexMenu {
 
         void right(String value, int rightX, int y, TextColor color) {
             text(value, rightX - TextWidths.width(Component.text(value)), y, color);
+        }
+
+        void label(Component text, int x, int y) {
+            b.label("txt" + ids++, text).position(x, y).size(Math.max(1, Math.min(TextWidths.width(text), WIDTH - x)), 9).add();
+        }
+
+        void right(Component text, int rightX, int y) {
+            int width = TextWidths.width(text), x = rightX - width;
+            b.label("txt" + ids++, text).position(x, y).size(Math.max(1, Math.min(width, WIDTH - x)), 9).add();
         }
 
         void centered(String value, int x, int width, int y, TextColor color) {

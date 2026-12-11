@@ -21,6 +21,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
+import org.crebs.coreui.menu.kokonut.VisualEffects;
 import org.crebs.coreui.menu.shop.SellPrices;
 import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
 import org.jspecify.annotations.Nullable;
@@ -384,6 +385,7 @@ public final class ShippingBins {
                 d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
                 d.setViewRange(0.5f); // 0.5 x 64 = 32 blocks
                 d.text(text);
+                d.setVisibleByDefault(false); // 작업 블록 시각 효과 "판매 상자"를 켠 사람에게만 (아래 showTo)
             });
             DISPLAYS.put(bin, display.getUniqueId());
             SHOWN.put(bin, text);
@@ -391,6 +393,7 @@ public final class ShippingBins {
             display.text(text);
             SHOWN.put(bin, text);
         }
+        if (plugin != null) VisualEffects.showTo(plugin, display, VisualEffects.SHIPPING_BIN);
     }
 
     /** Over the bin, top to bottom: time left until the next sale ("4:12"), silver ("$23,321"), gold ("₩5"). */

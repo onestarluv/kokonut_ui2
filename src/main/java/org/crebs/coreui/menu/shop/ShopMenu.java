@@ -221,7 +221,7 @@ public final class ShopMenu {
         c.image("menu/ui/field_176", LEFT, 44);
         if (searching) c.fitted(state.query(), LEFT + 5, 49, SEARCH_W - 10, PAPER);
         else c.text("이름 · 초성으로 검색", LEFT + 5, 49, HINT);
-        c.click(LEFT, 44, SEARCH_W, 18, act::search, HoverEvent.showText(Component.text("눌러서 검색어 입력")));
+        c.click(LEFT, 44, SEARCH_W, 18, act::search, null);
         if (searching) c.button("paper", 20, "x", LEFT + PAGE - 20, 43, INK, p -> act.go(p, state.search("")));
 
         if (all.isEmpty()) c.centered("준비된 상품이 없습니다", LEFT, PAGE, 140, DIM);

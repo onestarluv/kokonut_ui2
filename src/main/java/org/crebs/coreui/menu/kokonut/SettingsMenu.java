@@ -1,7 +1,6 @@
 package org.crebs.coreui.menu.kokonut;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -149,13 +148,13 @@ public final class SettingsMenu {
         c.image("menu/ui/tab_off", 12, 0);
         c.image("menu/icon/ego", 16, 2);
         c.text("메인 메뉴", 34, 6, WHITE);
-        c.click(12, 0, 88, 20, act::main, "메인 메뉴로");
+        c.click(12, 0, 88, 20, act::main);
         c.image("menu/ui/tab", 104, 0);
         c.image("menu/icon/setting", 108, 2);
         c.text("설정", 126, 6, WHITE);
-        c.click(104, 0, 88, 20, p -> act.page(p, -1), null);
+        c.click(104, 0, 88, 20, p -> act.page(p, -1));
         c.image("dex/ui/close", PANEL_W - 24, 0);
-        c.click(PANEL_W - 24, 0, 20, 20, act::close, null);
+        c.click(PANEL_W - 24, 0, 20, 20, act::close);
         c.image("menu/ui/panel_272_00", 0, PANEL_Y);
         c.image("menu/ui/panel_272_01", 228, PANEL_Y);
         c.image("menu/ui/panel_272_10", 0, 153);
@@ -181,7 +180,7 @@ public final class SettingsMenu {
                 if (s.section != section) continue;
                 boolean isOn = on.test(s);
                 row(c, icon(s), s.label, s.description, isOn, y);
-                c.click(ROW_X, y, ROW_W, ROW_H, p -> act.toggle(p, s), isOn ? "눌러서 끄기" : "눌러서 켜기", switchFrame(switchX(), y + 5));
+                c.click(ROW_X, y, ROW_W, ROW_H, p -> act.toggle(p, s), switchFrame(switchX(), y + 5));
                 y += ROW_STEP;
             }
             if (section == Section.EFFECT && visual != null) {
@@ -189,9 +188,9 @@ public final class SettingsMenu {
                 // "자세히" 버튼 (항목별 쪽) 은 켜짐 글자 왼쪽, 그 오른쪽 (글자 · 스위치) 은 전체 켜기/끄기
                 int sx = switchX(), bx = sx - 40 - 6 - 36;
                 c.button("paper", 36, "자세히", bx, y + 5, INK, p -> act.page(p, 0));
-                c.click(ROW_X, y, bx - ROW_X, ROW_H, p -> act.page(p, 0), "항목별 설정 열기", new int[]{bx, y + 5, 36, 20});
+                c.click(ROW_X, y, bx - ROW_X, ROW_H, p -> act.page(p, 0), new int[]{bx, y + 5, 36, 20});
                 c.click(sx - 40, y, ROW_X + ROW_W - (sx - 40), ROW_H, p -> act.visualAll(p, -1),
-                        visual.anyOn() ? "눌러서 전부 끄기" : "눌러서 전부 켜기", switchFrame(sx, y + 5));
+                        switchFrame(sx, y + 5));
             }
         }
         c.centered("Shift+F → 설정 에서 언제든 바꿀 수 있습니다", 0, PANEL_W, 276, DIM);
@@ -229,7 +228,7 @@ public final class SettingsMenu {
         int sx = switchX();
         c.right(v.anyOn() ? "전체 켜짐" : "전체 꺼짐", sx - 6, 38, v.anyOn() ? GREEN : DIM);
         c.image(v.anyOn() ? "menu/ui/switch_on" : "menu/ui/switch_off", sx, 32);
-        c.click(sx - 60, 30, ROW_X + ROW_W - (sx - 60), 24, p -> act.visualAll(p, at), v.anyOn() ? "눌러서 전부 끄기" : "눌러서 전부 켜기",
+        c.click(sx - 60, 30, ROW_X + ROW_W - (sx - 60), 24, p -> act.visualAll(p, at),
                 switchFrame(sx, 32));
 
         for (int i = 0; i < PER_PAGE; i++) {
@@ -242,7 +241,7 @@ public final class SettingsMenu {
             c.item(e.icon(), x + 5, y + 4);
             c.fitted(e.name(), x + 26, y + 8, CELL_W - 26 - 44, INK);
             c.image(on ? "menu/ui/switch_on" : "menu/ui/switch_off", x + CELL_W - 6 - 32, y + 2);
-            c.click(x, y, CELL_W, CELL_H, p -> act.visualOne(p, index, at), on ? "눌러서 끄기" : "눌러서 켜기",
+            c.click(x, y, CELL_W, CELL_H, p -> act.visualOne(p, index, at),
                     switchFrame(x + CELL_W - 6 - 32, y + 2));
         }
 
@@ -278,15 +277,17 @@ public final class SettingsMenu {
             image(icon == null ? "menu/ui/unknown_item" : icon.id(), x, y);
         }
 
-        void click(int x, int y, int w, int h, Consumer<Player> onClick, String hover) {
-            click(x, y, w, h, onClick, hover, null);
+        void click(int x, int y, int w, int h, Consumer<Player> onClick) {
+            click(x, y, w, h, onClick, null);
         }
 
-        /** {@code frame} = {x, y, w, h}: 마우스 올림 테두리를 그릴 자리 (null 이면 누르는 칸 전체). */
-        void click(int x, int y, int w, int h, Consumer<Player> onClick, String hover, int[] frame) {
+        /**
+         * {@code frame} = {x, y, w, h}: 마우스 올림 테두리를 그릴 자리 (null 이면 누르는 칸 전체).
+         * 툴팁 문구는 달지 않는다: 마우스 올림 테두리만으로 누르는 곳임을 알 수 있다 ("눌러서 끄기" 같은 안내 불필요).
+         */
+        void click(int x, int y, int w, int h, Consumer<Player> onClick, int[] frame) {
             var spot = b.hotspot("hit" + ids++).position(x, y).size(w, h).onClick(onClick);
             if (frame != null) spot.frame(frame[0], frame[1], frame[2], frame[3]);
-            if (hover != null) spot.hover(HoverEvent.showText(Component.text(hover, WHITE)));
             spot.add();
         }
 
@@ -312,7 +313,7 @@ public final class SettingsMenu {
         void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick) {
             image("dex/ui/btn_" + kind + "_" + width, x, y);
             centered(label, x, width, y + 6, onClick == null ? DIM : color);
-            if (onClick != null) click(x, y, width, 20, onClick, null, new int[]{x, y, width, 20});
+            if (onClick != null) click(x, y, width, 20, onClick, new int[]{x, y, width, 20});
         }
     }
 }

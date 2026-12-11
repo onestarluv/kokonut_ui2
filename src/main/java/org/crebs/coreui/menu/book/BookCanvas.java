@@ -37,8 +37,13 @@ public final class BookCanvas {
     int ids;
 
     public BookCanvas(Map<String, Glyph> g, String id, String title) {
+        this(g, id, title, HEIGHT);
+    }
+
+    /** A frame {@code height} px tall (the book's own art is {@link #HEIGHT}; taller menus draw their own pages). */
+    public BookCanvas(Map<String, Glyph> g, String id, String title, int height) {
         this.g = g;
-        this.b = CoreMenu.builder(id).title(Component.text(title)).theme(ThemeColour.DARK).noBackground().size(WIDTH, HEIGHT);
+        this.b = CoreMenu.builder(id).title(Component.text(title)).theme(ThemeColour.DARK).noBackground().size(WIDTH, height);
     }
 
     /** The book's four page tiles (the lower ones start at y 153 and are painted after everything above). */

@@ -641,49 +641,68 @@ public class MenuPreview {
         System.out.println("wrote " + file + " (" + m.getElements().size() + " elements)");
     }
 
-    /** Skill screens (sample 채광 skill): skill-preview-*.png. Run with a trailing "skill" argument. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    /**
+     * Skill screen: the 채광 sample in every state, then each other skill's tree: skill-preview-*.png. Run with a
+     * trailing "skill" argument.
+     */
     static void skill(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
         Class<?> sMenu = Class.forName("org.crebs.coreui.menu.skill.SkillMenu");
         Class<?> sCatalog = Class.forName("org.crebs.coreui.menu.skill.SkillCatalog");
         Class<?> sSkill = Class.forName("org.crebs.coreui.menu.skill.SkillCatalog$Skill");
+        Class<?> sStore = Class.forName("org.crebs.coreui.menu.skill.SkillStore");
         Class<?> sProgress = Class.forName("org.crebs.coreui.menu.skill.SkillStore$Progress");
         Class<?> sState = Class.forName("org.crebs.coreui.menu.skill.SkillMenu$State");
-        Class<?> sView = Class.forName("org.crebs.coreui.menu.skill.SkillMenu$View");
         Class<?> sActions = Class.forName("org.crebs.coreui.menu.skill.SkillMenu$Actions");
-        var mining = sCatalog.getDeclaredField("MINING");
-        mining.setAccessible(true);
-        Object skill = mining.get(null);
+        java.util.function.Function<String, Object> skillOf = name -> {
+            try {
+                var field = sCatalog.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        Object skill = skillOf.apply("MINING");
         Constructor<?> newProgress = sProgress.getDeclaredConstructor(int.class, long.class, long.class, java.util.Set.class, java.util.Set.class);
         newProgress.setAccessible(true);
-        Constructor<?> newState = sState.getDeclaredConstructor(sView, String.class, boolean.class);
+        Constructor<?> newState = sState.getDeclaredConstructor(String.class, String.class, boolean.class);
         newState.setAccessible(true);
-        Method build = sMenu.getDeclaredMethod("build", Map.class, sSkill, sProgress, sState, sActions);
+        Method build = sMenu.getDeclaredMethod("build", Map.class, sSkill, sProgress, Map.class, sState, sActions);
         build.setAccessible(true);
+        Method sampleOf = sStore.getDeclaredMethod("sample", sSkill);
+        sampleOf.setAccessible(true);
+        Map<String, Integer> levels = Map.of("mining", 46, "adventure", 23, "fishing", 61, "farming", 12, "cooking", 10);
         Object noop = Proxy.newProxyInstance(sMenu.getClassLoader(), new Class<?>[]{sActions}, (p, m, a) -> null);
         Object sample = newProgress.newInstance(46, 21_540L, 37_188L,
-                java.util.Set.of("gemsense", "steady", "thrift", "arm", "focus", "whet"), java.util.Set.of(10));
+                java.util.Set.of("gemsense", "steady", "thrift", "arm", "focus", "survey"), java.util.Set.of(10));
         Object grown = newProgress.newInstance(100, 0L, 0L, java.util.Set.of("gemsense", "steady", "grain", "master", "thrift",
-                "arm", "focus", "deepbreath", "delver", "whet", "survey", "hawkeye"), java.util.Set.of(10, 20, 40));
+                "arm", "focus", "deepbreath", "delver", "survey", "hawkeye"), java.util.Set.of(10, 20, 40));
         Constructor<?> pendingProgress = sProgress.getDeclaredConstructor(int.class, long.class, long.class, java.util.Set.class,
                 java.util.Set.class, boolean.class);
         pendingProgress.setAccessible(true);
         Object promotion = pendingProgress.newInstance(50, 0L, 42_251L, java.util.Set.of("gemsense", "steady", "grain",
-                "thrift", "arm", "focus", "deepbreath", "whet", "survey", "hawkeye"), java.util.Set.of(10, 20, 40), true);
-        Object tree = Enum.valueOf((Class) sView, "TREE");
+                "thrift", "arm", "focus", "deepbreath", "survey", "hawkeye"), java.util.Set.of(10, 20, 40), true);
         Object[][] frames = {
-                {"tree", sample, newState.newInstance(tree, "deepbreath", false)},
-                {"tree-learned", sample, newState.newInstance(tree, "gemsense", false)},
-                {"tree-locked", sample, newState.newInstance(tree, "delver", false)},
-                {"tree-reset", grown, newState.newInstance(tree, "master", true)},
-                {"promotion", promotion, newState.newInstance(Enum.valueOf((Class) sView, "REWARD"), "deepbreath", false)},
-                {"reward", sample, newState.newInstance(Enum.valueOf((Class) sView, "REWARD"), "deepbreath", false)},
-                {"info", sample, newState.newInstance(Enum.valueOf((Class) sView, "INFO"), "deepbreath", false)},
+                {"tree", sample, newState.newInstance("mining", "deepbreath", false)},
+                {"tree-learned", sample, newState.newInstance("mining", "gemsense", false)},
+                {"tree-locked", sample, newState.newInstance("mining", "delver", false)},
+                {"tree-reset", grown, newState.newInstance("mining", "master", true)},
+                {"promotion", promotion, newState.newInstance("mining", "survey", false)},
         };
         for (Object[] f : frames) {
-            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, skill, f[1], f[2], noop);
+            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, skill, f[1], levels, f[2], noop);
             render(m, hotspots, new File(out + "-" + f[0] + ".png"));
             System.out.println("wrote " + out + "-" + f[0] + ".png (" + m.getElements().size() + " elements)");
+        }
+        // The other skills from their samples, the tree opening on the first node that can be learned.
+        Method idOf = sSkill.getDeclaredMethod("id");
+        idOf.setAccessible(true);
+        for (String name : new String[]{"ADVENTURE", "FISHING", "FARMING", "COOKING"}) {
+            Object other = skillOf.apply(name);
+            String id = (String) idOf.invoke(other);
+            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, other, sampleOf.invoke(null, other), levels, newState.newInstance(id, null, false), noop);
+            render(m, hotspots, new File(out + "-" + id + ".png"));
+            System.out.println("wrote " + out + "-" + id + ".png (" + m.getElements().size() + " elements)");
         }
     }
 

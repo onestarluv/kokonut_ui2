@@ -52,7 +52,7 @@ public record ShopCatalog(String id, String name, Mode mode, boolean tiered, Lis
 
     /**
      * What a product trades. {@code VANILLA}: a plain vanilla item (no custom meta), key = item key. {@code NEXO}: any
-     * item whose Nexo id is the key (e.g. Kokonut_Farming crops). {@code FISH}: any Kokonut-Fishing fish of the grade in
+     * item whose Nexo id is the key (e.g. Kokonut_Contents crops). {@code FISH}: any Kokonut-Fishing fish of the grade in
      * the key (common … mystic). Only vanilla goods can be bought from a shop; the others are sell-only.
      */
     public record Goods(Kind kind, String key) {

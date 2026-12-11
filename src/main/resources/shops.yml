@@ -4,7 +4,7 @@
 # 상품은 모두 1개 단위로 거래합니다(화면의 수량 = 아이템 개수).
 # 상품: 아래 셋 중 하나로 무엇을 거래하는지 정합니다.
 #         item: 바닐라 아이템 키 — 이름·인챈트 등이 없는 순수 바닐라 아이템만
-#         nexo: Nexo 아이템 id   — 판매 상점 전용 (Kokonut_Farming 작물 등)
+#         nexo: Nexo 아이템 id   — 판매 상점 전용 (Kokonut_Contents 작물 등)
 #         fish: 등급(common · uncommon · rare · epic · legendary · mystic) — 판매 상점 전용, Kokonut-Fishing 물고기 중 그 등급 전부
 #       icon(목록에 그릴 바닐라 아이템 키, item이면 생략 가능, 없으면 "?"), name(표시 이름), price(1개 가격),
 #       currency(silver | gold | kokonut — 골드·코코넛은 정수, 실버는 소수 둘째 자리까지), description(최대 2줄 표시)

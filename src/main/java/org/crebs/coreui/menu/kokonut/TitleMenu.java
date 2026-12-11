@@ -243,7 +243,7 @@ public final class TitleMenu {
         c.image("menu/ui/field_176", LEFT, 44);
         if (searching) c.fitted(v.query(), LEFT + 5, 49, SEARCH_W - 10, PAPER);
         else c.text("이름 · 초성 · #번호로 검색", LEFT + 5, 49, HINT);
-        c.click(LEFT, 44, SEARCH_W, 18, act::search, HoverEvent.showText(Component.text("눌러서 검색어 입력")));
+        c.click(LEFT, 44, SEARCH_W, 18, act::search, null);
         if (searching) c.button("paper", 20, "x", LEFT + PAGE - 20, 43, INK, act::clearSearch);
 
         if (!v.ready()) c.centered("칭호 정보를 불러오는 중입니다", LEFT, PAGE, 120, DIM);

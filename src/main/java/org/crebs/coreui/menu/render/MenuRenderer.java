@@ -164,7 +164,7 @@ public final class MenuRenderer {
     public Component renderContent(MenuSession session, long tick, boolean screenWarning) {
         MenuRenderer frame = new MenuRenderer();
         frame.session = Objects.requireNonNull(session);
-        frame.showScreenWarning = screenWarning;
+        frame.showScreenWarning = screenWarning && session.getMenu().showsScreenWarning();
         session.renderTick(tick);
         frame.dark = session.getTheme() == ThemeColour.DARK;
         frame.foreground = frame.dark ? 0xF0F0F0 : 0x252826;

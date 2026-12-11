@@ -85,7 +85,7 @@ java -cp "build/classes/java/main;build/resources/main;<compile classpath>" tool
 
 ### 상품 종류
 - `item: <바닐라 키>` — 메타 없는 바닐라 아이템. 구매 상점은 이것만 됩니다.
-- `nexo: <id>` — Nexo id가 같은 아이템(`NexoItems.idFromItem`). Kokonut_Farming 작물용. Nexo가 꺼져 있으면 아무것도 맞지 않습니다.
+- `nexo: <id>` — Nexo id가 같은 아이템(`NexoItems.idFromItem`). Kokonut_Contents 작물용. Nexo가 꺼져 있으면 아무것도 맞지 않습니다.
 - `fish: <등급>` — Kokonut-Fishing 물고기(PDC `kokonut_fishing:item = fish_<종>` 또는 Nexo id `fish_<종>`) 중 그 등급 전부. 등급은 Kokonut-Fishing JAR 안의 `fish.tsv`를 읽어 정합니다(컴파일 의존 없음).
 - `icon: <바닐라 키>`로 목록 아이콘을 지정합니다(Nexo·물고기 상품용). 없으면 "?" 아이콘.
 

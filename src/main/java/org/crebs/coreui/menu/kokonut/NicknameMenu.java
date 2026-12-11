@@ -180,6 +180,8 @@ public final class NicknameMenu {
 
         c.text("다른 플레이어에게도 보이는 이름이니 신중하게 골라 주십시오", PAD, 32, BODY);
         c.text(s.current().isEmpty() ? "아직 정한 이름이 없습니다" : "지금 이름: " + s.current(), PAD, 44, ACCENT);
+        long cost = NicknameRules.renameCost(s.current());
+        c.right(cost > 0 ? "변경 비용: 코코넛 " + cost + "개" : "첫 설정은 무료", PAD + FIELD_W, 44, cost > 0 ? ACCENT : GREEN);
 
         // Rule chips: parchment until a name is sent, then green (kept) or red (broken).
         int x = PAD, chipY = 57;

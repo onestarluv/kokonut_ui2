@@ -38,6 +38,23 @@ public final class MailBridge {
     }
 
     /**
+     * Mails items back to a player who is no longer here (main thread). The future completes false when the mailbox
+     * refused or failed, so the caller can log the items for an operator.
+     */
+    public static java.util.concurrent.CompletableFuture<Boolean> returnItems(Server server, UUID player,
+                                                                              java.util.List<org.bukkit.inventory.ItemStack> items,
+                                                                              String bundleName, String deduplicationKey) {
+        MailboxService mail = server.getServicesManager().load(MailboxService.class);
+        if (mail == null) return java.util.concurrent.CompletableFuture.completedFuture(false);
+        try {
+            return mail.sendBundle(player, items, "상점", "coreui:shop-return", bundleName, deduplicationKey)
+                    .handle((result, error) -> error == null && result != null && result.success());
+        } catch (RuntimeException | LinkageError failure) {
+            return java.util.concurrent.CompletableFuture.completedFuture(false);
+        }
+    }
+
+    /**
      * Last known unclaimed mail count (memory only, may lag one poll); empty when unknown or when the installed
      * Kokonut-Mail predates {@code unclaimedCount}.
      */

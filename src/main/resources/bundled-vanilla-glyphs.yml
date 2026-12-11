@@ -541,12 +541,6 @@ vanilla:
     height: 32
     ascent: 8
     advance: 31
-  skill/icon/flint:
-    texture: minecraft:item/flint.png
-    width: 32
-    height: 32
-    ascent: 8
-    advance: 31
   skill/icon/lantern:
     texture: minecraft:item/lantern.png
     width: 32
@@ -571,20 +565,8 @@ vanilla:
     height: 32
     ascent: 8
     advance: 29
-  skill/icon/gunpowder:
-    texture: minecraft:item/gunpowder.png
-    width: 32
-    height: 32
-    ascent: 8
-    advance: 29
   skill/icon/sugar:
     texture: minecraft:item/sugar.png
-    width: 32
-    height: 32
-    ascent: 8
-    advance: 29
-  skill/icon/redstone:
-    texture: minecraft:item/redstone.png
     width: 32
     height: 32
     ascent: 8
@@ -601,12 +583,6 @@ vanilla:
     height: 32
     ascent: 8
     advance: 29
-  skill/icon/netherite_pickaxe:
-    texture: minecraft:item/netherite_pickaxe.png
-    width: 32
-    height: 32
-    ascent: 8
-    advance: 31
   skill/icon/diamond:
     texture: minecraft:item/diamond.png
     width: 32
@@ -655,3 +631,417 @@ vanilla:
     height: 32
     ascent: 8
     advance: 31
+  skill/icon/archer_pottery_sherd:
+    texture: minecraft:item/archer_pottery_sherd.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/arrow:
+    texture: minecraft:item/arrow.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/baked_potato:
+    texture: minecraft:item/baked_potato.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/beetroot_seeds:
+    texture: minecraft:item/beetroot_seeds.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/beetroot_soup:
+    texture: minecraft:item/beetroot_soup.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/blaze_rod:
+    texture: minecraft:item/blaze_rod.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/bone:
+    texture: minecraft:item/bone.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/bone_meal:
+    texture: minecraft:item/bone_meal.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/brewing_stand:
+    texture: minecraft:item/brewing_stand.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/bucket:
+    texture: minecraft:item/bucket.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/cake:
+    texture: minecraft:item/cake.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/campfire:
+    texture: minecraft:item/campfire.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/carrot:
+    texture: minecraft:item/carrot.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/cobweb:
+    texture: minecraft:block/cobweb.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/cod:
+    texture: minecraft:item/cod.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/cooked_beef:
+    texture: minecraft:item/cooked_beef.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/cooked_cod:
+    texture: minecraft:item/cooked_cod.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/cooked_salmon:
+    texture: minecraft:item/cooked_salmon.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/diamond_sword:
+    texture: minecraft:item/diamond_sword.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/elytra:
+    texture: minecraft:item/elytra.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/fishing_rod:
+    texture: minecraft:item/fishing_rod.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/flower_pot:
+    texture: minecraft:item/flower_pot.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 27
+  skill/icon/glass_bottle:
+    texture: minecraft:item/glass_bottle.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 27
+  skill/icon/glow_ink_sac:
+    texture: minecraft:item/glow_ink_sac.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/gold_ingot:
+    texture: minecraft:item/gold_ingot.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/golden_carrot:
+    texture: minecraft:item/golden_carrot.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/honey_bottle:
+    texture: minecraft:item/honey_bottle.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 27
+  skill/icon/iron_ingot:
+    texture: minecraft:item/iron_ingot.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/kelp:
+    texture: minecraft:item/kelp.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/lead:
+    texture: minecraft:item/lead.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/leather:
+    texture: minecraft:item/leather.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/map:
+    texture: minecraft:item/map.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/melon_seeds:
+    texture: minecraft:item/melon_seeds.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/melon_slice:
+    texture: minecraft:item/melon_slice.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/name_tag:
+    texture: minecraft:item/name_tag.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/nautilus_shell:
+    texture: minecraft:item/nautilus_shell.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/nether_wart:
+    texture: minecraft:item/nether_wart.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 25
+  skill/icon/oak_boat:
+    texture: minecraft:item/oak_boat.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/ominous_trial_key:
+    texture: minecraft:item/ominous_trial_key.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/prismarine_shard:
+    texture: minecraft:item/prismarine_shard.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/pumpkin_seeds:
+    texture: minecraft:item/pumpkin_seeds.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/rabbit_stew:
+    texture: minecraft:item/rabbit_stew.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/salmon:
+    texture: minecraft:item/salmon.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/salmon_bucket:
+    texture: minecraft:item/salmon_bucket.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/spider_eye:
+    texture: minecraft:item/spider_eye.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 25
+  skill/icon/string:
+    texture: minecraft:item/string.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/sweet_berries:
+    texture: minecraft:item/sweet_berries.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/trial_key:
+    texture: minecraft:item/trial_key.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 25
+  skill/icon/tripwire_hook:
+    texture: minecraft:block/tripwire_hook.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 23
+  skill/icon/tropical_fish:
+    texture: minecraft:item/tropical_fish.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/water_bucket:
+    texture: minecraft:item/water_bucket.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/wheat:
+    texture: minecraft:item/wheat.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/wheat_seeds:
+    texture: minecraft:item/wheat_seeds.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/wooden_hoe:
+    texture: minecraft:item/wooden_hoe.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/writable_book:
+    texture: minecraft:item/writable_book.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/apple:
+    texture: minecraft:item/apple.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/cooked_porkchop:
+    texture: minecraft:item/cooked_porkchop.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/egg:
+    texture: minecraft:item/egg.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 27
+  skill/icon/goat_horn:
+    texture: minecraft:item/goat_horn.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/golden_sword:
+    texture: minecraft:item/golden_sword.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/hay_block:
+    texture: minecraft:block/hay_block_side.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/iron_sword:
+    texture: minecraft:item/iron_sword.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/milk_bucket:
+    texture: minecraft:item/milk_bucket.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/potato:
+    texture: minecraft:item/potato.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 29
+  skill/icon/pumpkin_pie:
+    texture: minecraft:item/pumpkin_pie.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/saddle:
+    texture: minecraft:item/saddle.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/stick:
+    texture: minecraft:item/stick.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 31
+  skill/icon/white_wool:
+    texture: minecraft:block/white_wool.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 33
+  skill/icon/cauldron:
+    texture: minecraft:item/cauldron.png
+    width: 32
+    height: 32
+    ascent: 8
+    advance: 27

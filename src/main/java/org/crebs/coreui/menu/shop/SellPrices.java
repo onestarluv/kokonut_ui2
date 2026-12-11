@@ -53,6 +53,11 @@ public final class SellPrices {
         return t.vanilla().isEmpty() && t.nexo().isEmpty() && t.fish().isEmpty();
     }
 
+    /** The sell price of any fish of {@code grade} ("common" … "mystic"), or null when no sell shop takes it. Any thread. */
+    public static Price fish(String grade) {
+        return tables.fish().get(grade);
+    }
+
     /** The sell price of {@code stack} (same matching rules as {@link ShopGoods#matches}), or null. Any thread. */
     public static Price find(ItemStack stack) {
         if (stack == null || stack.getType().isAir()) return null;

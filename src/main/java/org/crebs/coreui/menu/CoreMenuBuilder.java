@@ -26,6 +26,7 @@ public final class CoreMenuBuilder {
     public static final int MAX_HEIGHT = 480;
     private boolean background = true;
     private boolean hoverFrame = true;
+    private boolean screenWarning = true;
     private NativeControls nativeControls;
 
     /**
@@ -40,6 +41,15 @@ public final class CoreMenuBuilder {
     /** No shared hover frame (render/HoverFrame) around click areas: for menus whose look it does not suit. */
     public CoreMenuBuilder noHoverFrame() {
         hoverFrame = false;
+        return this;
+    }
+
+    /**
+     * Never shows the "화면이 작아요" banner: for menus taller than many screens that the player scrolls in the
+     * dialog instead of lowering the GUI scale.
+     */
+    public CoreMenuBuilder noScreenWarning() {
+        screenWarning = false;
         return this;
     }
 
@@ -289,7 +299,7 @@ public final class CoreMenuBuilder {
         }
         Component visibleHeader = headerEnabled ? Objects.requireNonNullElse(header, title) : null;
         return new CoreMenu(id, title, visibleHeader,
-                defaultPage, theme, width, height, rememberValues, elements, background, hoverFrame, nativeControls);
+                defaultPage, theme, width, height, rememberValues, elements, background, hoverFrame, screenWarning, nativeControls);
     }
 
     public abstract class ElementBuilder<B extends ElementBuilder<B>> {

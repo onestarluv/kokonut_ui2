@@ -100,7 +100,7 @@ public final class ShopTrades {
         }, (pay, error) -> {
             if (error != null) {
                 if (player.isOnline()) giveBack(player, taken);
-                else plugin.getLogger().severe("Shop sell payout failed and " + player.getName() + " is offline; " + count + " " + product.name() + " were not returned");
+                else returnByMail(plugin, id, player.getName(), product.name(), count, taken);
                 finish(player, false, "정산 중 오류가 나서 아이템을 돌려드렸습니다.", done);
                 return;
             }
@@ -109,6 +109,27 @@ public final class ShopTrades {
             String note = pay + 0.005 < gross
                     ? " · 판매 단가 구간 적용, 기본 " + product.currency().format(gross) + " " + label : "";
             finish(player, true, product.name() + " " + count + "개를 팔았습니다. (+" + product.currency().format(pay) + " " + label + note + ")", done);
+        });
+    }
+
+    /**
+     * The player left while a failed sale was being settled: mail the items back. If the mailbox is missing or refuses,
+     * the items are logged in full (Base64 of {@link ItemStack#serializeItemsAsBytes}) so an operator can restore them.
+     */
+    private static void returnByMail(CoreUi plugin, UUID id, String name, String product, int count, List<ItemStack> taken) {
+        String bundle = "판매 취소 반환: " + product + " " + count + "개";
+        java.util.concurrent.CompletableFuture<Boolean> sent;
+        if (plugin.getServer().getPluginManager().isPluginEnabled("Kokonut-Mail")) {
+            sent = MailBridge.returnItems(plugin.getServer(), id, taken, bundle, "shop-return:" + UUID.randomUUID());
+        } else {
+            sent = java.util.concurrent.CompletableFuture.completedFuture(false);
+        }
+        String backup = Base64.getEncoder().encodeToString(ItemStack.serializeItemsAsBytes(taken));
+        sent.thenAccept(ok -> {
+            if (ok) plugin.getLogger().warning("Shop sell payout failed while " + name + " (" + id + ") was offline; "
+                    + count + " " + product + " were mailed back");
+            else plugin.getLogger().severe("Shop sell payout failed while " + name + " (" + id + ") was offline and the items "
+                    + "could not be mailed; restore by hand. items(base64)=" + backup);
         });
     }
 

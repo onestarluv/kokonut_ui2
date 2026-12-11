@@ -482,13 +482,26 @@ CROSS = ["........", ".##..##.", ".######.", "..####..", "..####..", ".######.",
 
 
 def skill_node(state):
+    """36 px node frame (the 32 px skill icon goes inside at +2): outline, a 2 px border in the state colour, fill."""
     edge, inner, fill = (hexc(c) for c in SKILL_NODES[state])
-    img = Img(20, 20, fill)
-    for i, c in enumerate((edge, inner)):
-        for (x, y, w, h) in ((i, i, 20 - 2 * i, 1), (i, 19 - i, 20 - 2 * i, 1), (i, i, 1, 20 - 2 * i), (19 - i, i, 1, 20 - 2 * i)):
+    img = Img(36, 36, fill)
+    for i, c in enumerate((edge, inner, inner)):
+        for (x, y, w, h) in ((i, i, 36 - 2 * i, 1), (i, 35 - i, 36 - 2 * i, 1), (i, i, 1, 36 - 2 * i), (35 - i, i, 1, 36 - 2 * i)):
             img.rect(x, y, w, h, c)
-    for (x, y) in ((0, 0), (19, 0), (0, 19), (19, 19)):  # open corners: rounder than the square item slots
+    for (x, y) in ((0, 0), (35, 0), (0, 35), (35, 35)):  # open corners: rounder than the square item slots
         img.set(x, y, CLEAR)
+    return img
+
+
+def skill_sheet():
+    """The skill screen's tall page (456 x 456, drawn at y 20): leather edge, one parchment sheet, a line under the
+    header (y 66) and one above the tree (y 190), both in canvas coordinates."""
+    W, H = 456, 456
+    img = bevel(W, H, hexc("#6B3A24"), OUTLINE, hexc("#9A5A36"), hexc("#3E1E10"))
+    img.rect(7, 7, W - 14, H - 14, hexc("#EADBB5"))
+    img.rect(7, H - 9, W - 14, 2, hexc("#CDB98A"))
+    for y in (66, 190):
+        img.rect(15, y - 20, W - 30, 1, hexc("#CDB98A"))
     return img
 
 
@@ -518,9 +531,9 @@ def skill_glyphs():
         for (x, y, w, h) in ((1, 1, 6, 1), (1, 6, 6, 1), (1, 1, 1, 6), (6, 1, 1, 6)):
             key.rect(x, y, w, h, hexc(SKILL_NODES[state][1]))
         key.save(f"skill/ui/key_{state}")
-    # Selection ring around a node (drawn at x-2, y-2); hollow, so the node's own frame keeps showing its state.
-    ring = Img(24, 24)
-    for (x, y, w, h) in ((1, 0, 22, 2), (1, 22, 22, 2), (0, 1, 2, 22), (22, 1, 2, 22)):
+    # Selection ring: over the node's outer 2 px, so the inner border still shows the state.
+    ring = Img(36, 36)
+    for (x, y, w, h) in ((1, 0, 34, 2), (1, 34, 34, 2), (0, 1, 2, 34), (34, 1, 2, 34)):
         ring.rect(x, y, w, h, RED)
     ring.save("skill/ui/ring")
     # Hub medallion (36 px, the 32 px skill icon goes inside): dark leather with a gold rim.
@@ -531,22 +544,22 @@ def skill_glyphs():
     for (x, y) in ((0, 0), (35, 0), (0, 35), (35, 35)):
         hub.set(x, y, CLEAR)
     hub.save("skill/ui/hub")
-    # Connectors. v<h>: straight down; r<dx>/l<dx>: elbow to the lower right/left in a 7 px gap (_9: the 9 px gap
-    # under the old hub); h<w>: between neighbours of one row. Elbows to every child of one node share their top
-    # half, so together they draw the bracket of a split (r56/l56: the root's outer branches).
+    # Connectors in the 9 px gap between node rows (45 px apart, columns 30 px per half step): v9 straight down,
+    # r<dx>/l<dx> an elbow to the lower right/left. Elbows to every child of one node share their top half, so
+    # together they draw the bracket of a split (r120/l120: the root's two branches).
     for state, color in SKILL_EDGES.items():
         c = hexc(color)
-        for h in (7, 9):
-            Img(2, h, c).save(f"skill/ui/edge_{state}_v{h}")
-        for dx in (14, 28, 56):
-            elbow = skill_elbow(dx, 7, c)
+        Img(2, 9, c).save(f"skill/ui/edge_{state}_v9")
+        for dx in (60, 120):
+            elbow = skill_elbow(dx, 9, c)
             elbow.save(f"skill/ui/edge_{state}_r{dx}")
             mirrored(elbow).save(f"skill/ui/edge_{state}_l{dx}")
-        elbow = skill_elbow(14, 9, c)
-        elbow.save(f"skill/ui/edge_{state}_r14_9")
-        mirrored(elbow).save(f"skill/ui/edge_{state}_l14_9")
-        for w in (8, 14):
-            Img(w, 2, c).save(f"skill/ui/edge_{state}_h{w}")
+    # The tall page, cut into tiles at node-row tops (y 198 and 378), so no node, ring or connector crosses a tile
+    # edge (a tile starting on a later text line would paint over it). Columns: glyphs stay under 256 px.
+    sheet = skill_sheet()
+    for r, (y0, h) in enumerate(((0, 178), (178, 180), (358, 98))):
+        for col in range(2):
+            sheet.crop(col * 228, y0, 228, h).save(f"skill/ui/sheet_{r}_{col}")
     # XP bar fill (gold; the dex's green fill means "collected").
     n = 1
     while n <= 128:
@@ -561,15 +574,16 @@ def skill_glyphs():
                 if ch == "#":
                     mark_img.set(x, y, hexc(color))
         mark_img.save(f"skill/ui/{name}")
-    # 보상 (gold) and 정보 (blue) tabs beside the red 테크트리 tab: the dex bookmark colours on the 88 px title tab.
-    for name, color in (("gold", "#B8892A"), ("blue", "#3F6FA8")):
+    # Skill tabs above the book (SkillMenu): five 80 px tabs fit between the book's left edge and the close button.
+    for name, color in (("farming", "#4E8A2E"), ("cooking", "#C4682A"), ("fishing", "#3F6FA8"),
+                        ("mining", "#B8892A"), ("adventure", "#B03A2E")):
         c = hexc(color)
-        on = bevel(88, 22, c, OUTLINE, lighten(c, 0.35), darken(c, 0.25), bottom=False)
-        on.rect(1, 20, 86, 2, c)
+        on = bevel(80, 22, c, OUTLINE, lighten(c, 0.35), darken(c, 0.25), bottom=False)
+        on.rect(1, 20, 78, 2, c)
         on.save(f"skill/ui/tab_{name}")
-        Img(86, 2, c).save(f"skill/ui/tab_{name}_join")
+        Img(78, 2, c).save(f"skill/ui/tab_{name}_join")
         off = darken(c, 0.28)
-        bevel(88, 20, off, OUTLINE, lighten(off, 0.35), darken(off, 0.25)).save(f"skill/ui/tab_{name}_off")
+        bevel(80, 20, off, OUTLINE, lighten(off, 0.35), darken(off, 0.25)).save(f"skill/ui/tab_{name}_off")
 
 
 
