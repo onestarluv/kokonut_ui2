@@ -117,12 +117,28 @@ public final class Waystones {
         villageOf = lookup;
     }
 
-    /** Name shown for a player (Kokonut-Core's cached nickname when it is there); null while unknown. */
-    private static java.util.function.Function<UUID, @Nullable String> ownerName = id -> Bukkit.getOfflinePlayer(id).getName();
+    /**
+     * Name of a player who is online right now (Kokonut-Core's cached nickname when it is there); null otherwise. Must
+     * not touch the disk: the labels ask every second.
+     */
+    private static java.util.function.Function<UUID, @Nullable String> ownerName = id -> {
+        org.bukkit.entity.Player online = Bukkit.getPlayer(id);
+        return online == null ? null : online.getName();
+    };
     /** Asks for the village name of an online player (filled in later through {@link #nameVillage}). */
     private static java.util.function.Consumer<org.bukkit.entity.Player> villageLearner = p -> { };
     /** Village id to its name, kept in the file so labels show it before Core answers. */
     private static final Map<Long, String> VILLAGE_NAMES = new HashMap<>();
+    /**
+     * Last name seen while the player was online, kept in the file (only for owners and allowed players) so labels
+     * show the nickname while they are offline, also after a restart.
+     */
+    private static final Map<UUID, String> OWNER_NAMES = new HashMap<>();
+    /** Account names looked up once for players with no remembered name (memory only). */
+    private static final Map<UUID, String> ACCOUNT_NAMES = new HashMap<>();
+    /** When to look up an account name that was not found again. */
+    private static final Map<UUID, Long> ACCOUNT_RETRY = new HashMap<>();
+    private static final long ACCOUNT_RETRY_MILLIS = 5 * 60_000L;
 
     public static void ownerNames(java.util.function.Function<UUID, @Nullable String> lookup) {
         ownerName = lookup;
@@ -148,13 +164,40 @@ public final class Waystones {
         villageLearner = learner;
     }
 
+    /**
+     * Name shown for a player: the live name while online (remembered, saved when it changed), else the remembered
+     * one, else the account name looked up once. Null while unknown.
+     */
     public static @Nullable String ownerName(UUID player) {
+        String live;
         try {
-            String name = ownerName.apply(player);
-            return name != null && !name.isBlank() ? name : Bukkit.getOfflinePlayer(player).getName();
+            live = ownerName.apply(player);
         } catch (RuntimeException | LinkageError unavailable) {
-            return Bukkit.getOfflinePlayer(player).getName();
+            live = null;
         }
+        if (live != null && !live.isBlank()) {
+            if (!live.equals(OWNER_NAMES.put(player, live))) save();
+            return live;
+        }
+        String saved = OWNER_NAMES.get(player);
+        return saved != null ? saved : accountName(player);
+    }
+
+    /** {@link Bukkit#getOfflinePlayer(UUID)} may read the player's file, so once per player (retried after 5 min). */
+    private static @Nullable String accountName(UUID player) {
+        String known = ACCOUNT_NAMES.get(player);
+        if (known != null) return known;
+        long now = System.currentTimeMillis();
+        Long retry = ACCOUNT_RETRY.get(player);
+        if (retry != null && now < retry) return null;
+        String name = Bukkit.getOfflinePlayer(player).getName();
+        if (name == null || name.isBlank()) {
+            ACCOUNT_RETRY.put(player, now + ACCOUNT_RETRY_MILLIS);
+            return null;
+        }
+        ACCOUNT_RETRY.remove(player);
+        ACCOUNT_NAMES.put(player, name);
+        return name;
     }
 
     public static @Nullable String villageName(long village) {
@@ -495,7 +538,10 @@ public final class Waystones {
         if (coreUi == null || w == null) return;
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.options().setHeader(List.of("웨이스톤과 플레이어별 활성화 목록 (Kokonut_UI 가 관리, 서버가 꺼져 있을 때만 고칠 것)"));
+        Set<UUID> named = new HashSet<>();
         for (Waystone s : WAYSTONES.values()) {
+            if (s.owner() != null) named.add(s.owner());
+            named.addAll(s.allowed().keySet());
             ConfigurationSection c = yaml.createSection("waystones." + s.key().replace(':', '|'));
             c.set("name", s.name());
             c.set("world", s.world());
@@ -509,6 +555,9 @@ public final class Waystones {
             for (Map.Entry<UUID, String> a : s.allowed().entrySet()) c.set("allowed." + a.getKey(), a.getValue());
         }
         for (Map.Entry<Long, String> v : VILLAGE_NAMES.entrySet()) yaml.set("village-names." + v.getKey(), v.getValue());
+        for (Map.Entry<UUID, String> o : OWNER_NAMES.entrySet()) {
+            if (named.contains(o.getKey())) yaml.set("owner-names." + o.getKey(), o.getValue());
+        }
         for (Map.Entry<UUID, Set<String>> e : ACTIVATED.entrySet()) {
             if (!e.getValue().isEmpty()) yaml.set("activated." + e.getKey(), new ArrayList<>(e.getValue()));
         }
@@ -532,6 +581,9 @@ public final class Waystones {
         WAYSTONES.clear();
         ACTIVATED.clear();
         VILLAGE_NAMES.clear();
+        OWNER_NAMES.clear();
+        ACCOUNT_NAMES.clear();
+        ACCOUNT_RETRY.clear();
         Path file = coreUi.getDataFolder().toPath().resolve(FILE);
         if (!Files.exists(file)) return;
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
@@ -572,6 +624,18 @@ public final class Waystones {
                     VILLAGE_NAMES.put(Long.parseLong(id), villages.getString(id, ""));
                 } catch (NumberFormatException bad) {
                     coreUi.getLogger().warning(FILE + ": skipped village name " + id);
+                }
+            }
+        }
+        ConfigurationSection owners = yaml.getConfigurationSection("owner-names");
+        if (owners != null) {
+            for (String id : owners.getKeys(false)) {
+                String name = owners.getString(id);
+                if (name == null || name.isBlank()) continue;
+                try {
+                    OWNER_NAMES.put(UUID.fromString(id), name);
+                } catch (IllegalArgumentException bad) {
+                    coreUi.getLogger().warning(FILE + ": skipped owner name " + id);
                 }
             }
         }
