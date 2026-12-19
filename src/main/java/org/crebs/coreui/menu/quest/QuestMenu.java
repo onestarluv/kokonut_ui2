@@ -47,6 +47,7 @@ public final class QuestMenu {
         /** Moves the quest to {@code status} (prototype store), reports it and redraws. */
         void move(Player p, Quest quest, Status status, String message, boolean good);
         void close(Player p);
+        default void village(Player p) { }
     }
 
     private static QuestSource source = QuestSource.SAMPLE;
@@ -88,6 +89,7 @@ public final class QuestMenu {
                 show(coreUi, p, state);
             }
             public void close(Player p) { coreUi.close(p); }
+            public void village(Player p) { VillageQuestMenu.open(coreUi, p); }
         }));
     }
 
@@ -118,6 +120,7 @@ public final class QuestMenu {
             boolean on = s == state.filter();
             c.button(on ? "dark" : "paper", 36, s.label, LEFT + i * 40, 43, on ? PAPER : INK, on ? null : p -> act.go(p, state.filter(s)));
         }
+        c.button("paper", 36, "마을", LEFT + 80, 43, INK, act::village);
         c.right(shown.size() + "개", LEFT + PAGE, 49, DIM);
         if (shown.isEmpty()) {
             c.centered(state.filter() == Status.ACTIVE ? "진행 중인 퀘스트가 없습니다" : "완료한 퀘스트가 없습니다", LEFT, PAGE, 135, DIM);

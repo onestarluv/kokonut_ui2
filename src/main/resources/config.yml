@@ -26,3 +26,7 @@ waystone:
   step-blocks: 100
   silver-per-step: 100
   other-world: 1000
+
+# Stage with the actual player-data sync plugin before enabling inventory escrow.
+village-quest:
+  inventory-donations: false
