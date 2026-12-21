@@ -3296,6 +3296,12 @@ glyphs:
     ascent: 8
   menu/ui/tab_off:
     ascent: 8
+  menu/ui/tab_orange:
+    ascent: 8
+  menu/ui/tab_orange_join:
+    ascent: 8
+  menu/ui/tab_orange_off:
+    ascent: 8
   menu/ui/tag_104:
     ascent: 8
   menu/ui/tag_112:

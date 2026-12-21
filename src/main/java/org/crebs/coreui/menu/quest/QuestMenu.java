@@ -15,6 +15,7 @@ import org.crebs.coreui.menu.quest.QuestCatalog.Quest;
 import org.crebs.coreui.menu.quest.QuestCatalog.Status;
 
 import java.util.*;
+import java.util.function.Consumer;
 
 import org.crebs.coreui.menu.book.BookCanvas;
 
@@ -75,7 +76,7 @@ public final class QuestMenu {
     static boolean ready(CoreUi coreUi) {
         var g = coreUi.getGlyphs().all();
         return g.containsKey("dex/ui/page_0_0") && g.containsKey("menu/icon/quest") && g.containsKey("dex/ui/btn_paper_98")
-                && g.containsKey("quest/ui/speech_200") && g.containsKey("dex/ui/bar_100");
+                && g.containsKey("quest/ui/speech_200") && g.containsKey("dex/ui/bar_100") && g.containsKey("menu/ui/tab_orange");
     }
 
     static void show(CoreUi coreUi, Player player, State state) {
@@ -91,6 +92,28 @@ public final class QuestMenu {
             public void close(Player p) { coreUi.close(p); }
             public void village(Player p) { VillageQuestMenu.open(coreUi, p); }
         }));
+    }
+
+    static final String VILLAGE_TAB_ICON = "bell";
+
+    /**
+     * Book pages plus the top tabs [퀘스트] [마을] (the 잔상 menu's tab style): the open one is the red tab joined to
+     * the book, the other is the dimmed tab and switches screens. Replaces {@link BookCanvas#chrome} for the journal.
+     */
+    static void tabs(BookCanvas c, boolean village, Consumer<Player> personal, Consumer<Player> villageTab, Consumer<Player> close) {
+        c.pages();
+        int questX = 16, villageX = 108;
+        c.image(village ? "menu/ui/tab_off" : "menu/ui/tab", questX, 0);
+        c.image("menu/icon/quest", questX + 4, 2);
+        c.text("퀘스트", questX + 22, 6, WHITE);
+        c.image(village ? "menu/ui/tab_orange" : "menu/ui/tab_orange_off", villageX, 0);
+        c.item(VILLAGE_TAB_ICON, villageX + 4, 2);
+        c.text("마을", villageX + 22, 6, WHITE);
+        if (village) c.image("menu/ui/tab_orange_join", villageX + 1, 20);
+        else c.image("menu/ui/tab_join", questX + 1, 20);
+        if (village && personal != null) c.click(questX, 0, 88, 20, personal, HoverEvent.showText(Component.text("개인 퀘스트 일지")));
+        if (!village && villageTab != null) c.click(villageX, 0, 88, 20, villageTab, HoverEvent.showText(Component.text("마을 주민 공동 퀘스트")));
+        c.close(close);
     }
 
     static void feedback(Player p, String message, boolean good) {
@@ -110,7 +133,7 @@ public final class QuestMenu {
         Quest selected = shown.stream().filter(q -> q.id().equals(state.selected())).findFirst()
                 .orElse(rows.isEmpty() ? null : rows.getFirst());
 
-        c.chrome("퀘스트", "menu/icon/quest", null, act::close);
+        tabs(c, false, null, act::village, act::close);
 
         // Left page.
         c.text("퀘스트 일지", LEFT, TOP, INK);
@@ -120,7 +143,6 @@ public final class QuestMenu {
             boolean on = s == state.filter();
             c.button(on ? "dark" : "paper", 36, s.label, LEFT + i * 40, 43, on ? PAPER : INK, on ? null : p -> act.go(p, state.filter(s)));
         }
-        c.button("paper", 36, "마을", LEFT + 80, 43, INK, act::village);
         c.right(shown.size() + "개", LEFT + PAGE, 49, DIM);
         if (shown.isEmpty()) {
             c.centered(state.filter() == Status.ACTIVE ? "진행 중인 퀘스트가 없습니다" : "완료한 퀘스트가 없습니다", LEFT, PAGE, 135, DIM);

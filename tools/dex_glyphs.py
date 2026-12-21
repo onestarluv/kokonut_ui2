@@ -377,6 +377,7 @@ def menu_glyphs():
     Img(86, 2, green).save("menu/ui/tab_green_join")
     goff = darken(green, 0.28)
     bevel(88, 20, goff, OUTLINE, lighten(goff, 0.35), darken(goff, 0.25)).save("menu/ui/tab_green_off")
+    orange_tabs()
     # Selected state of the 36 px icon well (village icon picker): the well with the dex's red selection border.
     sel = Img(36, 36, hexc("#C9B588"))
     for (x, y, w, h) in ((0, 0, 36, 1), (0, 35, 36, 1), (0, 0, 1, 36), (35, 0, 1, 36)):
@@ -765,5 +766,20 @@ def write_defaults():
         f.write("\n".join(lines) + "\n")
 
 
+def orange_tabs():
+    """퀘스트 일지의 마을 탭(퀘스트 탭은 빨강): 켜진 탭 + 이음새, 꺼진 탭. 빨강·초록 탭과 같은 음영 규칙."""
+    orange = hexc("#C8701E")
+    otab = bevel(88, 22, orange, OUTLINE, lighten(orange, 0.35), darken(orange, 0.25), bottom=False)
+    otab.rect(1, 20, 86, 2, orange)
+    otab.save("menu/ui/tab_orange")
+    Img(86, 2, orange).save("menu/ui/tab_orange_join")
+    ooff = darken(orange, 0.28)
+    bevel(88, 20, ooff, OUTLINE, lighten(ooff, 0.35), darken(ooff, 0.25)).save("menu/ui/tab_orange_off")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["orange-tabs"]:  # only the quest journal's 마을 tab art
+        orange_tabs()
+    else:
+        main()
