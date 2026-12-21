@@ -53,7 +53,7 @@ public record ShopCatalog(String id, String name, Mode mode, boolean tiered, Lis
     /**
      * What a product trades. {@code VANILLA}: a plain vanilla item (no custom meta), key = item key. {@code NEXO}: any
      * item whose Nexo id is the key (e.g. Kokonut_Contents crops). {@code FISH}: any Kokonut-Fishing fish of the grade in
-     * the key (common … mystic). Only vanilla goods can be bought from a shop; the others are sell-only.
+     * the key (common … mystic). Vanilla and Nexo goods can be bought from a shop; fish are sell-only.
      */
     public record Goods(Kind kind, String key) {
         public enum Kind { VANILLA, NEXO, FISH }
@@ -70,7 +70,7 @@ public record ShopCatalog(String id, String name, Mode mode, boolean tiered, Lis
     /**
      * One product, always traded one item at a time: {@code price} is per item (paid by the player in a BUY shop,
      * paid to the player in a SELL shop) and the screen's quantity is the item count. {@code item} is the vanilla item
-     * key drawn as the icon ({@code item/<key>}, "?" when there is none); {@code goods} is what is actually traded.
+     * key drawn as the icon ({@code item/<key>}; without one a Nexo product shows its own {@code nexo/<id>} icon, else "?"); {@code goods} is what is actually traded.
      * {@code description} lines are drawn as they are (two lines, under about 200 px).
      */
     public record Product(String id, String item, String name, double price, Currency currency, List<String> description, Goods goods) {
@@ -142,7 +142,7 @@ public record ShopCatalog(String id, String name, Mode mode, boolean tiered, Lis
                 Map<?, ?> p = raw.get(i);
                 Goods goods = goods(p, where, warn, validItem);
                 if (goods == null) continue;
-                if (mode == Mode.BUY && goods.kind() != Goods.Kind.VANILLA) { warn.accept(where + ": buy shops only sell vanilla items"); continue; }
+                if (mode == Mode.BUY && goods.kind() == Goods.Kind.FISH) { warn.accept(where + ": buy shops cannot sell fish grades"); continue; }
                 String icon = p.get("icon") == null ? (goods.kind() == Goods.Kind.VANILLA ? goods.key() : null)
                         : String.valueOf(p.get("icon")).toLowerCase(Locale.ROOT).replace("minecraft:", "");
                 if (icon != null && !validItem.test(icon)) { warn.accept(where + ": unknown icon " + icon); icon = null; }

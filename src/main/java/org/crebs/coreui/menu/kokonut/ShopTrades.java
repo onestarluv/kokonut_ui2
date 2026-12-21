@@ -3,7 +3,6 @@ package org.crebs.coreui.menu.kokonut;
 import kr.gomsv.kokonutCore.api.currency.CurrencyChangeContext;
 import kr.gomsv.kokonutCore.api.util.CurrencyUtil;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -44,8 +43,7 @@ public final class ShopTrades {
 
     /** Trades {@code units} single items; {@code done} runs on the main thread when it has finished (or failed). */
     public static void trade(CoreUi plugin, Player player, ShopCatalog shop, Product product, int units, Runnable done) {
-        Material type = product.material();
-        if ((shop.mode() == Mode.BUY && type == null) || units < 1) { done.run(); return; }
+        if (units < 1) { done.run(); return; }
         if (!BUSY.add(player.getUniqueId())) return;
         int count = units;
         double total = total(product.currency(), product.price() * units);
@@ -53,7 +51,11 @@ public final class ShopTrades {
         var context = new CurrencyChangeContext("shop:" + shop.id(),
                 "상점 " + shop.mode().verb + " " + shop.name() + " · " + product.name() + " " + count + "개", id);
         if (shop.mode() == Mode.SELL) { sell(plugin, player, shop, product, count, total, context, done); return; }
-        ItemStack plain = new ItemStack(type);
+        ItemStack plain = ShopGoods.create(product);
+        if (plain == null) {
+            finish(player, false, "지금은 이 상품을 살 수 없습니다. 잠시 후 다시 시도해 주십시오.", done);
+            return;
+        }
         {
             if (space(player.getInventory(), plain) < count) {
                 finish(player, false, "인벤토리 공간이 부족합니다. " + count + "개가 들어갈 자리를 비워 주십시오.", done);

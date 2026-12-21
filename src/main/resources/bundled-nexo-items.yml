@@ -57,6 +57,27 @@ vanilla:
     ascent: 8
     advance: 14
     offsets: [2]
+  nexo/capture_net:
+    texture: kokonut:capture/capture_net.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
+  nexo/capture_net_full:
+    texture: kokonut:capture/capture_net_full.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 17
+    offsets: [2]
+  nexo/cheese:
+    texture: kokonut:dairy/cheese.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
   nexo/citrine:
     texture: minecraft:gem/citrine.png
     width: 16
@@ -1947,6 +1968,20 @@ vanilla:
     ascent: 8
     advance: 15
     offsets: [2]
+  nexo/gem_ore_block:
+    texture: minecraft:mine_block/gem_ore.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 17
+    offsets: [2]
+  nexo/geode:
+    texture: society:item/geode/geode.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 14
+    offsets: [2]
   nexo/halloween_coupon:
     texture: minecraft:damage_skin/halloween.png
     width: 16
@@ -2024,6 +2059,27 @@ vanilla:
     ascent: 8
     advance: 16
     offsets: [2]
+  nexo/kiwi:
+    texture: minecraft:farm/kiwi.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/kiwi_leaves:
+    texture: minecraft:farm_block/kiwi_leaves.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/kiwi_sapling:
+    texture: minecraft:farm/kiwi_sapling.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
   nexo/korean_coupon:
     texture: minecraft:damage_skin/korean.png
     width: 16
@@ -2037,6 +2093,27 @@ vanilla:
     height: 16
     ascent: 8
     advance: 15
+    offsets: [2]
+  nexo/lemon:
+    texture: minecraft:farm/lemon.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/lemon_leaves:
+    texture: minecraft:farm_block/lemon_leaves.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/lemon_sapling:
+    texture: minecraft:farm/lemon_sapling.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 13
     offsets: [2]
   nexo/mat_egostone:
     texture: minecraft:mine/egostone.png
@@ -2129,6 +2206,48 @@ vanilla:
     ascent: 8
     advance: 17
     offsets: [2]
+  nexo/nm_acacia_sap:
+    texture: nogs_menagerie:crops/crops/nm_acacia_sap.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
+  nexo/nm_birch_sap:
+    texture: nogs_menagerie:crops/crops/nm_birch_sap.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/nm_jungle_sap:
+    texture: nogs_menagerie:crops/crops/nm_jungle_sap.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
+  nexo/nm_oak_sap:
+    texture: nogs_menagerie:crops/crops/nm_oak_sap.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/nm_spruce_sap:
+    texture: nogs_menagerie:crops/crops/nm_spruce_sap.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/oak_resin:
+    texture: nogs_menagerie:crops/crops/nm_oak_sap.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
   nexo/onion:
     texture: minecraft:farm/onion.png
     width: 16
@@ -2143,6 +2262,27 @@ vanilla:
     ascent: 8
     advance: 14
     offsets: [2]
+  nexo/orange:
+    texture: minecraft:farm/orange.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/orange_leaves:
+    texture: minecraft:farm_block/orange_leaves.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/orange_sapling:
+    texture: minecraft:farm/orange_sapling.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
   nexo/orichalcum_ore_block:
     texture: minecraft:mine_block/orichalcum_ore.png
     width: 16
@@ -2150,15 +2290,50 @@ vanilla:
     ascent: 8
     advance: 17
     offsets: [2]
+  nexo/particle_footprint:
+    texture: kokonut_particle:item/footprint.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 12
+    offsets: [2]
+  nexo/particle_paw_bear:
+    texture: kokonut_particle:item/paw_bear.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
+  nexo/particle_paw_cat:
+    texture: kokonut_particle:item/paw_cat.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
+  nexo/particle_paw_dog:
+    texture: kokonut_particle:item/paw_dog.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
   nexo/peach:
     texture: minecraft:farm/peach.png
     width: 16
     height: 16
     ascent: 8
-    advance: 17
+    advance: 15
     offsets: [2]
   nexo/peach_leaves:
     texture: minecraft:farm_block/peach_leaves.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
+  nexo/peach_sapling:
+    texture: minecraft:farm/peach_sapling.png
     width: 16
     height: 16
     ascent: 8
@@ -2177,6 +2352,13 @@ vanilla:
     height: 16
     ascent: 8
     advance: 14
+    offsets: [2]
+  nexo/pine_tar:
+    texture: nogs_menagerie:crops/crops/nm_spruce_sap.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
     offsets: [2]
   nexo/pumpkin_coupon:
     texture: minecraft:damage_skin/pumpkin.png
@@ -2229,6 +2411,13 @@ vanilla:
     offsets: [2]
   nexo/rice_panicle:
     texture: minecraft:farm/rice_panicle.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 16
+    offsets: [2]
+  nexo/sap:
+    texture: nogs_menagerie:crops/crops/nm_acacia_sap.png
     width: 16
     height: 16
     ascent: 8

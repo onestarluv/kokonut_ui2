@@ -51,6 +51,22 @@ public final class ShopGoods {
         };
     }
 
+    /** One fresh item of what a buy shop hands out; null when it cannot be made (fish, unknown id, Nexo off). */
+    public static ItemStack create(Product product) {
+        return switch (product.goods().kind()) {
+            case VANILLA -> product.material() == null ? null : new ItemStack(product.material());
+            case NEXO -> {
+                if (!Bukkit.getPluginManager().isPluginEnabled("Nexo")) yield null;
+                try {
+                    yield NexoLookup.create(product.goods().key());
+                } catch (LinkageError | RuntimeException failure) {
+                    yield null;
+                }
+            }
+            case FISH -> null;
+        };
+    }
+
     /** How many matching items the storage slots hold. */
     public static int held(PlayerInventory inventory, Product product) {
         int count = 0;
@@ -127,6 +143,11 @@ public final class ShopGoods {
     private static final class NexoLookup {
         static String id(ItemStack stack) {
             return com.nexomc.nexo.api.NexoItems.idFromItem(stack);
+        }
+
+        static ItemStack create(String id) {
+            var builder = com.nexomc.nexo.api.NexoItems.itemFromId(id);
+            return builder == null ? null : builder.build();
         }
     }
 }

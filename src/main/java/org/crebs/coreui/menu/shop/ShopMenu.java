@@ -234,7 +234,7 @@ public final class ShopMenu {
             int y = ROW_Y[i];
             boolean picked = selected != null && selected.id().equals(p.id());
             c.image(picked ? "dex/ui/slot_selected" : "dex/ui/slot_normal", LEFT, y);
-            c.item(p.item(), LEFT + 2, y + 2);
+            c.product(p, LEFT + 2, y + 2);
             // Price on the right with the 16 px currency icon (on the row's own text line). Buy rows: the name alone,
             // centred; sell rows: the name and how many the player carries.
             int have = held.getOrDefault(p.id(), 0);
@@ -262,7 +262,7 @@ public final class ShopMenu {
         c.right(selected.currency().label + " " + shop.mode().verb, RIGHT + PAGE, TOP, DIM);
         // Label text stays off a line's last pixel row (y % 9 == 8): the client clips labels placed there.
         c.image("menu/ui/well", RIGHT, 45);
-        c.item(selected.item(), RIGHT + 10, 56);
+        c.product(selected, RIGHT + 10, 56);
         c.text(sell ? "1개 매입가" : "1개 가격", RIGHT + 44, 49, DIM);
         c.priceRight(selected.currency(), selected.price(), RIGHT + PAGE, 45, INK);
         c.text(sell ? "보유" : "재고", RIGHT + 44, 67, DIM);
@@ -360,6 +360,13 @@ public final class ShopMenu {
 
         void image(String id, int x, int y) {
             b.glyph("img" + ids++, Objects.requireNonNull(g.get(id), "missing glyph " + id)).position(x, y).add();
+        }
+
+        /** The product's vanilla icon; a Nexo product without one shows its own flat icon ({@code nexo/<id>}). */
+        void product(Product p, int x, int y) {
+            Glyph own = p.item() == null && p.goods().kind() == ShopCatalog.Goods.Kind.NEXO ? g.get("nexo/" + p.goods().key()) : null;
+            if (own != null && own.supportsOffset(Math.floorMod(y, 9))) image(own.id(), x, y);
+            else item(p.item(), x, y);
         }
 
         /** Vanilla item icon at offset-2 position, or the "?" icon when there is none. */

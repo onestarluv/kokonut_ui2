@@ -4,9 +4,9 @@
 # 상품은 모두 1개 단위로 거래합니다(화면의 수량 = 아이템 개수).
 # 상품: 아래 셋 중 하나로 무엇을 거래하는지 정합니다.
 #         item: 바닐라 아이템 키 — 이름·인챈트 등이 없는 순수 바닐라 아이템만
-#         nexo: Nexo 아이템 id   — 판매 상점 전용 (Kokonut_Contents 작물 등)
+#         nexo: Nexo 아이템 id   — 판매·구매 상점 (Kokonut_Contents 작물·묘목 등)
 #         fish: 등급(common · uncommon · rare · epic · legendary · mystic) — 판매 상점 전용, Kokonut-Fishing 물고기 중 그 등급 전부
-#       icon(목록에 그릴 바닐라 아이템 키, item이면 생략 가능, 없으면 "?"), name(표시 이름), price(1개 가격),
+#       icon(목록에 그릴 바닐라 아이템 키, item이면 생략 가능, nexo는 없으면 그 Nexo 아이템 그림, 그것도 없으면 "?"), name(표시 이름), price(1개 가격),
 #       currency(silver | gold | kokonut — 골드·코코넛은 정수, 실버는 소수 둘째 자리까지), description(최대 2줄 표시)
 # daily-tier: true 인 판매 상점은 실버 판매액이 sell-tiers(개인별·매일 초기화)에 합산되고 구간 단가가 적용됩니다.
 #   2026-11-29부터 쓰지 않음: daily-tier 인 상점이 없고 sell-tiers 도 지움 (다시 켜면 sell-tiers 가 없을 때 기본 3,200/6,400 구간).
@@ -16,6 +16,15 @@
 # 매입소 시세는 2026-11-30부터 에고버스_시세표_수정.xlsx 값 x10 (밀 40). 광물은 원석 대신 주괴·블록 매입. 판매 단가 구간은 없앰. 양털은 매입 안 함. 잡화점(구매 상점)은 없앰.
 
 shops:
+  # 실버로 사는 구매 상점 (2026-12-22).
+  silver:
+    name: 실버 상점
+    mode: buy
+    products:
+      - {nexo: peach_sapling, name: 복숭아 묘목, price: 500, currency: silver, description: [키우면 복숭아가 열리는 벚나무가 됩니다., 과수끼리 10칸 이상 떨어뜨려 심어 주십시오.]}
+      - {nexo: orange_sapling, name: 오렌지 묘목, price: 500, currency: silver, description: [키우면 오렌지가 열리는 아카시아나무가 됩니다., 과수끼리 10칸 이상 떨어뜨려 심어 주십시오.]}
+      - {nexo: lemon_sapling, name: 레몬 묘목, price: 500, currency: silver, description: [키우면 레몬이 열리는 정글나무가 됩니다., 과수끼리 10칸 이상 떨어뜨려 심어 주십시오.]}
+      - {nexo: kiwi_sapling, name: 키위 묘목, price: 500, currency: silver, description: [키우면 키위가 열리는 자작나무가 됩니다., 과수끼리 10칸 이상 떨어뜨려 심어 주십시오.]}
   # 기획서 4절 농작물. 매입 안 함: 독감자, 수박 블록, 대나무·켈프, 모든 씨앗.
   # 시세: 에고버스_시세표_수정.xlsx x10 (2026-11-30).
   farm:
@@ -43,7 +52,10 @@ shops:
       - {nexo: rice, name: 쌀, price: 40, currency: silver, description: [에고버스 커스텀 작물입니다.]}
       - {nexo: red_grape, name: 적포도, price: 40, currency: silver, description: [울타리 포도나무에서 따요.]}
       - {nexo: white_grape, name: 청포도, price: 40, currency: silver, description: [울타리 포도나무에서 따요.]}
-      - {nexo: peach, name: 복숭아, price: 300, currency: silver, description: [가문비나무에 열리는 열매입니다.]}
+      - {nexo: peach, name: 복숭아, price: 100, currency: silver, description: [벚나무 과수에서 열리는 열매입니다.]}
+      - {nexo: orange, name: 오렌지, price: 100, currency: silver, description: [아카시아나무 과수에서 열리는 열매입니다.]}
+      - {nexo: lemon, name: 레몬, price: 100, currency: silver, description: [정글나무 과수에서 열리는 열매입니다.]}
+      - {nexo: kiwi, name: 키위, price: 100, currency: silver, description: [자작나무 과수에서 열리는 열매입니다.]}
   # 기획서 7절 축산물. 생고기만 매입. 매입 안 함: 익힌 고기, 가죽, 토끼 가죽, 우유, 양털, 몹 농장 드롭.
   # 시세: 에고버스_시세표_수정.xlsx x10 (2026-11-30). 양털은 매입 안 함.
   ranch:

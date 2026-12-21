@@ -1,7 +1,7 @@
 # 상점 UI (`/coreui shop <id> [플레이어]`)
 
 상점 화면은 칭호 화면(`TitleMenu`)과 같은 책 레이아웃입니다. 상점마다 **구매 전용**이나 **판매 전용** 중 하나로 정하고, 카테고리 없이 목록 하나에 **검색**을 붙였습니다.
-상점은 `plugins/Kokonut_UI/shops.yml`에 정의합니다(기본: 판매 상점 `farm`·`ranch`·`mine`·`fish`·`cooking`, 구매 상점 없음). 수정한 뒤 `/coreui reload`로 다시 읽습니다.
+상점은 `plugins/Kokonut_UI/shops.yml`에 정의합니다(기본: 판매 상점 `farm`·`ranch`·`mine`·`fish`·`cooking`, 구매 상점 `silver`). 수정한 뒤 `/coreui reload`로 다시 읽습니다.
 `/coreui shop <id>`는 자기 자신에게 상점을 엽니다(`coreui.shop`, 기본 OP).
 `/coreui shop <id> <플레이어>`는 다른 플레이어에게 엽니다(`coreui.shop.others`, 기본 OP). 콘솔에서도 쓸 수 있으니 Citizens NPC 콘솔 명령 `coreui shop farm %player%`처럼 연결하면 됩니다.
 `/상점`은 Kokonut_ChestShop이 이미 쓰고 있어서 `/coreui` 하위 명령으로 열었습니다.
@@ -65,7 +65,7 @@ java -cp "build/classes/java/main;build/resources/main;<compile classpath>" tool
 - 재화 아이콘은 9px 미니 대신 메인 메뉴의 16px 아이콘을 씁니다(사용자 요청).
 - 잔액은 `CurrencyUtil.snapshot`으로 읽습니다(`CoreBalance.wallet`). snapshot은 표시용이라 결제 승인에 쓰면 안 됩니다.
 - 판매 상점의 보유 수는 인벤토리 저장 칸에서 상품과 맞는 아이템만 셉니다(`ShopGoods`). 바닐라 상품은 **메타 없는 바닐라 아이템**(`isSimilar`)만 맞습니다.
-- 기본 `shops.yml`은 판매 상점 5곳입니다(아래 "시세"). 구매 상점 기능(`mode: buy`)은 남아 있지만 기본 상점은 없습니다.
+- 기본 `shops.yml`은 판매 상점 5곳(아래 "시세")과 구매 상점 1곳(`silver` 실버 상점: 과수 묘목 4종 각 500실버, 2026-12-22)입니다.
 
 ## 시세 (수정 시세표 x10, 2026-11-30)
 
@@ -73,7 +73,7 @@ java -cp "build/classes/java/main;build/resources/main;<compile classpath>" tool
 
 | 상점 id | 이름 | 상품 | 판매 단가 구간 |
 | :--- | :--- | :--- | :--- |
-| `farm` | 농산물 매입소 | 밀/선인장/코코아 콩 40 · 당근/감자/비트/수박 조각/사탕수수/달콤한 열매 20 · 호박 200 · 네더 사마귀 60 · 횃불꽃 1280 · 낭상화 640 · Farming 작물(양파 20 · 토마토/쌀/포도 2종 40 · 양배추/옥수수 60 · 복숭아 300) | 없음 |
+| `farm` | 농산물 매입소 | 밀/선인장/코코아 콩 40 · 당근/감자/비트/수박 조각/사탕수수/달콤한 열매 20 · 호박 200 · 네더 사마귀 60 · 횃불꽃 1280 · 낭상화 640 · Farming 작물(양파 20 · 토마토/쌀/포도 2종 40 · 양배추/옥수수 60 · 복숭아/오렌지/레몬/키위 100) | 없음 |
 | `ranch` | 축산물 매입소 | 생 소고기/양고기/깃털 160 · 돼지고기 320 · 닭고기 80 · 토끼고기 640 · 토끼발 6000 · 달걀 3종 40(양털은 매입 안 함) | 없음 |
 | `mine` | 광물 매입소 | 석탄/레드스톤 10 · 철/구리 주괴 60 · 금 주괴 160 · 청금석 60 · 다이아몬드 500 · 고대 잔해 5000 · 블록 7종(정확히 9배). 원석은 매입 안 함(제련해서 팖) | 없음 |
 | `fish` | 어시장 | 등급별(`fish: <등급>`): 커먼 240 · 언커먼 640 · 레어 1600 · 에픽 3500 · 레전더리 6000 실버, 미스틱 50 골드 | 없음 |
@@ -84,10 +84,10 @@ java -cp "build/classes/java/main;build/resources/main;<compile classpath>" tool
 매입하지 않는 것(주괴·조각, 익힌 고기, 가죽, 씨앗, 수박 블록, 쓰레기 등)은 목록에 넣지 않았습니다.
 
 ### 상품 종류
-- `item: <바닐라 키>` — 메타 없는 바닐라 아이템. 구매 상점은 이것만 됩니다.
-- `nexo: <id>` — Nexo id가 같은 아이템(`NexoItems.idFromItem`). Kokonut_Contents 작물용. Nexo가 꺼져 있으면 아무것도 맞지 않습니다.
+- `item: <바닐라 키>` — 메타 없는 바닐라 아이템. 구매·판매 상점 모두 됩니다.
+- `nexo: <id>` — Nexo id가 같은 아이템(`NexoItems.idFromItem`). Kokonut_Contents 작물용. 구매 상점에서는 그 Nexo 아이템을 만들어 줍니다. Nexo가 꺼져 있으면 아무것도 맞지 않고 살 수도 없습니다(결제 안 됨).
 - `fish: <등급>` — Kokonut-Fishing 물고기(PDC `kokonut_fishing:item = fish_<종>` 또는 Nexo id `fish_<종>`) 중 그 등급 전부. 등급은 Kokonut-Fishing JAR 안의 `fish.tsv`를 읽어 정합니다(컴파일 의존 없음).
-- `icon: <바닐라 키>`로 목록 아이콘을 지정합니다(Nexo·물고기 상품용). 없으면 "?" 아이콘.
+- `icon: <바닐라 키>`로 목록 아이콘을 지정합니다(Nexo·물고기 상품용). Nexo 상품은 없으면 그 아이템 그림(`nexo/<id>`, `tools/nexo_item_icons.py`), 그것도 없으면 "?" 아이콘.
 
 ### 판매 단가 구간 (`SellTiers`, `DailySales`)
 - **2026-11-29부터 쓰지 않습니다.** 기본 `shops.yml`에 `daily-tier: true`인 상점이 없고 `sell-tiers`도 지웠습니다. 기능은 코드에 남아 있어 상점에 `daily-tier: true`를 다시 넣으면 켜집니다(`sell-tiers`가 없으면 아래 기본 구간).
