@@ -1,18 +1,17 @@
-# Kokonut_UI 상점 (/coreui shop <id> [플레이어]). 변경 후 /coreui reload.
-# mode: buy  = 플레이어가 사는 상점 (재화 차감 → 아이템 지급)
-#       sell = 플레이어가 파는 상점 (아이템 회수 → 재화 지급)
+# Kokonut_UI 상점과 판매 상자 시세표. 변경 후 /coreui reload.
+# mode: buy  = 플레이어가 사는 상점 (/coreui shop <id> [플레이어])
+#       sell = 판매 상자 시세표. 상점으로 열 수 없고, 판매 상자가 주는 값·아이템 설명의 판매가·물고기 도감 가격으로만 씁니다.
+#              지우면 그 아이템은 판매 상자에 넣을 수 없게 됩니다. (2026-12-22 상점 매입 기능 삭제, 판매는 판매 상자로만)
 # 상품은 모두 1개 단위로 거래합니다(화면의 수량 = 아이템 개수).
 # 상품: 아래 셋 중 하나로 무엇을 거래하는지 정합니다.
 #         item: 바닐라 아이템 키 — 이름·인챈트 등이 없는 순수 바닐라 아이템만
-#         nexo: Nexo 아이템 id   — 판매·구매 상점 (Kokonut_Contents 작물·묘목 등)
-#         fish: 등급(common · uncommon · rare · epic · legendary · mystic) — 판매 상점 전용, Kokonut-Fishing 물고기 중 그 등급 전부
+#         nexo: Nexo 아이템 id   — 상점·시세표 (Kokonut_Contents 작물·묘목 등)
+#         fish: 등급(common · uncommon · rare · epic · legendary · mystic) — 시세표 전용, Kokonut-Fishing 물고기 중 그 등급 전부
 #       icon(목록에 그릴 바닐라 아이템 키, item이면 생략 가능, nexo는 없으면 그 Nexo 아이템 그림, 그것도 없으면 "?"), name(표시 이름), price(1개 가격),
 #       currency(silver | gold | kokonut — 골드·코코넛은 정수, 실버는 소수 둘째 자리까지), description(최대 2줄 표시)
-# daily-tier: true 인 판매 상점은 실버 판매액이 sell-tiers(개인별·매일 초기화)에 합산되고 구간 단가가 적용됩니다.
-#   2026-11-29부터 쓰지 않음: daily-tier 인 상점이 없고 sell-tiers 도 지움 (다시 켜면 sell-tiers 가 없을 때 기본 3,200/6,400 구간).
 # NPC에 연결하려면 콘솔 명령으로: coreui shop <id> %player%
 #
-# 매입가 출처: 에고버스 경제 기획서 (2026-11-23) — 밀 3실버 / 철 원석 10실버 기준, 행운 0.
+# 판매가 출처: 에고버스 경제 기획서 (2026-11-23) — 밀 3실버 / 철 원석 10실버 기준, 행운 0.
 # 매입소 시세는 2026-11-30부터 에고버스_시세표_수정.xlsx 값 x10 (밀 40). 광물은 원석 대신 주괴·블록 매입. 판매 단가 구간은 없앰. 양털은 매입 안 함. 잡화점(구매 상점)은 없앰.
 
 shops:
@@ -28,7 +27,7 @@ shops:
   # 기획서 4절 농작물. 매입 안 함: 독감자, 수박 블록, 대나무·켈프, 모든 씨앗.
   # 시세: 에고버스_시세표_수정.xlsx x10 (2026-11-30).
   farm:
-    name: 농산물 매입소
+    name: 농산물 시세
     mode: sell
     products:
       - {item: wheat, name: 밀, price: 40, currency: silver}
@@ -59,7 +58,7 @@ shops:
   # 기획서 7절 축산물. 생고기만 매입. 매입 안 함: 익힌 고기, 가죽, 토끼 가죽, 우유, 양털, 몹 농장 드롭.
   # 시세: 에고버스_시세표_수정.xlsx x10 (2026-11-30). 양털은 매입 안 함.
   ranch:
-    name: 축산물 매입소
+    name: 축산물 시세
     mode: sell
     products:
       - {item: beef, name: 생 소고기, price: 160, currency: silver, description: [익힌 고기는 받지 않습니다.]}
@@ -78,7 +77,7 @@ shops:
   # 고대 잔해: 시세표 500 x10.
   # 매입 안 함: 원석·원석 블록, 조각, 섬세한 손길 광석 블록, 숯, 자수정 조각, 네더 석영(피글린 정책 결정 전), 에메랄드.
   mine:
-    name: 광물 매입소
+    name: 광물 시세
     mode: sell
     products:
       - {item: coal, name: 석탄, price: 10, currency: silver}
@@ -101,7 +100,7 @@ shops:
   # 미스틱은 실버로 매입하지 않고 골드로만 매입.
   # 시세: 에고버스_시세표_수정.xlsx x10 (2026-11-30). 미스틱 5골드도 x10 = 50골드.
   fish:
-    name: 어시장
+    name: 물고기 시세
     mode: sell
     products:
       - {fish: common, icon: cod, name: 커먼 물고기, price: 240, currency: silver, description: [커먼 등급이면 어떤 종이든 받습니다.]}
@@ -115,7 +114,7 @@ shops:
   # 별 등급이 없으므로 위키의 기본가를 그대로 실버로. 위키에 없는 요리(조각·손질 재료·주스 등)는 아직 매입 안 함.
   # 아이콘은 상점 화면이 바닐라 아이템만 그려서 각 Nexo 아이템의 기본 재료.
   cooking:
-    name: 요리 매입소
+    name: 요리 시세
     mode: sell
     products:
       - {nexo: cook_hot_cocoa, icon: honey_bottle, name: 핫 코코아, price: 50, currency: silver}

@@ -45,7 +45,7 @@ public final class PlayerSettings implements Listener {
      * (이 플러그인 클래스를 볼 수 없는 다른 플러그인이 {@code player.hasMetadata(...)} 로 확인한다).
      */
     public enum Setting {
-        SELL_PRICE("sell_price", Section.DISPLAY, "판매가 표시", "인벤토리 아이템 설명에 상점 판매가를 보여줍니다.", true, null),
+        SELL_PRICE("sell_price", Section.DISPLAY, "판매가 표시", "인벤토리 아이템 설명에 판매 상자 가격을 보여줍니다.", true, null),
         /** 메뉴 화면이 GUI 크기보다 클 때 뜨는 "화면이 작아요" 알림 ({@code MenuRenderer.screenWarning}). */
         SCREEN_WARNING("screen_warning", Section.DISPLAY, "GUI 비율 알림", "화면이 메뉴보다 작을 때 GUI 비율을 줄이라는 알림을 보여줍니다.", true, null),
         /** Kokonut_Enchants {@code LeapListener} 가 확인한다. */

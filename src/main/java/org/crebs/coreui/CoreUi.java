@@ -335,6 +335,10 @@ public final class CoreUi extends JavaPlugin {
                     Messages.send(sender, "상점 '" + args[1] + "'이(가) shops.yml에 없습니다.");
                     return true;
                 }
+                if (org.crebs.coreui.menu.shop.ShopRegistry.isPriceList(args[1])) {
+                    Messages.send(sender, "'" + args[1] + "'은(는) 상점이 아니라 판매 상자 시세표입니다. 판매는 판매 상자로만 할 수 있습니다.");
+                    return true;
+                }
                 Player target;
                 if (args.length == 3) {
                     if (!sender.hasPermission("coreui.shop.others")) {

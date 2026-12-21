@@ -25,7 +25,6 @@ import org.crebs.coreui.menu.CoreMenuBuilder;
 import org.crebs.coreui.menu.kokonut.TitleSearch;
 import org.crebs.coreui.menu.render.TextWidths;
 import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
-import org.crebs.coreui.menu.shop.ShopCatalog.Mode;
 import org.crebs.coreui.menu.shop.ShopCatalog.Product;
 import org.crebs.coreui.menu.shop.ShopCatalog.Wallet;
 import org.crebs.coreui.menu.style.ThemeColour;
@@ -37,7 +36,7 @@ import java.util.function.Consumer;
 /**
  * Shop prototype laid out like the title screen ({@code TitleMenu}): book, title tab joined to the book, close
  * button; left page = search field + 7 product rows + pager, right page = the selected product with quantity,
- * total, wallet and the buy/sell button. A shop is either buy-only or sell-only ({@link Mode}); there are no
+ * total, wallet and the buy button. Shops only sell to players; players sell through the shipping bin. There are no
  * categories, search narrows the one list (name, Hangul initials, description; see {@link TitleSearch}).
  * Every click rebuilds the frame from an immutable {@link State}.
  *
@@ -70,10 +69,6 @@ public final class ShopMenu {
         void close(Player p);
     }
 
-    /** The state last drawn for each player (main thread), so a background load redraws the view they are on. */
-    private static final Map<Player, Shown> SHOWN = new WeakHashMap<>();
-    private record Shown(ShopCatalog shop, State state) {}
-
     private ShopMenu() {
     }
 
@@ -89,10 +84,7 @@ public final class ShopMenu {
 
     private static void show(CoreUi coreUi, Player player, ShopCatalog shop, State state) {
         if (!player.isOnline()) return;
-        SHOWN.put(player, new Shown(shop, state));
-        Map<String, Integer> held = shop.mode() == Mode.SELL ? held(player, shop) : Map.of();
-        Double sold = shop.tiered() ? soldToday(coreUi, player, shop) : null;
-        coreUi.open(player, build(coreUi.getGlyphs().all(), shop, state, wallet(coreUi, player), held, ShopRegistry.tiers(), sold, new Actions() {
+        coreUi.open(player, build(coreUi.getGlyphs().all(), shop, state, wallet(coreUi, player), new Actions() {
             public void go(Player p, State next) { show(coreUi, p, shop, next); }
             public void search(Player p) { askQuery(coreUi, p, shop, state); }
             public void trade(Player p, Product product, int quantity) { ShopMenu.trade(coreUi, p, shop, product, quantity, state); }
@@ -107,34 +99,6 @@ public final class ShopMenu {
         } catch (LinkageError olderCore) {
             return null;
         }
-    }
-
-    /**
-     * Today's base silver sold in tiered shops from the cache; null while unknown, in which case it is loaded in the
-     * background and the shop is redrawn once it arrives (if it is still open).
-     */
-    private static Double soldToday(CoreUi coreUi, Player player, ShopCatalog shop) {
-        if (!coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) return null;
-        try {
-            SellTiers tiers = ShopRegistry.tiers();
-            Double sold = org.crebs.coreui.menu.kokonut.DailySales.peek(player.getUniqueId(), tiers);
-            if (sold == null) org.crebs.coreui.menu.kokonut.DailySales.load(coreUi, player.getUniqueId(), tiers, () -> {
-                Shown now = SHOWN.get(player);
-                if (now != null && now.shop() == shop && stillOpen(coreUi, player)
-                        && org.crebs.coreui.menu.kokonut.DailySales.peek(player.getUniqueId(), tiers) != null)
-                    show(coreUi, player, shop, now.state());
-            });
-            return sold;
-        } catch (LinkageError olderCore) {
-            return null;
-        }
-    }
-
-    /** How many items of each product the player carries that the shop would take ({@link ShopGoods}). */
-    private static Map<String, Integer> held(Player player, ShopCatalog shop) {
-        Map<String, Integer> held = new HashMap<>();
-        for (Product p : shop.products()) held.put(p.id(), ShopGoods.held(player.getInventory(), p));
-        return held;
     }
 
     /** Native dialog with a text field, as on the title screen; "검색" reopens the list filtered. */
@@ -173,7 +137,7 @@ public final class ShopMenu {
             return;
         }
         try {
-            org.crebs.coreui.menu.kokonut.ShopTrades.trade(coreUi, player, shop, product, units, () -> {
+            org.crebs.coreui.menu.kokonut.ShopTrades.buy(coreUi, player, shop, product, units, () -> {
                 if (stillOpen(coreUi, player)) show(coreUi, player, shop, state);
             });
         } catch (LinkageError olderCore) {
@@ -187,13 +151,10 @@ public final class ShopMenu {
 
     /**
      * One frame; pure apart from the callbacks, so offline checks and the preview tool can build it with sample data.
-     * {@code wallet} is null while Core's snapshot is loading (or Core is off); {@code held} is only used by sell shops.
-     * {@code soldToday} is the player's base silver sold today in tiered shops, null while unknown (or not tiered).
+     * {@code wallet} is null while Core's snapshot is loading (or Core is off).
      */
-    static CoreMenu build(Map<String, Glyph> g, ShopCatalog shop, State state, Wallet wallet, Map<String, Integer> held,
-                          SellTiers tiers, Double soldToday, Actions act) {
+    static CoreMenu build(Map<String, Glyph> g, ShopCatalog shop, State state, Wallet wallet, Actions act) {
         Canvas c = new Canvas(g);
-        boolean sell = shop.mode() == Mode.SELL;
         List<Product> all = shop.products();
         List<Product> shown = TitleSearch.filter(all, state.query(),
                 p -> new TitleSearch.Target(-1, p.name(), String.join(" ", p.description())));
@@ -208,8 +169,8 @@ public final class ShopMenu {
             c.image("dex/ui/page_1_" + col, col * 228, 153);
         }
         c.image("menu/ui/tab", 16, 0);
-        c.item(shop.mode().icon, 20, 2);
-        c.text(shop.mode().title, 38, 6, WHITE);
+        c.item("emerald", 20, 2);
+        c.text("구매 상점", 38, 6, WHITE);
         c.image("menu/ui/tab_join", 17, 20);
         c.image("dex/ui/close", 432, 0);
         c.click(432, 0, 20, 20, act::close, null);
@@ -235,15 +196,10 @@ public final class ShopMenu {
             boolean picked = selected != null && selected.id().equals(p.id());
             c.image(picked ? "dex/ui/slot_selected" : "dex/ui/slot_normal", LEFT, y);
             c.product(p, LEFT + 2, y + 2);
-            // Price on the right with the 16 px currency icon (on the row's own text line). Buy rows: the name alone,
-            // centred; sell rows: the name and how many the player carries.
-            int have = held.getOrDefault(p.id(), 0);
-            boolean shortOf = sell ? have < 1 : wallet != null && wallet.of(p.currency()) < p.price();
-            int priceW = c.priceRight(p.currency(), p.price(), LEFT + PAGE, y + 2, !sell && shortOf ? RED : INK);
-            if (sell) {
-                c.fitted(p.name(), LEFT + 25, y + 1, PAGE - 29 - priceW, picked ? GREEN : INK);
-                c.fitted("보유 " + have + "개", LEFT + 25, y + 11, PAGE - 29 - priceW, shortOf ? RED : DIM);
-            } else c.fitted(p.name(), LEFT + 25, y + 6, PAGE - 29 - priceW, picked ? GREEN : INK);
+            // Price on the right with the 16 px currency icon (on the row's own text line), the name alone, centred.
+            boolean shortOf = wallet != null && wallet.of(p.currency()) < p.price();
+            int priceW = c.priceRight(p.currency(), p.price(), LEFT + PAGE, y + 2, shortOf ? RED : INK);
+            c.fitted(p.name(), LEFT + 25, y + 6, PAGE - 29 - priceW, picked ? GREEN : INK);
             c.click(LEFT, y, PAGE, 20, pl -> act.go(pl, state.select(p)),
                     HoverEvent.showText(Component.text(p.name() + " · 1개 " + p.currency().format(p.price()) + " " + p.currency().label)));
         }
@@ -257,23 +213,20 @@ public final class ShopMenu {
             c.centered("상품을 고르면 내용이 보여요", RIGHT, PAGE, 140, DIM);
             return c.b.build();
         }
-        int have = held.getOrDefault(selected.id(), 0);
         c.fitted(selected.name(), RIGHT, TOP, PAGE - 50, INK);
-        c.right(selected.currency().label + " " + shop.mode().verb, RIGHT + PAGE, TOP, DIM);
+        c.right(selected.currency().label + " 구매", RIGHT + PAGE, TOP, DIM);
         // Label text stays off a line's last pixel row (y % 9 == 8): the client clips labels placed there.
         c.image("menu/ui/well", RIGHT, 45);
         c.product(selected, RIGHT + 10, 56);
-        c.text(sell ? "1개 매입가" : "1개 가격", RIGHT + 44, 49, DIM);
+        c.text("1개 가격", RIGHT + 44, 49, DIM);
         c.priceRight(selected.currency(), selected.price(), RIGHT + PAGE, 45, INK);
-        c.text(sell ? "보유" : "재고", RIGHT + 44, 67, DIM);
-        if (sell) c.right(have + "개", RIGHT + PAGE, 67, have < 1 ? RED : INK);
-        else c.right("제한 없음", RIGHT + PAGE, 67, INK);
+        c.text("재고", RIGHT + 44, 67, DIM);
+        c.right("제한 없음", RIGHT + PAGE, 67, INK);
         for (int i = 0; i < selected.description().size() && i < 2; i++)
             c.fitted(selected.description().get(i), RIGHT, 92 + i * 11, PAGE, BODY);
 
-        // Quantity = item count: -10 · -1 · [n] · +1 · +10. A sell shop cannot go past what the player carries.
-        int max = sell ? Math.clamp(have, 1, MAX_QUANTITY) : MAX_QUANTITY;
-        int q = Math.min(state.quantity(), max), y = 126;
+        // Quantity = item count: -10 · -1 · [n] · +1 · +10.
+        int max = MAX_QUANTITY, q = Math.min(state.quantity(), max), y = 126;
         c.image("shop/ui/divider_200", RIGHT, 121);
         c.text("수량", RIGHT, y + 6, DIM);
         int x = RIGHT + PAGE - 140;
@@ -284,17 +237,13 @@ public final class ShopMenu {
         c.button("paper", 20, "+", x + 92, y, INK, q < max ? pl -> act.go(pl, state.quantity(Math.min(max, q + 1))) : null);
         c.button("paper", 24, "+10", x + 116, y, INK, q < max ? pl -> act.go(pl, state.quantity(Math.min(max, q + 10))) : null);
 
-        // Tiered sell shops pay the daily bracket rate (SellTiers); the row prices stay the base price.
-        boolean tiered = shop.tieredFor(selected);
-        double gross = selected.price() * q;
-        double total = tiered && soldToday != null ? tiers.payout(soldToday, gross) : gross;
+        double total = selected.price() * q;
         double balance = wallet == null ? Double.NaN : wallet.of(selected.currency());
-        boolean ok = sell ? have >= q : wallet != null && balance >= total;
-        c.text(sell ? (total + 0.005 < gross ? "받는 금액 · 구간 적용" : "받는 금액") : "합계", RIGHT, 158, DIM);
-        c.priceRight(selected.currency(), total, RIGHT + PAGE, 154, !sell && wallet != null && !ok ? RED : sell ? GREEN : INK);
-        c.text(sell ? "판매 후 잔액" : "구매 후 잔액", RIGHT, 176, DIM);
+        boolean ok = wallet != null && balance >= total;
+        c.text("합계", RIGHT, 158, DIM);
+        c.priceRight(selected.currency(), total, RIGHT + PAGE, 154, wallet != null && !ok ? RED : INK);
+        c.text("구매 후 잔액", RIGHT, 176, DIM);
         if (wallet == null) c.right("확인 중", RIGHT + PAGE, 176, DIM);
-        else if (sell) c.priceRight(selected.currency(), balance + total, RIGHT + PAGE, 172, INK);
         else if (ok) c.priceRight(selected.currency(), balance - total, RIGHT + PAGE, 172, INK);
         else c.right(selected.currency().format(total - balance) + " " + selected.currency().label + " 부족", RIGHT + PAGE, 176, RED);
 
@@ -310,40 +259,10 @@ public final class ShopMenu {
             c.fitted(value, cx + 18, 220, 44, currencies[i] == selected.currency() ? INK : DIM);
         }
 
-        // Daily sell tier (tiered shops): today's base sales against the current bracket's end, and its rate.
-        if (shop.tiered()) {
-            String line;
-            TextColor colour = DIM;
-            if (soldToday == null) line = "오늘 판매액 확인 중";
-            else {
-                SellTiers.Tier tier = tiers.at(soldToday);
-                line = "오늘 판매액 " + Currency.SILVER.format(soldToday)
-                        + (tier.until() == Double.POSITIVE_INFINITY ? "" : " / " + Currency.SILVER.format(tier.until()))
-                        + " · 단가 " + Math.round(tier.rate() * 100) + "%";
-                if (tier.rate() < 1) colour = RED;
-            }
-            c.fitted(line, RIGHT, 240, PAGE, colour);
-            c.click(RIGHT, 238, PAGE, 12, pl -> { }, HoverEvent.showText(Component.text(tiers.describe()
-                    + "\n농산물·축산물 판매액을 합산합니다. 광물·물고기는 제외.")));
-        }
-
-        // Buy shops: one 100 px button. Sell shops: "전체 판매" and "판매하기" side by side, 98 px each, where
-        // "전체 판매" sells every plain item of this product the player carries (not limited to the quantity field).
-        int bw = sell ? 98 : 100, bx = RIGHT + PAGE - bw;
-        if (!sell && wallet == null) c.button("off", bw, "잔액 확인 중", bx, BUTTON_Y, DIM, null);
-        else if (!ok) c.button("off", bw, sell ? "보유 부족" : "잔액 부족", bx, BUTTON_Y, RED, null);
-        else c.button("green", bw, shop.mode().button, bx, BUTTON_Y, WHITE, pl -> act.trade(pl, selected, q));
-        if (sell) {
-            if (have < 1) c.button("off", bw, "전체 판매", RIGHT, BUTTON_Y, DIM, null);
-            else {
-                c.button("green", bw, "전체 판매", RIGHT, BUTTON_Y, WHITE, null);
-                double whole = selected.price() * have;
-                double pay = tiered && soldToday != null ? tiers.payout(soldToday, whole) : whole;
-                c.click(RIGHT, BUTTON_Y, bw, 20, pl -> act.trade(pl, selected, have), HoverEvent.showText(Component.text(
-                        "보유한 " + selected.name() + " " + have + "개 모두 판매\n+" + selected.currency().format(pay)
-                                + " " + selected.currency().label + (pay + 0.005 < whole ? " (판매 단가 구간 적용)" : ""))));
-            }
-        }
+        int bw = 100, bx = RIGHT + PAGE - bw;
+        if (wallet == null) c.button("off", bw, "잔액 확인 중", bx, BUTTON_Y, DIM, null);
+        else if (!ok) c.button("off", bw, "잔액 부족", bx, BUTTON_Y, RED, null);
+        else c.button("green", bw, "구매하기", bx, BUTTON_Y, WHITE, pl -> act.trade(pl, selected, q));
         return c.b.build();
     }
 

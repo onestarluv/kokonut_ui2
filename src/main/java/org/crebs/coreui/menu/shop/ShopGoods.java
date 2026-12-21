@@ -4,7 +4,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.crebs.coreui.menu.shop.ShopCatalog.Goods;
@@ -17,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Which inventory items a product stands for, for sell shops. Only the 36 storage slots count (as before).
+ * Which items a product stands for: what a buy shop hands out and what the sell price list ({@link SellPrices}) matches.
  * <ul>
  *   <li>Vanilla: a plain stack ({@code isSimilar} to a fresh item), so named, enchanted or plugin items never match.</li>
  *   <li>Nexo: the item's Nexo id ({@code NexoItems.idFromItem}); nothing matches while Nexo is off.</li>
@@ -65,32 +64,6 @@ public final class ShopGoods {
             }
             case FISH -> null;
         };
-    }
-
-    /** How many matching items the storage slots hold. */
-    public static int held(PlayerInventory inventory, Product product) {
-        int count = 0;
-        for (ItemStack item : inventory.getStorageContents()) if (matches(product, item)) count += item.getAmount();
-        return count;
-    }
-
-    /**
-     * Takes {@code count} matching items from the storage slots and returns what was taken (so a failed payout can
-     * give the very same items back); null and nothing taken when there are fewer than {@code count}.
-     */
-    public static List<ItemStack> remove(PlayerInventory inventory, Product product, int count) {
-        if (held(inventory, product) < count) return null;
-        List<ItemStack> taken = new ArrayList<>();
-        int slots = inventory.getStorageContents().length; // storage slots are inventory slots 0..35
-        for (int slot = 0; slot < slots && count > 0; slot++) {
-            ItemStack item = inventory.getItem(slot);
-            if (!matches(product, item)) continue;
-            int take = Math.min(count, item.getAmount());
-            count -= take;
-            taken.add(item.asQuantity(take));
-            inventory.setItem(slot, take == item.getAmount() ? null : item.asQuantity(item.getAmount() - take));
-        }
-        return taken;
     }
 
     private static String nexoId(ItemStack stack) {

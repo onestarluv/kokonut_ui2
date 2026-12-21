@@ -8,25 +8,13 @@ import java.util.*;
 import java.util.function.Consumer;
 
 /**
- * One shop for {@link ShopMenu}: a flat product list (no categories) and a {@link Mode}. A shop either only sells to
- * players ({@link Mode#BUY}, the player pays) or only buys from them ({@link Mode#SELL}, the player is paid). Every
- * product names its own currency. Shops are read from {@code plugins/Kokonut_UI/shops.yml} ({@link #loadAll}).
- * A sell shop with {@code tiered} counts its silver payouts towards the player's daily sell tiers ({@link SellTiers}).
+ * One entry of {@code plugins/Kokonut_UI/shops.yml} ({@link #loadAll}): a flat product list (no categories) and a
+ * {@link Mode}. {@link Mode#BUY} is a shop players buy from ({@link ShopMenu}). {@link Mode#SELL} is not a shop: it is a
+ * price list for what the shipping bin pays ({@link SellPrices}). Every product names its own currency.
  */
-public record ShopCatalog(String id, String name, Mode mode, boolean tiered, List<Product> products) {
-    /** Labels follow the player's point of view: in a BUY shop the player buys. */
-    public enum Mode {
-        BUY("구매 상점", "emerald", "구매", "구매하기"), SELL("판매 상점", "hopper", "판매", "판매하기");
-
-        public final String title, icon, verb, button;
-
-        Mode(String title, String icon, String verb, String button) {
-            this.title = title;
-            this.icon = icon;
-            this.verb = verb;
-            this.button = button;
-        }
-    }
+public record ShopCatalog(String id, String name, Mode mode, List<Product> products) {
+    /** {@code BUY}: a shop the player buys from. {@code SELL}: a price list for the shipping bin. */
+    public enum Mode { BUY, SELL }
 
     /** The three Kokonut currencies; {@code icon} is the main menu's 16 px currency glyph ({@code art/icons}). */
     public enum Currency {
@@ -53,7 +41,7 @@ public record ShopCatalog(String id, String name, Mode mode, boolean tiered, Lis
     /**
      * What a product trades. {@code VANILLA}: a plain vanilla item (no custom meta), key = item key. {@code NEXO}: any
      * item whose Nexo id is the key (e.g. Kokonut_Contents crops). {@code FISH}: any Kokonut-Fishing fish of the grade in
-     * the key (common … mystic). Vanilla and Nexo goods can be bought from a shop; fish are sell-only.
+     * the key (common … mystic). Vanilla and Nexo goods can be bought from a shop; fish only appear in price lists.
      */
     public record Goods(Kind kind, String key) {
         public enum Kind { VANILLA, NEXO, FISH }
@@ -69,7 +57,7 @@ public record ShopCatalog(String id, String name, Mode mode, boolean tiered, Lis
 
     /**
      * One product, always traded one item at a time: {@code price} is per item (paid by the player in a BUY shop,
-     * paid to the player in a SELL shop) and the screen's quantity is the item count. {@code item} is the vanilla item
+     * paid by the shipping bin in a SELL list) and the screen's quantity is the item count. {@code item} is the vanilla item
      * key drawn as the icon ({@code item/<key>}; without one a Nexo product shows its own {@code nexo/<id>} icon, else "?"); {@code goods} is what is actually traded.
      * {@code description} lines are drawn as they are (two lines, under about 200 px).
      */
@@ -102,11 +90,6 @@ public record ShopCatalog(String id, String name, Mode mode, boolean tiered, Lis
         products = List.copyOf(products);
     }
 
-    /** Whether selling {@code product} here counts towards (and is cut by) the daily sell tiers: silver only. */
-    public boolean tieredFor(Product product) {
-        return tiered && mode == Mode.SELL && product.currency() == Currency.SILVER;
-    }
-
     /**
      * Reads every shop under {@code shops:}. Invalid products (unknown item, bad price or amount, fractional gold or
      * kokonut price) are skipped and reported through {@code warn}, so one typo does not take a whole shop down.
@@ -133,8 +116,6 @@ public record ShopCatalog(String id, String name, Mode mode, boolean tiered, Lis
                 warn.accept("shops." + id + ".mode must be buy or sell");
                 continue;
             }
-            boolean tiered = s.getBoolean("daily-tier", false);
-            if (tiered && mode != Mode.SELL) warn.accept("shops." + id + ".daily-tier only applies to sell shops");
             List<Product> products = new ArrayList<>();
             List<Map<?, ?>> raw = s.getMapList("products");
             for (int i = 0; i < raw.size(); i++) {
@@ -162,7 +143,7 @@ public record ShopCatalog(String id, String name, Mode mode, boolean tiered, Lis
                 products.add(new Product(goods.key() + "#" + i, icon, name == null ? goods.key() : String.valueOf(name),
                         price, currency, description, goods));
             }
-            shops.put(id, new ShopCatalog(id, s.getString("name", id), mode, tiered && mode == Mode.SELL, products));
+            shops.put(id, new ShopCatalog(id, s.getString("name", id), mode, products));
         }
         return shops;
     }

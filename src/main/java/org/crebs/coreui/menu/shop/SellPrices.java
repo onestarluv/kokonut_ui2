@@ -9,13 +9,12 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * What an item sells for in the sell shops, looked up from tables built once per {@link ShopRegistry#load} (so the
- * packet thread never walks the shop lists). When several sell shops take the same item the highest base price wins.
+ * What an item sells for in the shipping bin: the {@code mode: sell} price lists of shops.yml, looked up from tables built once per {@link ShopRegistry#load} (so the
+ * packet thread never walks the shop lists). When several lists have the same item the highest base price wins.
  * {@link #find} is safe on any thread: the tables are immutable and swapped in one write.
  */
 public final class SellPrices {
-    /** A sell product and whether daily tiers apply to it. */
-    public record Price(Product product, boolean tiered) {}
+    public record Price(Product product) {}
 
     private record Tables(Map<Material, Price> vanilla, Map<String, Price> nexo, Map<String, Price> fish) {}
 
@@ -30,7 +29,7 @@ public final class SellPrices {
         for (ShopCatalog shop : shops) {
             if (shop.mode() != Mode.SELL) continue;
             for (Product product : shop.products()) {
-                Price price = new Price(product, shop.tieredFor(product));
+                Price price = new Price(product);
                 switch (product.goods().kind()) {
                     case VANILLA -> {
                         Material type = product.material();
@@ -53,7 +52,7 @@ public final class SellPrices {
         return t.vanilla().isEmpty() && t.nexo().isEmpty() && t.fish().isEmpty();
     }
 
-    /** The sell price of any fish of {@code grade} ("common" … "mystic"), or null when no sell shop takes it. Any thread. */
+    /** The sell price of any fish of {@code grade} ("common" … "mystic"), or null when no price list has it. Any thread. */
     public static Price fish(String grade) {
         return tables.fish().get(grade);
     }

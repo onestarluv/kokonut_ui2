@@ -52,7 +52,7 @@ import java.util.logging.Level;
  * (default 5 minutes, {@code shipping-bin.interval-seconds}): 6:00, 6:05, 6:10 … 6:55, so a stack put in at 6:03
  * sells at 6:05 together with everything else waiting ({@link #nextSale}). Anyone can use any bin; only the last stack a player put into a bin can be taken back before it sells.
  * <ul>
- *   <li>Prices: the base sell price from {@code shops.yml} ({@link SellPrices}), without the daily sell tiers.
+ *   <li>Prices: the base sell price from {@code shops.yml} ({@link SellPrices}).
  *       Fixed when the stack goes in.</li>
  *   <li>Storage: {@code plugins/Kokonut_UI/shipping-bins.yml} on this server (bins are blocks of this server). Every
  *       change is written by one worker thread; a sale is written before it is paid, so a crash never pays twice.</li>

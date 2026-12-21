@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.zip.ZipFile;
 
 /**
- * Offline preview of ShopMenu and QuestMenu: builds real frames with ShopMenu.build (the "general" and "farm" shops of shops.yml, sample wallet and inventory) and paints the
+ * Offline preview of ShopMenu and QuestMenu: builds real frames with ShopMenu.build (the "silver" shop of shops.yml, sample wallet) and paints the
  * resulting elements to PNG. Bundled glyphs come from src/main/resources/bundled-glyphs, vanilla item icons from the
  * client jar, text from galmuri11.ttf (approximate: the client's TTF rasterizer and line offsets differ slightly).
  * Hotspots are outlined in faint red when the last argument is "hotspots".
@@ -103,27 +103,22 @@ public class MenuPreview {
                 java.util.function.Consumer.class, java.util.function.Predicate.class).invoke(null, yaml,
                 (java.util.function.Consumer<String>) System.out::println,
                 (java.util.function.Predicate<String>) key -> VANILLA.containsKey("item/" + key));
-        Object buyShop = shops.get("general"), sellShop = shops.get("farm");
+        Object buyShop = shops.get("silver");
         Constructor<?> newState = state.getDeclaredConstructor(String.class, int.class, String.class, int.class);
         newState.setAccessible(true);
         Object purse = wallet.getConstructor(double.class, long.class, long.class).newInstance(1234.5, 18L, 7L);
         Object noop = Proxy.newProxyInstance(menu.getClassLoader(), new Class<?>[]{actions}, (p, m, a) -> null);
-        Class<?> tiersType = Class.forName("org.crebs.coreui.menu.shop.SellTiers");
-        Object tiers = tiersType.getField("DEFAULT").get(null);
-        Method build = menu.getDeclaredMethod("build", Map.class, catalog, state, wallet, Map.class, tiersType, Double.class, actions);
+        Method build = menu.getDeclaredMethod("build", Map.class, catalog, state, wallet, actions);
         build.setAccessible(true);
-        Map<String, Integer> held = Map.of("wheat#0", 70, "carrot#1", 9, "potato#2", 33, "cod#8", 8, "raw_iron#10", 40);
 
+        Object poor = wallet.getConstructor(double.class, long.class, long.class).newInstance(320.0, 0L, 0L);
         Object[][] frames = {
-                {"buy", buyShop, newState.newInstance("", 0, "lantern#5", 3), purse, Map.of()},
-                {"buy-search", buyShop, newState.newInstance("ㅂㄷ", 0, null, 1), purse, Map.of()},
-                {"buy-short", buyShop, newState.newInstance("", 2, "elytra#15", 1), purse, Map.of()},
-                {"sell", sellShop, newState.newInstance("", 0, "wheat#0", 4), purse, held, 1250.0},
-                {"sell-tier", sellShop, newState.newInstance("", 0, "wheat#0", 64), purse, held, 3150.0},
-                {"sell-loading", sellShop, newState.newInstance("", 0, "carrot#1", 1), null, held},
+                {"buy", buyShop, newState.newInstance("", 0, "orange_sapling#1", 2), purse},
+                {"buy-search", buyShop, newState.newInstance("ㅂㅅ", 0, null, 1), purse},
+                {"buy-short", buyShop, newState.newInstance("", 0, "kiwi_sapling#3", 1), poor},
         };
         for (Object[] f : frames) {
-            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, f[1], f[2], f[3], f[4], tiers, f.length > 5 ? f[5] : null, noop);
+            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, f[1], f[2], f[3], noop);
             String file = out + "-" + f[0] + ".png";
             render(m, hotspots, new File(file));
             System.out.println("wrote " + file + " (" + m.getElements().size() + " elements)");

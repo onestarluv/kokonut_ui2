@@ -14,9 +14,7 @@ import org.crebs.coreui.menu.shop.ShopCatalog;
 import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
 import org.crebs.coreui.menu.shop.ShopCatalog.Mode;
 import org.crebs.coreui.menu.shop.ShopCatalog.Product;
-import org.crebs.coreui.menu.shop.SellTiers;
 import org.crebs.coreui.menu.shop.ShopGoods;
-import org.crebs.coreui.menu.shop.ShopRegistry;
 
 import java.util.*;
 import java.util.logging.Level;
@@ -24,11 +22,10 @@ import java.util.logging.Level;
 /**
  * Shop trades through Kokonut-Core's currency API. Core's take/add calls hit the database, so they run off the main
  * thread (as Core's own /재화 command does); inventory changes stay on the main thread.
- * <ul>
- *   <li>Buy: check inventory space → take the currency (Core refuses when the balance is short) → give the items.
- *       If the player left in between, the payment is refunded.</li>
- *   <li>Sell: take the plain items from the storage slots → add the currency. If paying fails the items go back.</li>
- * </ul>
+ * Buying: check inventory space → take the currency (Core refuses when the balance is short) → give the items. If the
+ * player left in between, the payment is refunded. Players sell only through the shipping bin
+ * ({@link org.crebs.coreui.menu.shipping.ShippingBins}); shops never buy from them.
+ * <p>
  * One trade per player at a time. Only load this class after confirming Kokonut-Core is enabled.
  */
 public final class ShopTrades {
@@ -41,16 +38,15 @@ public final class ShopTrades {
         return BUSY.contains(player.getUniqueId());
     }
 
-    /** Trades {@code units} single items; {@code done} runs on the main thread when it has finished (or failed). */
-    public static void trade(CoreUi plugin, Player player, ShopCatalog shop, Product product, int units, Runnable done) {
-        if (units < 1) { done.run(); return; }
+    /** Buys {@code units} single items; {@code done} runs on the main thread when it has finished (or failed). */
+    public static void buy(CoreUi plugin, Player player, ShopCatalog shop, Product product, int units, Runnable done) {
+        if (units < 1 || shop.mode() != Mode.BUY) { done.run(); return; }
         if (!BUSY.add(player.getUniqueId())) return;
         int count = units;
         double total = total(product.currency(), product.price() * units);
         UUID id = player.getUniqueId();
         var context = new CurrencyChangeContext("shop:" + shop.id(),
-                "상점 " + shop.mode().verb + " " + shop.name() + " · " + product.name() + " " + count + "개", id);
-        if (shop.mode() == Mode.SELL) { sell(plugin, player, shop, product, count, total, context, done); return; }
+                "상점 구매 " + shop.name() + " · " + product.name() + " " + count + "개", id);
         ItemStack plain = ShopGoods.create(product);
         if (plain == null) {
             finish(player, false, "지금은 이 상품을 살 수 없습니다. 잠시 후 다시 시도해 주십시오.", done);
@@ -70,74 +66,6 @@ public final class ShopTrades {
                 finish(player, true, product.name() + " " + count + "개를 샀습니다. (-" + product.currency().format(total) + " " + product.currency().label + ")", done);
             });
         }
-    }
-
-    /**
-     * Sell: take the matching items, then (off the main thread) count the base total towards today's sales when the
-     * shop is tiered and pay what the tiers allow. If paying fails the sales count is undone and the same items go back.
-     */
-    private static void sell(CoreUi plugin, Player player, ShopCatalog shop, Product product, int count, double gross,
-                             CurrencyChangeContext context, Runnable done) {
-        UUID id = player.getUniqueId();
-        List<ItemStack> taken = ShopGoods.remove(player.getInventory(), product, count);
-        if (taken == null) {
-            finish(player, false, product.name() + "이(가) " + count + "개 필요합니다.", done);
-            return;
-        }
-        boolean tiered = shop.tieredFor(product);
-        SellTiers tiers = ShopRegistry.tiers();
-        async(plugin, () -> {
-            double pay = gross;
-            if (tiered) {
-                double after = DailySales.add(plugin, id, tiers, gross);
-                pay = tiers.payout(after - gross, gross);
-            }
-            try {
-                if (pay > 0) add(id, product.currency(), pay, context);
-            } catch (RuntimeException failure) {
-                if (tiered) DailySales.add(plugin, id, tiers, -gross);
-                throw failure;
-            }
-            return pay;
-        }, (pay, error) -> {
-            if (error != null) {
-                if (player.isOnline()) giveBack(player, taken);
-                else returnByMail(plugin, id, player.getName(), product.name(), count, taken);
-                finish(player, false, "정산 중 오류가 나서 아이템을 돌려드렸습니다.", done);
-                return;
-            }
-            if (tiered) SellPriceLore.refresh(player); // 구간이 바뀌었을 수 있다
-            String label = product.currency().label;
-            String note = pay + 0.005 < gross
-                    ? " · 판매 단가 구간 적용, 기본 " + product.currency().format(gross) + " " + label : "";
-            finish(player, true, product.name() + " " + count + "개를 팔았습니다. (+" + product.currency().format(pay) + " " + label + note + ")", done);
-        });
-    }
-
-    /**
-     * The player left while a failed sale was being settled: mail the items back. If the mailbox is missing or refuses,
-     * the items are logged in full (Base64 of {@link ItemStack#serializeItemsAsBytes}) so an operator can restore them.
-     */
-    private static void returnByMail(CoreUi plugin, UUID id, String name, String product, int count, List<ItemStack> taken) {
-        String bundle = "판매 취소 반환: " + product + " " + count + "개";
-        java.util.concurrent.CompletableFuture<Boolean> sent;
-        if (plugin.getServer().getPluginManager().isPluginEnabled("Kokonut-Mail")) {
-            sent = MailBridge.returnItems(plugin.getServer(), id, taken, bundle, "shop-return:" + UUID.randomUUID());
-        } else {
-            sent = java.util.concurrent.CompletableFuture.completedFuture(false);
-        }
-        String backup = Base64.getEncoder().encodeToString(ItemStack.serializeItemsAsBytes(taken));
-        sent.thenAccept(ok -> {
-            if (ok) plugin.getLogger().warning("Shop sell payout failed while " + name + " (" + id + ") was offline; "
-                    + count + " " + product + " were mailed back");
-            else plugin.getLogger().severe("Shop sell payout failed while " + name + " (" + id + ") was offline and the items "
-                    + "could not be mailed; restore by hand. items(base64)=" + backup);
-        });
-    }
-
-    private static void giveBack(Player player, List<ItemStack> items) {
-        for (ItemStack rest : player.getInventory().addItem(items.toArray(ItemStack[]::new)).values())
-            player.getWorld().dropItemNaturally(player.getLocation(), rest);
     }
 
     private static double total(Currency currency, double raw) {

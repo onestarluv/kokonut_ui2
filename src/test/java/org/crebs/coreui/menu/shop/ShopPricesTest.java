@@ -13,7 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The bundled shops.yml price sheet (Sunlit Valley 위키 기본가, 2026-11-29) and the daily sell tiers. */
+/** The bundled shops.yml price sheet (Sunlit Valley 위키 기본가, 2026-11-29): one buy shop and the shipping bin price lists. */
 class ShopPricesTest {
     private static YamlConfiguration bundled() {
         var in = ShopPricesTest.class.getResourceAsStream("/shops.yml");
@@ -31,11 +31,6 @@ class ShopPricesTest {
         Map<String, ShopCatalog> shops = ShopCatalog.loadAll(bundled(), warnings::add, item -> true);
         assertEquals(List.of(), warnings);
         assertEquals(List.of("silver", "farm", "ranch", "mine", "fish", "cooking"), List.copyOf(shops.keySet()));
-        // Daily sell tiers are off: no shop uses them (2026-11-29).
-        assertTrue(shops.values().stream().noneMatch(ShopCatalog::tiered));
-        assertFalse(shops.get("mine").tiered());
-        assertFalse(shops.get("fish").tiered());
-        assertFalse(shops.get("cooking").tiered());
         // The only buy shop is the silver shop: the four fruit saplings, 500 silver each.
         assertTrue(shops.values().stream().allMatch(s -> (s.mode() == ShopCatalog.Mode.BUY) == s.id().equals("silver")));
         ShopCatalog silver = shops.get("silver");
@@ -69,8 +64,6 @@ class ShopPricesTest {
         assertEquals(6000, product(fish, "legendary").price());
         assertEquals(190, product(cooking, "cook_hamburger").price());
         assertEquals(Goods.Kind.NEXO, product(cooking, "cook_noir_wine").goods().kind());
-        assertFalse(fish.tieredFor(product(fish, "common")));
-        assertFalse(farm.tieredFor(product(farm, "wheat")));
     }
 
     @Test
@@ -82,23 +75,5 @@ class ShopPricesTest {
         List<String> warnings = new ArrayList<>();
         assertTrue(ShopCatalog.loadAll(yaml, warnings::add, i -> true).get("x").products().isEmpty());
         assertEquals(2, warnings.size());
-    }
-
-    @Test
-    void tiersSplitASaleAcrossBrackets() {
-        SellTiers t = SellTiers.DEFAULT;
-        assertEquals(300, t.payout(0, 300));
-        assertEquals(100 + 50, t.payout(3100, 200));           // 100 at 100 %, 100 at 50 %
-        assertEquals(1600 + 10, t.payout(6400 - 3200, 3300));  // 3,200 at 50 %, 100 at 10 %
-        assertEquals(4800, t.payout(0, 6400));                 // the full-rate cap from 기획서 8절
-        assertEquals(1, t.payout(10000, 10));
-        assertEquals(1, t.index(3200));
-        assertEquals(2, t.index(7000));
-    }
-
-    @Test
-    void tiersFallBackToDefaultsWhenTheSheetHasNone() {
-        SellTiers t = SellTiers.load(bundled(), w -> fail(w));
-        assertEquals(SellTiers.DEFAULT, t);
     }
 }

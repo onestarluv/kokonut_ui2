@@ -26,9 +26,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.menu.kokonut.PlayerSettings.Setting;
 import org.crebs.coreui.menu.shop.SellPrices;
-import org.crebs.coreui.menu.shop.SellTiers;
 import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
-import org.crebs.coreui.menu.shop.ShopRegistry;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.MethodHandle;
@@ -36,7 +34,6 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,13 +42,12 @@ import java.util.UUID;
 import java.util.logging.Level;
 
 /**
- * 인벤토리 아이템 설명(로어)에 상점 판매가를 붙여 보여준다. 실제 아이템에는 아무것도 쓰지 않고, 클라이언트로 나가는
+ * 인벤토리 아이템 설명(로어)에 판매 상자 판매가를 붙여 보여준다. 실제 아이템에는 아무것도 쓰지 않고, 클라이언트로 나가는
  * 인벤토리 패킷(창 전체 · 칸 하나 · 커서 · 플레이어 인벤토리 칸)의 아이템 복사본에만 줄을 더한다. 툴팁 테두리가
  * 없던 아이템에는 리소스팩 테두리 {@code minecraft:common} 도 붙인다.
  * <ul>
- *   <li>가격: {@link SellPrices} (상점 불러올 때 만든 표). 하루 판매 단가 구간이 걸린 상품은 {@link DailySales} 캐시의
- *       오늘 누적 판매액으로 지금 구간 비율을 곱한다 (Core 가 없으면 기본가).</li>
- *   <li>갱신: 상점 다시 불러오기, 판매 직후, 날짜가 바뀔 때, 설정을 바꿀 때 {@code updateInventory()} 로 다시 보낸다.</li>
+ *   <li>가격: {@link SellPrices} (shops.yml 을 불러올 때 만든 표).</li>
+ *   <li>갱신: 시세표 다시 불러오기, 접속, 설정을 바꿀 때 {@code updateInventory()} 로 다시 보낸다.</li>
  *   <li>크리에이티브 모드에는 붙이지 않는다. 크리에이티브 클라이언트는 보이는 아이템을 그대로 서버로 보내므로, 들어오는
  *       크리에이티브 칸 패킷에서 붙인 줄을 지운다 ({@link #MARK} 에 붙인 줄 수를 적어 둔다).</li>
  *   <li>플레이어 설정 {@link Setting#SELL_PRICE} 로 끌 수 있다.</li>
@@ -74,14 +70,12 @@ public final class SellPriceLore implements Listener {
     /** 리소스팩 툴팁 테두리 {@code gui/sprites/tooltip/common_background|frame}. */
     private static final Key STYLE = Key.key("minecraft", "common");
     private static final TextColor AMOUNT = TextColor.color(0xFFE08A),
-            ICON = TextColor.color(0xFFFFFF), CUT = TextColor.color(0xE07060);
+            ICON = TextColor.color(0xFFFFFF);
 
     private static volatile boolean active;
     private static volatile boolean warned;
     private static volatile boolean wireDiffLogged;
     private static volatile CoreUi plugin;
-    private static boolean core;
-    private static LocalDate day;
 
     private static Class<?> contentType, slotType, cursorType, inventoryType, creativeType;
     private static MethodHandle toBukkit, toNms;
@@ -104,8 +98,6 @@ public final class SellPriceLore implements Listener {
 
     public static void enable(CoreUi coreUi) {
         plugin = coreUi;
-        core = coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Core");
-        day = ShopRegistry.tiers().today();
         coreUi.getServer().getPluginManager().registerEvents(new SellPriceLore(), coreUi);
         try {
             lookup();
@@ -129,15 +121,7 @@ public final class SellPriceLore implements Listener {
             active = true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             coreUi.getLogger().log(Level.WARNING, "판매가 로어를 붙일 수 없습니다 (패킷 연결 실패)", failure);
-            return;
         }
-        // 날짜가 바뀌면 구간이 처음으로 돌아가므로 다시 보낸다
-        coreUi.getServer().getScheduler().runTaskTimer(coreUi, () -> {
-            LocalDate today = ShopRegistry.tiers().today();
-            if (today.equals(day)) return;
-            day = today;
-            for (Player player : Bukkit.getOnlinePlayers()) reload(player);
-        }, 20L * 60, 20L * 60);
     }
 
     public static void disable() {
@@ -160,15 +144,11 @@ public final class SellPriceLore implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) player.updateInventory();
     }
 
-    /** 오늘 판매액을 다시 읽은 다음 다시 보낸다. */
-    private static void reload(Player player) {
-        if (core) DailySales.load(plugin, player.getUniqueId(), ShopRegistry.tiers(), () -> refresh(player));
-        else refresh(player);
-    }
-
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        if (active && core) reload(event.getPlayer());
+        Player player = event.getPlayer();
+        // 접속하면서 나간 첫 인벤토리에는 줄이 빠졌을 수 있어 한 번 더 보낸다
+        if (active) plugin.getServer().getScheduler().runTaskLater(plugin, () -> refresh(player), 5L);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -554,7 +534,7 @@ public final class SellPriceLore implements Listener {
         return hashes;
     }
 
-    private record Viewer(UUID id, double sold, @Nullable Hashing hashing, Map<Object, Object> hashes) {}
+    private record Viewer(@Nullable Hashing hashing, Map<Object, Object> hashes) {}
 
     /** 판매가를 붙여 보여줄 플레이어 (설정 켜짐 · 크리에이티브 아님), 아니면 null. */
     private static @Nullable Viewer viewer(Channel channel) throws ReflectiveOperationException {
@@ -567,7 +547,7 @@ public final class SellPriceLore implements Listener {
         if (!PlayerSettings.on(id, Setting.SELL_PRICE)) return null;
         Player player = Bukkit.getPlayer(id);
         if (player == null || player.getGameMode() == GameMode.CREATIVE) return null;
-        return new Viewer(id, core ? Sales.sold(id) : 0, hasher(channel, player), hashes(channel));
+        return new Viewer(hasher(channel, player), hashes(channel));
     }
 
     /** 판매가 줄을 붙인 NMS 아이템 복사본, 붙일 것이 없으면 {@code nms} 그대로. */
@@ -576,7 +556,6 @@ public final class SellPriceLore implements Listener {
         if (item.getType().isAir()) return nms;
         SellPrices.Price price = SellPrices.find(item);
         if (price == null || price.product().price() <= 0) return nms;
-        double rate = price.tiered() ? ShopRegistry.tiers().at(viewer.sold()).rate() : 1;
         List<Component> lore = new ArrayList<>();
         ItemLore old = item.getData(DataComponentTypes.LORE);
         if (old != null) lore.addAll(old.lines());
@@ -585,7 +564,7 @@ public final class SellPriceLore implements Listener {
             lore.add(Component.empty());
             added++;
         }
-        lore.add(line(price.product().currency(), price.product().price() * rate, rate));
+        lore.add(line(price.product().currency(), price.product().price()));
         item.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
         boolean style = !item.hasData(DataComponentTypes.TOOLTIP_STYLE);
         if (style) item.setData(DataComponentTypes.TOOLTIP_STYLE, STYLE);
@@ -605,8 +584,8 @@ public final class SellPriceLore implements Listener {
      */
     static final String SILVER_ICON = "$", GOLD_ICON = "₩";
 
-    /** "$1.2" (은화·금화는 아이콘 글자 + 금액), 구간이 깎였으면 "(50%)". */
-    static Component line(Currency currency, double amount, double rate) {
+    /** "$1.2" (은화·금화는 아이콘 글자 + 금액). */
+    static Component line(Currency currency, double amount) {
         double rounded = currency.whole() ? Math.round(amount) : Math.round(amount * 100) / 100.0;
         var text = Component.text().decoration(TextDecoration.ITALIC, false);
         String icon = switch (currency) {
@@ -621,7 +600,6 @@ public final class SellPriceLore implements Listener {
         } else {
             text.append(Component.text(currency.format(rounded) + " " + currency.label, AMOUNT));
         }
-        if (rate < 1) text.append(Component.text(" (" + Math.round(rate * 100) + "%)", CUT));
         return text.build();
     }
 
@@ -665,15 +643,6 @@ public final class SellPriceLore implements Listener {
         if (warned) return;
         warned = true;
         plugin.getLogger().log(Level.WARNING, message, failure);
-    }
-
-    /** DailySales 는 Core 가 있을 때만 불러온다. */
-    private static final class Sales {
-        static double sold(UUID id) {
-            SellTiers tiers = ShopRegistry.tiers();
-            Double sold = DailySales.peek(id, tiers);
-            return sold == null ? 0 : sold;
-        }
     }
 
     private static final class Handler extends ChannelDuplexHandler {
