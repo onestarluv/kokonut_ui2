@@ -204,6 +204,7 @@ public final class MenuRenderer {
                     int y = image.bounds().y() + contentTop() + glyph.ascent() - 8;
                     Component sprite = glyph.component(Math.floorMod(y, 9));
                     if (image.tint() != null) sprite = sprite.color(image.tint());
+                    if (image.effect() != null) sprite = sprite.shadowColor(ShadowColor.shadowColor(image.effect()));
                     placeAtLine(image.bounds().x(), Math.floorDiv(y, 9), sprite, glyph.advance(), null);
                 }
                 case LabelElement label -> label(label.bounds().x(), label.bounds().y(), label.properties().label(), secondary, null);

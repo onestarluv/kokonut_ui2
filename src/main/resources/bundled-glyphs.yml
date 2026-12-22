@@ -3606,92 +3606,451 @@ glyphs:
     height: 16
     ascent: 8
     offsets: [2]
-  smithy/fx/burst_blue:
+  smithy/big/bow:
     ascent: 8
-  smithy/fx/burst_gold:
+  smithy/big/cook_diamond_knife:
     ascent: 8
-  smithy/fx/burst_red:
+  smithy/big/cook_netherite_knife:
     ascent: 8
-  smithy/fx/burst_violet:
+  smithy/big/diamond_axe:
     ascent: 8
-  smithy/fx/cracks:
+  smithy/big/diamond_hoe:
     ascent: 8
-  smithy/fx/flash:
+  smithy/big/diamond_pickaxe:
     ascent: 8
-  smithy/fx/shock:
+  smithy/big/diamond_shovel:
     ascent: 8
-  smithy/fx/smoke:
+  smithy/big/diamond_spear:
     ascent: 8
-  smithy/fx/stamp_break:
+  smithy/big/diamond_sword:
     ascent: 8
-  smithy/fx/stamp_core:
+  smithy/big/netherite_axe:
     ascent: 8
-  smithy/fx/stamp_destroyed:
+  smithy/big/netherite_fishing_rod:
     ascent: 8
-  smithy/fx/stamp_failure:
+  smithy/big/netherite_hoe:
     ascent: 8
-  smithy/fx/stamp_success:
+  smithy/big/netherite_pickaxe:
     ascent: 8
-  smithy/item/copper_axe:
+  smithy/big/netherite_shovel:
     ascent: 8
-  smithy/item/copper_hoe:
+  smithy/big/netherite_spear:
     ascent: 8
-  smithy/item/copper_pickaxe:
+  smithy/big/netherite_sword:
     ascent: 8
-  smithy/item/copper_shovel:
+  smithy/broken/bow:
     ascent: 8
-  smithy/item/copper_sword:
+  smithy/broken/cook_diamond_knife:
     ascent: 8
-  smithy/item/diamond_axe:
+  smithy/broken/cook_netherite_knife:
     ascent: 8
-  smithy/item/diamond_hoe:
+  smithy/broken/crossbow:
     ascent: 8
-  smithy/item/diamond_pickaxe:
+  smithy/broken/diamond_axe:
     ascent: 8
-  smithy/item/diamond_shovel:
+  smithy/broken/diamond_boots:
     ascent: 8
-  smithy/item/diamond_sword:
+  smithy/broken/diamond_chestplate:
     ascent: 8
-  smithy/item/golden_axe:
+  smithy/broken/diamond_helmet:
     ascent: 8
-  smithy/item/golden_hoe:
+  smithy/broken/diamond_hoe:
     ascent: 8
-  smithy/item/golden_pickaxe:
+  smithy/broken/diamond_leggings:
     ascent: 8
-  smithy/item/golden_shovel:
+  smithy/broken/diamond_pickaxe:
     ascent: 8
-  smithy/item/golden_sword:
+  smithy/broken/diamond_shovel:
     ascent: 8
-  smithy/item/iron_axe:
+  smithy/broken/diamond_spear:
     ascent: 8
-  smithy/item/iron_hoe:
+  smithy/broken/diamond_sword:
     ascent: 8
-  smithy/item/iron_pickaxe:
+  smithy/broken/mace:
     ascent: 8
-  smithy/item/iron_shovel:
+  smithy/broken/netherite_axe:
     ascent: 8
-  smithy/item/iron_sword:
+  smithy/broken/netherite_boots:
     ascent: 8
-  smithy/item/netherite_axe:
+  smithy/broken/netherite_chestplate:
     ascent: 8
-  smithy/item/netherite_hoe:
+  smithy/broken/netherite_fishing_rod:
     ascent: 8
-  smithy/item/netherite_pickaxe:
+  smithy/broken/netherite_helmet:
     ascent: 8
-  smithy/item/netherite_shovel:
+  smithy/broken/netherite_hoe:
     ascent: 8
-  smithy/item/netherite_sword:
+  smithy/broken/netherite_leggings:
     ascent: 8
-  smithy/item/stone_axe:
+  smithy/broken/netherite_pickaxe:
     ascent: 8
-  smithy/item/stone_hoe:
+  smithy/broken/netherite_shovel:
     ascent: 8
-  smithy/item/stone_pickaxe:
+  smithy/broken/netherite_spear:
     ascent: 8
-  smithy/item/stone_shovel:
+  smithy/broken/netherite_sword:
     ascent: 8
-  smithy/item/stone_sword:
+  smithy/broken/trident:
     ascent: 8
+  smithy/fx/broken/bow:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/cook_diamond_knife:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/cook_netherite_knife:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/crossbow:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/diamond_axe:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/diamond_boots:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/diamond_chestplate:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/diamond_helmet:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/diamond_hoe:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/diamond_leggings:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/diamond_pickaxe:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/diamond_shovel:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/diamond_spear:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/diamond_sword:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/mace:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_axe:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_boots:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_chestplate:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_fishing_rod:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_helmet:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_hoe:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_leggings:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_pickaxe:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_shovel:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_spear:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/netherite_sword:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/broken/trident:
+    ascent: 8
+    offsets: [7]
+  smithy/fx/gear/bow:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/cook_diamond_knife:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/cook_netherite_knife:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/crossbow:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/diamond_axe:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/diamond_boots:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/diamond_chestplate:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/diamond_helmet:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/diamond_hoe:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/diamond_leggings:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/diamond_pickaxe:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/diamond_shovel:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/diamond_spear:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/diamond_sword:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/heart_of_the_sea:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/mace:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_axe:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_boots:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_chestplate:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_fishing_rod:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_helmet:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_hoe:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_leggings:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_pickaxe:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_shovel:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_spear:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/netherite_sword:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/gear/trident:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/hammer:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/quad:
+    ascent: 8
+  smithy/fx/sheet:
+    ascent: 8
+    offsets: [0]
+  smithy/hud/arc_d:
+    ascent: 8
+  smithy/hud/arc_full:
+    ascent: 8
+  smithy/hud/arc_m:
+    ascent: 8
+  smithy/hud/arc_o:
+    ascent: 8
+  smithy/hud/arc_s:
+    ascent: 8
+  smithy/hud/beam_0:
+    ascent: 8
+  smithy/hud/beam_1:
+    ascent: 8
+  smithy/hud/beam_2:
+    ascent: 8
+  smithy/hud/beam_3:
+    ascent: 8
+  smithy/hud/beam_4:
+    ascent: 8
+  smithy/hud/button:
+    ascent: 8
+  smithy/hud/button_half:
+    ascent: 8
+  smithy/hud/button_half_off:
+    ascent: 8
+  smithy/hud/button_off:
+    ascent: 8
+  smithy/hud/close:
+    ascent: 8
+  smithy/hud/glow_blue:
+    ascent: 8
+  smithy/hud/glow_ember:
+    ascent: 8
+  smithy/hud/glow_orb:
+    ascent: 8
+  smithy/hud/glow_red:
+    ascent: 8
+  smithy/hud/glow_violet:
+    ascent: 8
+  smithy/hud/hotbar:
+    ascent: 8
+  smithy/hud/hotbar_on:
+    ascent: 8
+  smithy/hud/light_0:
+    ascent: 8
+  smithy/hud/light_1:
+    ascent: 8
+  smithy/hud/light_2:
+    ascent: 8
+  smithy/hud/light_3:
+    ascent: 8
+  smithy/hud/light_4:
+    ascent: 8
+  smithy/hud/light_5:
+    ascent: 8
+  smithy/hud/mark:
+    ascent: 8
+  smithy/hud/orb_off:
+    ascent: 8
+  smithy/hud/orb_on:
+    ascent: 8
+  smithy/hud/orb_ready:
+    ascent: 8
+  smithy/hud/pip_d_next:
+    ascent: 8
+  smithy/hud/pip_d_on:
+    ascent: 8
+  smithy/hud/pip_d_open:
+    ascent: 8
+  smithy/hud/pip_lock:
+    ascent: 8
+  smithy/hud/pip_m_next:
+    ascent: 8
+  smithy/hud/pip_m_on:
+    ascent: 8
+  smithy/hud/pip_m_open:
+    ascent: 8
+  smithy/hud/pip_o_next:
+    ascent: 8
+  smithy/hud/pip_o_on:
+    ascent: 8
+  smithy/hud/pip_o_open:
+    ascent: 8
+  smithy/hud/pip_s_next:
+    ascent: 8
+  smithy/hud/pip_s_on:
+    ascent: 8
+  smithy/hud/pip_s_open:
+    ascent: 8
+  smithy/hud/ring:
+    ascent: 8
+  smithy/hud/shade_0:
+    ascent: 8
+  smithy/hud/shade_1:
+    ascent: 8
+  smithy/hud/socket:
+    ascent: 8
+  smithy/hud/tab_line:
+    ascent: 8
+  smithy/hud/xp_1:
+    ascent: 8
+  smithy/hud/xp_10:
+    ascent: 8
+  smithy/hud/xp_2:
+    ascent: 8
+  smithy/hud/xp_3:
+    ascent: 8
+  smithy/hud/xp_4:
+    ascent: 8
+  smithy/hud/xp_5:
+    ascent: 8
+  smithy/hud/xp_6:
+    ascent: 8
+  smithy/hud/xp_7:
+    ascent: 8
+  smithy/hud/xp_8:
+    ascent: 8
+  smithy/hud/xp_9:
+    ascent: 8
+  smithy/hud/xp_bar:
+    ascent: 8
+  smithy/icon/bow:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/cook_diamond_knife:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/cook_netherite_knife:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/diamond_axe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/diamond_hoe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/diamond_pickaxe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/diamond_shovel:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/diamond_spear:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/diamond_sword:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/netherite_axe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/netherite_fishing_rod:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/netherite_hoe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/netherite_pickaxe:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/netherite_shovel:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/netherite_spear:
+    height: 16
+    ascent: 8
+    offsets: [2]
+  smithy/icon/netherite_sword:
+    height: 16
+    ascent: 8
+    offsets: [2]
   smithy/num/green_0:
     ascent: 8
   smithy/num/green_1:
@@ -3763,106 +4122,6 @@ glyphs:
   smithy/num/violet_pct:
     ascent: 8
   smithy/num/violet_plus:
-    ascent: 8
-  smithy/ui/anvil:
-    ascent: 8
-  smithy/ui/badge_from:
-    ascent: 8
-  smithy/ui/badge_to:
-    ascent: 8
-  smithy/ui/bar:
-    ascent: 8
-  smithy/ui/beam_0:
-    ascent: 8
-  smithy/ui/beam_1:
-    ascent: 8
-  smithy/ui/beam_2:
-    ascent: 8
-  smithy/ui/beam_3:
-    ascent: 8
-  smithy/ui/beam_4:
-    ascent: 8
-  smithy/ui/bg_0:
-    ascent: 8
-  smithy/ui/bg_1:
-    ascent: 8
-  smithy/ui/btn_off_134:
-    ascent: 8
-  smithy/ui/btn_off_62:
-    ascent: 8
-  smithy/ui/btn_on_134:
-    ascent: 8
-  smithy/ui/btn_on_62:
-    ascent: 8
-  smithy/ui/close:
-    ascent: 8
-  smithy/ui/fill_1:
-    ascent: 8
-  smithy/ui/fill_16:
-    ascent: 8
-  smithy/ui/fill_2:
-    ascent: 8
-  smithy/ui/fill_32:
-    ascent: 8
-  smithy/ui/fill_4:
-    ascent: 8
-  smithy/ui/fill_64:
-    ascent: 8
-  smithy/ui/fill_8:
-    ascent: 8
-  smithy/ui/glow_blue:
-    ascent: 8
-  smithy/ui/glow_ember:
-    ascent: 8
-  smithy/ui/glow_orb:
-    ascent: 8
-  smithy/ui/glow_violet:
-    ascent: 8
-  smithy/ui/hammer:
-    ascent: 8
-  smithy/ui/hline:
-    ascent: 8
-  smithy/ui/level_plate:
-    ascent: 8
-  smithy/ui/orb_off:
-    ascent: 8
-  smithy/ui/orb_on:
-    ascent: 8
-  smithy/ui/pip_d_lock:
-    ascent: 8
-  smithy/ui/pip_d_on:
-    ascent: 8
-  smithy/ui/pip_d_open:
-    ascent: 8
-  smithy/ui/pip_m_lock:
-    ascent: 8
-  smithy/ui/pip_m_on:
-    ascent: 8
-  smithy/ui/pip_m_open:
-    ascent: 8
-  smithy/ui/pip_o_lock:
-    ascent: 8
-  smithy/ui/pip_o_on:
-    ascent: 8
-  smithy/ui/pip_o_open:
-    ascent: 8
-  smithy/ui/pip_s_lock:
-    ascent: 8
-  smithy/ui/pip_s_on:
-    ascent: 8
-  smithy/ui/pip_s_open:
-    ascent: 8
-  smithy/ui/ring:
-    ascent: 8
-  smithy/ui/slot:
-    ascent: 8
-  smithy/ui/slot_on:
-    ascent: 8
-  smithy/ui/tab_off:
-    ascent: 8
-  smithy/ui/tab_on:
-    ascent: 8
-  smithy/ui/vline:
     ascent: 8
   emote/big/_empty:
     ascent: 8

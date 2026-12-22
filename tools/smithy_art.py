@@ -1,47 +1,47 @@
-"""Blacksmith screen art (menu/smithy/SmithyMenu): dark forge panel, tabs, slots, anvil, upgrade pips, odds digits,
-artisan gauge, buttons, breakthrough orbs and beams, glows. Writes PNG glyphs to
-src/main/resources/bundled-glyphs/smithy/ and the 48 px gear icons to src/main/resources/bundled-smithy-glyphs.yml
-(client textures, no PNG), and adds the new PNGs to bundled-glyphs.yml (ascent 8). Gear that has a 3D model in the
-Nexo pack (its pack/assets/minecraft/items/<key>.json points at a model with elements) is rendered to a PNG
-instead (bundled-glyphs/smithy/item/<key>.png, and item/<key>.png for the shared 16 px icon every screen draws),
-which wins over the font entry; rerun after the models change.
+"""Blacksmith screen art (menu/smithy/SmithyMenu): no window, everything floats over the game. Dark fade behind the
+text, level ring (arcs, cut-gem pips), glows, breakthrough orbs and beams, odds digits, the vanilla HUD pieces it
+borrows (hotbar, experience bar, boss bar, stone button), and what the text shader animates when the hammer falls
+(smithy/fx/, see strike()). The gear is drawn as the inventory shows it, 3D
+models of the Nexo pack rendered (see gear()); rerun after those models change. Writes PNG glyphs to
+src/main/resources/bundled-glyphs/, adds them to bundled-glyphs.yml (ascent 8), and lists the flat vanilla gear in
+bundled-smithy-glyphs.yml (client textures, no PNG).
 
-The mockup it follows: docs/smithy-mock-*.png. Coordinates in SmithyMenu are GUI pixels of a 420 x 252 screen.
-Glyphs must be at most 256 px each way, so the background is two 210 x 252 tiles. Pixels under 10 % alpha are
-discarded by the text shader, so glows stop at that step.
+Coordinates in SmithyMenu are GUI pixels of a 420 x 252 screen. Glyphs must be at most 256 px each way, so the fade is
+two 210 x 252 tiles. The text shader discards pixels under 10 % alpha: light is drawn with real alpha and stops at that
+step (the fade dithers into it).
 
-usage (from Kokonut_UI): py -I tools/smithy_art.py <client 26.3 jar> [<hammer icon png> [<Nexo plugin folder>]]
+usage (from Kokonut_UI): py -I tools/smithy_art.py <client 26.3 jar> [<Nexo plugin folder>] [--smithy]
+--smithy writes only what the blacksmith alone uses (smithy/), not the item/ icons every screen shares.
 """
 import json
 import math
 import os
+import random
 import re
 import sys
 import zipfile
 from io import BytesIO
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src", "main", "resources")
 OUT = os.path.join(RES, "bundled-glyphs")
-FONT = os.path.join(RES, "resource-pack", "assets", "coreui", "font", "galmuri11.ttf")
-BOLD = os.path.join(ROOT, "tools", "fonts", "galmuri11_bold.ttf")  # stamps (copy of the Nexo pack's font)
-JAR = sys.argv[1]
-HAMMER = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else os.path.join(ROOT, "..", "..", "resource", "smithy.png")
-NEXO = sys.argv[3] if len(sys.argv) > 3 else "D:/egoverse/home1/plugins/Nexo"  # its pack/ and items/ feed gear_icons
+ARGS = [a for a in sys.argv[1:] if a != "--smithy"]
+JAR = ARGS[0]
+NEXO = ARGS[1] if len(ARGS) > 1 else "D:/egoverse/home1/plugins/Nexo"  # its pack/ and items/ feed gear_icons
+SMITHY_ONLY = "--smithy" in sys.argv
+HAMMER = os.path.join(ROOT, "tools", "smithy_hammer.png")  # copy of resource/smithy.png (Nexo icon_smithy)
 
 W, H = 420, 252
-BG = (24, 20, 18)
-PANEL = (40, 34, 30)
-PANEL_LIGHT = (58, 50, 44)
-INSET = (32, 27, 24)
-IRON = (78, 72, 68)
-IRON_LIGHT = (120, 112, 104)
-IRON_DARK = (34, 30, 28)
-EMBER = (255, 138, 42)
-EMBER_DARK = (176, 74, 16)
-TIERS = {"d": (110, 220, 230), "o": (232, 160, 96), "m": (143, 227, 232), "s": (255, 210, 74)}
+R = 82                          # level ring: outer radius, SmithyMenu.RING_R (centre pixel of a 2R + 1 image)
+PIP_R, ORB_R, GEAR_R = 69, 69, 34   # where the pips and the breakthrough orbs sit, and where the beams stop
+# Six tones per material tier, deep to bright: the hue of the tier's name on screen, the contrast of its item texture.
+TIERS = {"d": ((12, 70, 74), (22, 122, 132), (34, 178, 176), (74, 226, 218), (168, 250, 238), (255, 255, 255)),
+         "o": ((92, 38, 22), (154, 72, 38), (214, 118, 62), (244, 164, 98), (255, 214, 150), (255, 248, 226)),
+         "m": ((34, 76, 84), (62, 126, 130), (108, 186, 176), (158, 234, 212), (212, 255, 240), (255, 255, 255)),
+         "s": ((120, 36, 4), (186, 74, 8), (236, 128, 20), (255, 184, 46), (255, 226, 110), (255, 252, 214))}
+RING, RING_OFF, RIM = (138, 106, 72), (90, 80, 72), (16, 12, 10)
 DIGITS = {"green": (126, 217, 87), "red": (255, 90, 74), "violet": (196, 160, 255)}
 written = []
 # 강화 재료 16 px 아이콘 (Kokonut_Enchants upgrade/Ingredient.icon() 이 이 키를 쓴다): Enchants nexo-pack 텍스처의 첫 프레임.
@@ -79,176 +79,226 @@ def bevel(d, x, y, w, h, fill, light, dark):
     d.line([x + w - 1, y, x + w - 1, y + h - 1], fill=dark)
 
 
-# Background: outer iron frame, title plate, gear strip, right panel. Tabs, slots, glows are separate glyphs.
-def background():
-    img = Image.new("RGBA", (W, H), BG + (255,))
-    d = ImageDraw.Draw(img)
-    bevel(d, 0, 0, W, H, IRON, IRON_LIGHT, IRON_DARK)
-    bevel(d, 3, 3, W - 6, H - 6, PANEL, IRON_DARK, PANEL_LIGHT)
-    for cx, cy in [(1, 1), (W - 3, 1), (1, H - 3), (W - 3, H - 3)]:
-        d.rectangle([cx, cy, cx + 1, cy + 1], fill=IRON_LIGHT)
-    bevel(d, 8, 8, 120, 18, (50, 42, 36), PANEL_LIGHT, IRON_DARK)   # title plate
-    bevel(d, 8, 32, 64, 212, INSET, IRON_DARK, PANEL_LIGHT)          # gear strip
-    bevel(d, 262, 32, 150, 212, INSET, IRON_DARK, PANEL_LIGHT)       # right panel
-    save(img.crop((0, 0, 210, H)), "smithy/ui/bg_0")
-    save(img.crop((210, 0, W, H)), "smithy/ui/bg_1")
+def sprite(name):
+    with zipfile.ZipFile(JAR) as z:
+        return Image.open(BytesIO(z.read(f"assets/minecraft/textures/gui/sprites/{name}.png"))).convert("RGBA")
 
 
-def tabs():
-    for name, active in [("tab_on", True), ("tab_off", False)]:
-        img, d = new(50, 16)
-        if active:
-            bevel(d, 0, 0, 50, 16, EMBER_DARK, EMBER, (96, 36, 8))
-        else:
-            bevel(d, 0, 0, 50, 16, PANEL, PANEL_LIGHT, IRON_DARK)
-        save(img, "smithy/ui/" + name)
+BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 
 
-def slots():
-    img, d = new(24, 24)
-    bevel(d, 0, 0, 24, 24, (30, 26, 23), IRON_DARK, IRON)
-    save(img, "smithy/ui/slot")
-    img, d = new(28, 28)
-    bevel(d, 2, 2, 24, 24, (30, 26, 23), IRON_DARK, IRON)
-    d.rectangle([1, 1, 26, 26], outline=EMBER)
-    d.rectangle([0, 0, 27, 27], outline=EMBER_DARK)
-    save(img, "smithy/ui/slot_on")
+def visible(alpha, x, y):
+    """Alpha the shader keeps: below 10 % it is dithered between nothing and that step."""
+    if alpha >= 27:
+        return min(255, round(alpha))
+    return 27 if alpha / 27 > (BAYER[y % 4][x % 4] + 0.5) / 16 else 0
 
 
-def glow(name, color, r, strength, under=PANEL):
-    """A soft glow that works with the shader's 10 % alpha cut: every pixel is half opaque and its colour is solved so
-    that, over {@code under} (the centre column's panel colour), it shows the wanted mix. The edge therefore matches
-    the panel exactly instead of stopping at a visible ring."""
+def shade():
+    """The dark fade behind everything, so white text reads over snow as well as over a cave."""
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = img.load()
+    ease = lambda t: (lambda k: k * k * (3 - 2 * k))(max(0.0, min(1.0, t)))
+    for y in range(H):
+        for x in range(W):
+            k = ease(min(x, W - 1 - x) / 46) * ease(min(y + 10, H - 1 - y + 6) / 26)
+            px[x, y] = (10, 8, 8, visible(162 * k, x, y))
+    save(img.crop((0, 0, 210, H)), "smithy/hud/shade_0")
+    save(img.crop((210, 0, W, H)), "smithy/hud/shade_1")
+
+
+def light(name, color, r, strength, shape):
+    """Light over whatever is behind: colour with alpha strength * shape(dx, dy, distance / r)."""
     size = r * 2 + 1
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     px = img.load()
-    a = 0.5
     for y in range(size):
         for x in range(size):
-            dist = math.hypot(x - r, y - r) / r
-            if dist >= 1:
-                continue
-            k = strength / 255 * (1 - dist) ** 2
-            target = [under[i] + (color[i] - under[i]) * k for i in range(3)]
-            c = tuple(max(0, min(255, round((target[i] - under[i] * (1 - a)) / a))) for i in range(3))
-            px[x, y] = c + (round(255 * a),)
-    save(img, "smithy/ui/" + name)
+            d = math.hypot(x - r, y - r) / r
+            if d < 1:
+                a = visible(strength * min(1.0, max(0.0, shape(x - r, y - r, d))), x, y)
+                if a:
+                    px[x, y] = color + (a,)
+    save(img, "smithy/hud/" + name)
 
 
-def anvil():
-    img, d = new(66, 26)
-    cx, top = 33, 0
-    d.polygon([(cx - 32, top), (cx + 26, top), (cx + 32, top + 3), (cx + 22, top + 7), (cx - 22, top + 7),
-               (cx - 32, top + 4)], fill=(70, 70, 76))
-    d.line([cx - 30, top, cx + 25, top], fill=(140, 140, 150))
-    d.rectangle([cx - 12, top + 7, cx + 12, top + 15], fill=(52, 52, 58))
-    d.rectangle([cx - 20, top + 15, cx + 20, top + 21], fill=(62, 62, 68))
-    d.line([cx - 20, top + 15, cx + 20, top + 15], fill=(100, 100, 108))
-    d.rectangle([cx - 24, top + 21, cx + 24, top + 24], fill=(44, 44, 50))
-    save(img, "smithy/ui/anvil")
+def glow(name, color, r, strength):
+    light(name, color, r, strength, lambda dx, dy, d: (1 - d) ** 1.5)
 
 
-def pips():
-    for tier, color in TIERS.items():
-        for state in ("on", "open", "lock"):
-            img, d = new(7, 7)
-            pts = [(3, 0), (6, 3), (3, 6), (0, 3)]
-            if state == "on":
-                d.polygon(pts, fill=color)
-                d.point((3, 1), fill=(255, 255, 255))
-            elif state == "open":
-                d.polygon(pts, outline=color, fill=(30, 26, 23))
-            else:
-                d.polygon(pts, outline=(70, 62, 56), fill=(30, 26, 23))
-            save(img, f"smithy/ui/pip_{tier}_{state}")
+def annulus(size, c, r0, r1, color, a0=0, a1=360):
+    """Ring pixels between two radii and two angles (0 = up, clockwise), without smoothing."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            if r0 <= math.hypot(x - c, y - c) < r1 and a0 <= math.degrees(math.atan2(x - c, c - y)) % 360 < a1:
+                px[x, y] = color + (255,)
+    return img
 
 
-def plates():
-    img, d = new(48, 13)
-    bevel(d, 0, 0, 48, 13, (60, 40, 26), (120, 76, 40), (30, 20, 12))
-    save(img, "smithy/ui/level_plate")
-    img, d = new(54, 14)
-    bevel(d, 0, 0, 54, 14, (50, 44, 40), (80, 72, 66), IRON_DARK)
-    save(img, "smithy/ui/badge_from")
-    img, d = new(54, 14)
-    bevel(d, 0, 0, 54, 14, (90, 50, 24), (232, 160, 96), (50, 26, 10))
-    save(img, "smithy/ui/badge_to")
-    img, d = new(1, 28)
-    d.line([0, 0, 0, 27], fill=IRON)
-    save(img, "smithy/ui/vline")
-    img, d = new(134, 1)
-    d.line([0, 0, 133, 0], fill=IRON_DARK)
-    save(img, "smithy/ui/hline")
-
-
-def gauge():
-    img, d = new(134, 7)
-    bevel(d, 0, 0, 134, 7, (22, 18, 16), IRON_DARK, IRON)
-    save(img, "smithy/ui/bar")
-    for w in (64, 32, 16, 8, 4, 2, 1):  # fill pieces, 5 px tall, laid left to right like dex bars
-        img, d = new(w, 5)
-        d.rectangle([0, 0, w - 1, 4], fill=EMBER)
-        d.line([0, 0, w - 1, 0], fill=(255, 198, 102))
-        save(img, f"smithy/ui/fill_{w}")
-
-
-def buttons():
-    for w, h in [(134, 26), (62, 24)]:
-        for state in ("on", "off"):
-            img, d = new(w, h)
-            if state == "on":
-                bevel(d, 0, 0, w, h, EMBER_DARK, EMBER, (96, 36, 8))
-                d.rectangle([2, 2, w - 3, h // 2 - 2], fill=(214, 102, 26))
-            else:
-                bevel(d, 0, 0, w, h, (60, 54, 50), (84, 76, 70), IRON_DARK)
-            save(img, f"smithy/ui/btn_{state}_{w}")
-
-
-def orbs():
-    img, d = new(15, 15)
-    d.ellipse([0, 0, 14, 14], fill=(30, 26, 23), outline=IRON_LIGHT)
-    d.ellipse([3, 3, 11, 11], fill=(50, 44, 40))
-    save(img, "smithy/ui/orb_off")
-    img, d = new(15, 15)
-    d.ellipse([0, 0, 14, 14], fill=(30, 26, 23), outline=IRON_LIGHT)
-    d.ellipse([3, 3, 11, 11], fill=(170, 235, 255))
-    d.point((6, 5), fill=(255, 255, 255))
-    save(img, "smithy/ui/orb_on")
-
-
-# Breakthrough ring: five sockets on a pentagon (centre (R+8, R+8) in the image), the ring lines, and one beam image
-# per socket from the socket to the gear's edge. SmithyMenu places the ring and beams with the same centre.
-RING_R = 48
-GEAR_EDGE = 16
-
-
-def ring_points():
-    c = RING_R + 8
-    return [(round(c + RING_R * math.cos(-math.pi / 2 + i * 2 * math.pi / 5)),
-             round(c + RING_R * math.sin(-math.pi / 2 + i * 2 * math.pi / 5))) for i in range(5)]
+def rim(size, tones, a0=0, a1=360):
+    """The coloured outer line of the ring, 3 px: bright outside, deep inside, one tone lighter towards the top left."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x - R, y - R
+            d = math.hypot(dx, dy)
+            if R - 2.6 <= d < R + 0.6 and a0 <= math.degrees(math.atan2(dx, -dy)) % 360 < a1:
+                lit = (-dx - dy) / d / 1.42
+                tone = (1 if d < R - 1.6 else 4 if d >= R - 0.4 else 3) + (1 if lit > 0.45 else -1 if lit < -0.55 else 0)
+                px[x, y] = tones[max(0, min(5, tone))] + (255,)
+    return img
 
 
 def ring():
-    size = (RING_R + 8) * 2 + 1
-    img, d = new(size, size)
-    pts = ring_points()
+    """The empty level ring, and the coloured arcs over it: a quarter per material tier, or the whole ring for gear with
+    a single tier. SmithyMenu puts quarter q at the ring image's quadrant (0 = top right, clockwise)."""
+    size = R * 2 + 1
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for r0, r1, color in ((R - 6, R - 5, RING), (R - 21, R - 20, RING)):
+        img.alpha_composite(annulus(size, R, r0, r1, color))
+    for q in range(4):
+        img.alpha_composite(annulus(size, R, R - 2, R, RING_OFF, q * 90 + 4, q * 90 + 86))
+    save(img, "smithy/hud/ring")
+    corners = ((R, 0), (R, R), (0, R), (0, 0))
+    for q, (tier, tones) in enumerate(TIERS.items()):
+        x, y = corners[q]
+        save(rim(size, tones, q * 90 + 3.6, q * 90 + 86.4).crop((x, y, x + R + 1, y + R + 1)), "smithy/hud/arc_" + tier)
+    save(rim(size, TIERS["d"]), "smithy/hud/arc_full")
+
+
+def diamond(d, c, n, fill):
+    d.polygon([(c, c - n), (c + n, c), (c, c + n), (c - n, c)], fill=fill)
+
+
+def gem(tones, state):
+    """13 px square cut gem lit from the top left: four facets, a table and a glint. state: on, open (an empty setting in
+    the tier's dark tone), lock (grey)."""
+    img = new(13, 13)[0]
+    px = img.load()
+    inside = lambda x, y, r=5.4: (abs(x) + abs(y)) / r
+    for j in range(13):
+        for i in range(13):
+            x, y = i - 6, j - 6
+            if inside(x, y) > 1:
+                if any(inside(x + k, y + n) <= 1 for k, n in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    px[i, j] = RIM + (255,)
+                continue
+            lit = (-0.62 * (1 if x >= 0 else -1) - 0.78 * (1 if y >= 0 else -1)) / 2 ** 0.5
+            edge, table = inside(x, y, 4.4) > 1, abs(x) + abs(y) <= 2.4
+            if state == "on":
+                tone = 4 if lit > 0.55 else 3 if lit > 0 else 2 if lit > -0.55 else 1
+                if table:
+                    tone = 3 if lit < -0.2 else 4
+                if edge:
+                    tone += 1 if lit > 0.3 else -1 if lit < -0.5 else 0
+                px[i, j] = tones[tone] + (255,)
+            else:
+                line = (74, 66, 58) if state == "lock" else tuple(int(v * 0.62 + 12) for v in tones[1])
+                fill = (30, 25, 21) if state == "lock" else tuple(int(v * 0.26 + 12) for v in tones[1])
+                px[i, j] = (tuple(int(v * (1.35 if lit > 0.3 else 0.8)) for v in line) if edge else fill) + (255,)
+    if state == "on":
+        px[5, 4] = (255, 255, 255, 255)
+    return img
+
+
+def pips():
+    """Level marks on the ring, 13 px gems: reached, open in this tier, behind a breakthrough. The next level (27 px) is
+    the empty setting with a bright gold edge and a soft light around it."""
+    save(gem(None, "lock"), "smithy/hud/pip_lock")
+    for tier, tones in TIERS.items():
+        save(gem(tones, "on"), f"smithy/hud/pip_{tier}_on")
+        empty = gem(tones, "open")
+        save(empty, f"smithy/hud/pip_{tier}_open")
+        img = new(27, 27)[0]
+        px = img.load()
+        for y in range(27):
+            for x in range(27):
+                a = visible(210 * max(0.0, 1 - math.hypot(x - 13, y - 13) / 13) ** 0.9, x, y)
+                if a:
+                    px[x, y] = (255, 206, 120, a)
+        lit = Image.new("RGBA", empty.size)
+        lit.putdata([(255, 236, 178, 255) if p == RIM + (255,) else p for p in empty.get_flattened_data()])
+        img.alpha_composite(lit, (7, 7))
+        save(img, f"smithy/hud/pip_{tier}_next")
+
+
+def orbs():
+    for name, rim, core, shine in (("off", (96, 90, 86), (44, 40, 38), None), ("ready", (120, 190, 220), (52, 88, 108), (120, 190, 220)),
+                                   ("on", (210, 244, 255), (150, 228, 255), (255, 255, 255))):
+        img, d = new(21, 21)
+        d.ellipse([0, 0, 20, 20], fill=RIM)
+        d.ellipse([1, 1, 19, 19], outline=rim, fill=(26, 22, 20))
+        d.ellipse([4, 4, 16, 16], fill=core)
+        if shine:
+            d.line([7, 7, 9, 7], fill=shine)
+            d.point((7, 8), fill=shine)
+        save(img, "smithy/hud/orb_" + name)
+    size = R * 2 + 1
     for i in range(5):
-        d.line([pts[i], pts[(i + 1) % 5]], fill=(70, 62, 56))
-    save(img, "smithy/ui/ring")
-    c = RING_R + 8
-    for i, (x, y) in enumerate(pts):
+        a = -math.pi / 2 + i * 2 * math.pi / 5
         img, d = new(size, size)
-        dx, dy = c - x, c - y
-        length = math.hypot(dx, dy)
-        ex, ey = x + dx * (length - GEAR_EDGE) / length, y + dy * (length - GEAR_EDGE) / length
-        d.line([(x, y), (ex, ey)], fill=(150, 220, 255), width=1)
-        box = img.getbbox()
-        # Crop to the beam so its top line is its own (layering goes by top y); SmithyMenu reads the offsets below.
-        save(img.crop(box), f"smithy/ui/beam_{i}")
-        BEAMS.append((box[0] - c, box[1] - c))
+        d.line([(R + round((ORB_R - 11) * math.cos(a)), R + round((ORB_R - 11) * math.sin(a))),
+                (R + round(GEAR_R * math.cos(a)), R + round(GEAR_R * math.sin(a)))], fill=(150, 220, 255), width=2)
+        box = img.getbbox()  # cropped: layering goes by the image's top line; SmithyMenu.BEAMS holds the offsets
+        save(img.crop(box), f"smithy/hud/beam_{i}")
+        BEAMS.append((box[0] - R, box[1] - R))
 
 
 BEAMS = []
+
+
+def nine(img, w, h, b):
+    out = Image.new("RGBA", (w, h))
+    for y in range(h):
+        sy = y if y < b else img.height - (h - y) if y >= h - b else b + (y - b) % (img.height - 2 * b)
+        for x in range(w):
+            sx = x if x < b else img.width - (w - x) if x >= w - b else b + (x - b) % (img.width - 2 * b)
+            out.putpixel((x, y), img.getpixel((sx, sy)))
+    return out
+
+
+def borrowed():
+    """The player's own HUD: hotbar and its selection, experience bar with 1-10 px fill pieces (its notches repeat every
+    10 px), boss bar with 0-5 fifths, stone button."""
+    save(sprite("hud/hotbar"), "smithy/hud/hotbar")
+    save(sprite("hud/hotbar_selection"), "smithy/hud/hotbar_on")
+    save(sprite("hud/experience_bar_background"), "smithy/hud/xp_bar")
+    fill = sprite("hud/experience_bar_progress")
+    for w in range(1, 11):
+        save(fill.crop((11, 0, 11 + w, 5)), f"smithy/hud/xp_{w}")
+    back, front = sprite("boss_bar/blue_background"), sprite("boss_bar/blue_progress")
+    for n in range(6):
+        bar = back.copy()
+        bar.paste(front.crop((0, 0, 182 * n // 5, 5)), (0, 0))
+        save(bar, f"smithy/hud/light_{n}")
+    for name, w in (("button", 104), ("button_half", 50)):
+        save(nine(sprite("widget/button"), w, 20, 3), "smithy/hud/" + name)
+        save(nine(sprite("widget/button_disabled"), w, 20, 3), f"smithy/hud/{name}_off")
+
+
+def marks():
+    """Tab underline, close cross, the blue "can break through" mark and the sockets of the core page."""
+    img, d = new(30, 8)
+    d.line([1, 1, 29, 1], fill=RIM)
+    d.line([0, 0, 28, 0], fill=(255, 217, 122))
+    save(img, "smithy/hud/tab_line")
+    img, d = new(10, 10)
+    for color, o in ((RIM, 1), ((237, 227, 209), 0)):
+        for i in range(8):
+            d.rectangle([i + o, i + o, i + o, i + o], fill=color)
+            d.rectangle([7 - i + o, i + o, 7 - i + o, i + o], fill=color)
+    save(img, "smithy/hud/close")
+    img, d = new(9, 9)
+    diamond(d, 4, 4, RIM)
+    diamond(d, 4, 3, (150, 220, 255))
+    save(img, "smithy/hud/mark")
+    img, d = new(27, 27)
+    d.ellipse([0, 0, 26, 26], fill=RIM)
+    d.ellipse([1, 1, 25, 25], outline=(176, 140, 232), fill=(34, 28, 40))
+    save(img, "smithy/hud/socket")
 
 
 def digits():
@@ -280,98 +330,90 @@ def digits():
             save(img, f"smithy/num/{name}_{gname}")
 
 
-def close():
-    img, d = new(16, 16)
-    bevel(d, 0, 0, 16, 16, PANEL, PANEL_LIGHT, IRON_DARK)
-    for i in range(4, 12):
-        d.point((i, i), fill=(237, 227, 209))
-        d.point((15 - i, i), fill=(237, 227, 209))
-    save(img, "smithy/ui/close")
+# Destroyed gear: the only kinds that can be upgraded (Enchants upgrade/UpgradeRules). Where each breaks along its
+# 45 degree handle, in item pixels from the middle towards the head; flat vanilla sprites and 3D renders alike.
+BREAKS = {"pickaxe": 1, "shovel": 1, "axe": 1, "hoe": 1, "sword": 3, "spear": 1, "fishing_rod": 1, "trident": -3,
+          "mace": -5, "crossbow": 0, "bow": 0}
+JAG = [0, 1, 0, -1, 1, 0, -1, 0, 1, 1, 0, -1]
 
 
-def burst(name, color, r, strength, rays=16, smoke=False):
-    """Result scene backdrop: a glow with rays (or smoke puffs), half opaque with colours solved over the panel like
-    glow(), so the edge disappears into it."""
-    size = r * 2 + 1
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    px = img.load()
-    a = 0.5
-    puffs = [(r + int(r * 0.45 * math.cos(t)), r + int(r * 0.35 * math.sin(t)), r * (0.32 + 0.1 * (i % 3)))
-             for i, t in enumerate([0.3 + i * 0.9 for i in range(7)])]
-    for y in range(size):
-        for x in range(size):
-            dist = math.hypot(x - r, y - r) / r
-            if dist >= 1:
+def broken_gear(img, solid, cut):
+    """120 px around the 80 px gear: its own pixels cut along pixel steps and pulled apart, weapons and tools in two,
+    armour in three, plus a few chips from the break. Nothing is painted on. solid: a 3D render, whose pixels
+    lie at 45 degrees."""
+    px, part = img.load(), {}
+    for y in range(80):
+        for x in range(80):
+            if px[x, y][3] < 26:
                 continue
-            if smoke:
-                k = 0.0
-                for cx, cy, pr in puffs:
-                    pd = math.hypot(x - cx, y - cy) / pr
-                    if pd < 1:
-                        k = max(k, (1 - pd) ** 1.5)
-                k *= strength / 255 * (1 - dist)
+            cx, cy = x // 5, y // 5
+            if cut is None:
+                side = cx - 8 + JAG[cy % 12]
+                part[x, y] = 0 if side >= 1 + (cy - 7) // 3 else 1 if cy < 9 + JAG[cx % 12] else 2
+            elif solid:
+                u, v = (x + y - 80) / 2 ** 0.5, (x - y) / 2 ** 0.5
+                part[x, y] = 0 if math.floor(v / 5) + JAG[math.floor(u / 5) % 12] >= cut else 1
             else:
-                angle = math.atan2(y - r, x - r)
-                ray = max(0.0, math.cos(angle * rays / 2)) ** 6
-                long_ray = 1.0 if int((angle + math.pi) / (2 * math.pi) * rays) % 2 == 0 else 0.65
-                core = (1 - dist) ** 2
-                reach = max(0.0, 1 - dist / long_ray)
-                k = strength / 255 * min(1.0, core * 0.9 + ray * reach * 0.8)
-            if k < 0.02:
-                continue
-            target = [PANEL[i] + (color[i] - PANEL[i]) * k for i in range(3)]
-            c = tuple(max(0, min(255, round((target[i] - PANEL[i] * (1 - a)) / a))) for i in range(3))
-            px[x, y] = c + (round(255 * a),)
-    save(img, "smithy/fx/" + name)
+                part[x, y] = 0 if cx - cy + JAG[(cx + cy) // 2 % 12] >= cut else 1
+    seen, groups = set(), []
+    for start in list(part):
+        if start in seen:
+            continue
+        piece, group, near = part[start], [start], {}
+        seen.add(start)
+        for x, y in group:
+            for to in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if to not in part:
+                    continue
+                if part[to] != piece:
+                    near[part[to]] = near.get(part[to], 0) + 1
+                elif to not in seen:
+                    seen.add(to)
+                    group.append(to)
+        groups.append((len(group), piece, group, near))
+    largest = {piece: max(size for size, of, _, _ in groups if of == piece) for piece in set(part.values())}
+    for size, piece, group, near in groups:  # a splinter of a few pixels stays with the piece beside it
+        if size < min(130, largest[piece]) and near:
+            for at in group:
+                part[at] = max(near, key=near.get)
+    out = new(120, 120)[0]
+    to = out.load()
+    moves = [(8, -5), (-6, 5)] if cut is not None else [(8, -2), (-6, -4), (-3, 7)]
+    for (x, y), n in part.items():
+        to[20 + x + moves[n][0], 20 + y + moves[n][1]] = px[x, y]
+    pick = random.Random(3)
+    edge = [(x, y) for x, y in part if any(part.get(near, part[x, y]) != part[x, y] for near in ((x + 1, y), (x, y + 1)))]
+    for n, (dx, dy) in enumerate(((13, 14), (-3, -15), (20, 22), (5, 24), (-14, -19))):
+        x, y = pick.choice(edge)
+        s, at = 5 if n < 2 else 3, (20 + x + dx, 20 + y + dy)
+        chip = [(at[0] + i, at[1] + j) for i in range(-1, s + 1) for j in range(-1, s + 1)]
+        if all(0 <= cx < 120 and 0 <= cy < 120 and to[cx, cy][3] == 0 for cx, cy in chip):  # never onto a piece
+            out.paste(px[x, y][:3] + (255,), (*at, at[0] + s, at[1] + s))
+    return out
 
 
-def cracks():
-    """Cracks over the 48 px gear of destroyed gear."""
-    img, d = new(48, 48)
-    dark, red = (20, 8, 6), (200, 50, 30)
-    for path in ([(24, 22), (18, 14), (20, 8), (14, 2)], [(24, 22), (31, 17), (36, 19), (44, 12)],
-                 [(24, 22), (22, 31), (28, 37), (25, 46)], [(24, 22), (14, 27), (6, 26)], [(28, 37), (35, 41)]):
-        d.line(path, fill=dark, width=2)
-        d.line(path, fill=red, width=1)
-    save(img, "smithy/fx/cracks")
+def marked(img):
+    """img with a 1 px empty border whose corners tell the text shader what it is and how big (stretch_quads.glsl kind 5:
+    r 249, width - 1, height - 1, alpha 1)."""
+    out = Image.new("RGBA", (img.width + 2, img.height + 2), (0, 0, 0, 0))
+    out.paste(img, (1, 1))
+    for x in (0, out.width - 1):
+        for y in (0, out.height - 1):
+            out.putpixel((x, y), (249, out.width - 1, out.height - 1, 1))
+    return out
 
 
-STAMPS = {"success": ("성공!", (242, 193, 78), (120, 80, 20)), "failure": ("실패", (170, 160, 150), (60, 54, 50)),
-          "destroyed": ("파괴!", (255, 90, 74), (110, 24, 16)), "break": ("돌파!", (150, 220, 255), (30, 70, 100)),
-          "core": ("완성!", (196, 160, 255), (70, 40, 110))}
-
-
-def stamps():
-    """Result stamps: the word baked in at galmuri 11 bold's native 11 px (other sizes flatten ㅇ into bars),
-    doubled, on a bevelled plate in the result's colour."""
-    font = ImageFont.truetype(BOLD, 11)
-    for name, (word, color, edge) in STAMPS.items():
-        text, td = new(80, 16)
-        td.fontmode = "1"
-        td.text((0, 1), word, font=font, fill=color)
-        box = text.getbbox()
-        text = text.crop(box)
-        big = text.resize((text.width * 2, text.height * 2), Image.NEAREST)
-        w, h = max(96, big.width + 28), big.height + 12
-        img, d = new(w, h)
-        bevel(d, 0, 0, w, h, (30, 26, 23), color, edge)
-        d.rectangle([2, 2, w - 3, h - 3], outline=edge)
-        img.alpha_composite(big, ((w - big.width) // 2, 6))
-        save(img, "smithy/fx/stamp_" + name)
-
-
-def shock():
-    """The shock ring drawn with the white flash before a result scene."""
-    r = 60
-    img, d = new(r * 2 + 3, r * 2 + 3)
-    d.ellipse([1, 1, r * 2 + 1, r * 2 + 1], outline=(255, 245, 220), width=2)
-    d.ellipse([5, 5, r * 2 - 3, r * 2 - 3], outline=(255, 200, 110), width=1)
-    save(img, "smithy/fx/shock")
-
-
-def hammer():
-    img = Image.open(HAMMER).convert("RGBA")
-    save(img, "smithy/ui/hammer")
+def strike():
+    """What the shader needs besides the gear for the hammer blow (quad_paint.glsl coreSmithyPaint, menu/smithy/SmithyFx):
+    the hammer, a sheet of vanilla particles (12 smoke frames, then the hit star; 16 px cells) and an empty quad."""
+    save(marked(Image.open(HAMMER).convert("RGBA")), "smithy/fx/hammer")
+    sheet = new(13 * 16, 16)[0]
+    with zipfile.ZipFile(JAR) as z:
+        for i, name in enumerate([f"big_smoke_{n}" for n in range(12)] + ["critical_hit"]):
+            cell = Image.open(BytesIO(z.read(f"assets/minecraft/textures/particle/{name}.png"))).convert("RGBA")
+            sheet.paste(cell, (i * 16 + (16 - cell.width) // 2, (16 - cell.height) // 2))
+    save(marked(sheet), "smithy/fx/sheet")
+    save(marked(new(6, 6)[0]), "smithy/fx/quad")
 
 
 def _rot(rx, ry, rz):
@@ -438,9 +480,9 @@ def _faces(f, t):
     }
 
 
-def render_model(pack, model, size=48):
-    """Draws a 3D item model the way the inventory shows it: its display.gui pose, seen from the front, 3 px per
-    model unit, nearest texels, back faces culled. Parts outside the 16 x 16 slot are cut off."""
+def render_model(pack, model, size):
+    """Draws a 3D item model the way the inventory shows it: its display.gui pose, seen from the front,
+    size / 16 px per model unit, nearest texels, back faces culled. Parts outside the 16 x 16 slot are cut off."""
     refs = model.get("textures", {})
 
     def resolve(key):
@@ -533,46 +575,82 @@ def nexo_models(pack, nexo):
     return result
 
 
-def gear_icons():
-    """48 px gear icons: a render of the item's 3D model from the Nexo pack (PNG glyph, wins over the font entry),
-    else the client's own texture (no PNG shipped)."""
+def gui_model(node):
+    """The model ref an item definition shows in the inventory: bow not drawn, rod not cast, spear as its icon."""
+    while node:
+        kind = node.get("type", "minecraft:model").split(":")[-1]
+        if kind == "model":
+            return node["model"]
+        if kind == "select":
+            when = lambda case: case["when"] if isinstance(case["when"], list) else [case["when"]]
+            node = next((c["model"] for c in node.get("cases", []) if "gui" in when(c)), node.get("fallback"))
+        else:
+            node = node.get({"condition": "on_false", "range_dispatch": "fallback"}.get(kind))
+    return None
+
+
+# Upgradable Nexo items drawn as themselves: id -> (kind of break, model). Skins (nebula_*, gilded_*) are left out on
+# purpose and show the vanilla tool they are made of.
+NEXO_GEAR = {"netherite_fishing_rod": ("fishing_rod", "kokonut:item/tools/netherite_fishing_rod"),
+             "cook_diamond_knife": ("sword", "cook:item/diamond_knife"),
+             "cook_netherite_knife": ("sword", "cook:item/netherite_knife")}
+
+
+def gear():
+    """Everything Enchants can upgrade as the inventory shows it: smithy/big/<id> (80 px), smithy/icon/<id> (48 px, drawn
+    16 px high in the hotbar) and smithy/broken/<id>, the last two sizes again under smithy/fx/ with the shader's marks
+    (they glow while the hammer falls). <id> is the vanilla item key or the Nexo id
+    (NEXO_GEAR). Items with a 3D model in the Nexo pack are rendered; flat vanilla ones stay the client's own texture
+    (font entry in bundled-smithy-glyphs.yml, no PNG)."""
     z = zipfile.ZipFile(JAR)
-    names = set(z.namelist())
-    pack = NexoPack(NEXO, z) if os.path.isdir(os.path.join(NEXO, "pack")) else None
-    models = nexo_models(pack, NEXO) if pack else {}
-    if not pack:
-        print(f"no Nexo pack at {NEXO}: vanilla textures only")
-    lines = ["# Generated by tools/smithy_art.py: 48 px gear icons for the blacksmith (menu/smithy/SmithyMenu).",
-             "# Textures are the client's own; only fonts are written (see ResourcePackGenerator).", "vanilla:"]
-    mats = ["wooden", "stone", "copper", "iron", "golden", "diamond", "netherite", "leather", "chainmail"]
+    if not os.path.isdir(os.path.join(NEXO, "pack")):
+        raise SystemExit(f"no Nexo pack at {NEXO}: the 3D tools would fall back to vanilla")
+    pack = NexoPack(NEXO, z)
+    shown = lambda ref: gui_model(json.loads(pack.read(ref, "items", ".json"))["model"])
     kinds = ["pickaxe", "shovel", "axe", "hoe", "sword", "spear", "helmet", "chestplate", "leggings", "boots"]
-    keys = [f"{m}_{k}" for m in mats for k in kinds] + ["fishing_rod", "trident", "mace", "crossbow", "bow",
-                                                         "heart_of_the_sea"]
-    for key in keys:
-        if key in models:
-            icon = render_model(pack, models[key])
-            save(icon, f"smithy/item/{key}")
-            # The same render replaces the shared 16 px vanilla icon (item/<key>, bundled-vanilla-items.yml) in every
-            # screen: a 48 px PNG drawn at height 16 keeps the model's detail on GUI scale 3.
-            save(icon, f"item/{key}")
-            continue
-        texture = "crossbow_standby" if key == "crossbow" else key
-        if f"assets/minecraft/textures/item/{texture}.png" not in names:
-            continue
-        # The client's bitmap font measures a glyph up to its rightmost non-transparent column; CoreUi steps back by
-        # the advance written here, so it must be that same measure or later elements on the line shift.
-        img = Image.open(BytesIO(z.read(f"assets/minecraft/textures/item/{texture}.png"))).convert("RGBA")
-        frame = img.crop((0, 0, img.width, img.width))  # first frame of animated strips
-        right = 0
-        for x in range(frame.width - 1, -1, -1):
-            if any(frame.getpixel((x, y))[3] for y in range(frame.height)):
-                right = x + 1
-                break
-        advance = int(right * 48 / frame.height + 0.5) + 1
-        lines += [f"  smithy/item/{key}:", f"    texture: minecraft:item/{texture}.png", "    width: 48",
-                  "    height: 48", "    ascent: 8", f"    advance: {advance}"]
+    todo = {key: (key.split("_")[-1], shown("minecraft:" + key)) for key in [f"{m}_{k}" for m in ("diamond", "netherite") for k in kinds]
+            + ["trident", "mace", "crossbow", "bow", "heart_of_the_sea"]}
+    todo.update(NEXO_GEAR)
+    lines = ["# Generated by tools/smithy_art.py: 80 px flat gear icons for the blacksmith (menu/smithy/SmithyMenu).",
+             "# Textures are the client's own; only fonts are written (see ResourcePackGenerator).", "vanilla:"]
+    solid = []
+    for gid, (kind, ref) in todo.items():
+        model = pack.model(ref)
+        is_solid = bool(model.get("elements"))
+        if is_solid:
+            solid.append(gid)
+            img = render_model(pack, model, 80)
+            save(render_model(pack, model, 48), "smithy/icon/" + gid)
+        else:
+            texture = model["textures"]["layer0"]
+            flat = pack.texture(texture)
+            img = flat.resize((80, 80), Image.NEAREST)
+            if gid in NEXO_GEAR:
+                save(flat.resize((48, 48), Image.NEAREST), "smithy/icon/" + gid)
+        if is_solid or gid in NEXO_GEAR:
+            save(img, "smithy/big/" + gid)
+        else:
+            # The client's bitmap font measures a glyph up to its rightmost non-transparent column; CoreUi steps back by
+            # the advance written here, so it must be that same measure or later elements on the line shift.
+            advance = int(flat.getchannel("A").getbbox()[2] * 80 / flat.height + 0.5) + 1
+            lines += [f"  smithy/big/{gid}:", f"    texture: minecraft:{texture.split(':')[-1]}.png", "    width: 80",
+                      "    height: 80", "    ascent: 8", f"    advance: {advance}"]
+        save(marked(img), "smithy/fx/gear/" + gid)
+        if gid != "heart_of_the_sea":
+            broken = broken_gear(img, is_solid, BREAKS.get(kind))
+            save(broken, "smithy/broken/" + gid)
+            save(marked(broken), "smithy/fx/broken/" + gid)
     with open(os.path.join(RES, "bundled-smithy-glyphs.yml"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
+    print("3D:", " ".join(solid), "| flat:", " ".join(gid for gid in todo if gid not in solid))
+
+
+def shared_icons():
+    """item/<key>, the 16 px icon every screen draws, for the plain tools with a 3D model: a 48 px PNG drawn at height 16
+    keeps the model's detail on GUI scale 3 and replaces the vanilla icon of bundled-vanilla-items.yml."""
+    pack = NexoPack(NEXO, zipfile.ZipFile(JAR))
+    for key, model in nexo_models(pack, NEXO).items():
+        save(render_model(pack, model, 48), f"item/{key}")
 
 
 def material_icons():
@@ -583,46 +661,42 @@ def material_icons():
 
 
 def register():
-    """Adds the PNG glyphs to bundled-glyphs.yml with ascent 8 (dex_glyphs.py write_defaults does the same). This
-    script owns the smithy/ and item/ entries there; item/ ones copy the vanilla icon's size (16 px, offsets [2])."""
+    """Adds the PNG glyphs to bundled-glyphs.yml with ascent 8 (dex_glyphs.py write_defaults does the same). A full run
+    owns the smithy/ and item/ entries there, --smithy only the smithy/ ones; item/ and smithy/icon/ ones copy the vanilla icon's
+    size (16 px, offsets [2])."""
     path = os.path.join(RES, "bundled-glyphs.yml")
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8", newline="") as f:
         text = f.read()
-    text = re.sub(r"(?m)^  (smithy|item)/.*\n(    .*\n)*", "", text)
-    entry = lambda gid: (f"  {gid}:\n    height: 16\n    ascent: 8\n    offsets: [2]\n" if gid.startswith("item/")
-                         else f"  {gid}:\n    ascent: 8\n")
+    end = "\r\n" if "\r\n" in text else "\n"
+    owned = "smithy" if SMITHY_ONLY else "(?:smithy|item)"
+    text = re.sub(rf"(?m)^  {owned}/.*\n(    .*\n)*", "", text.replace("\r\n", "\n"))
+    fixed = {"smithy/fx/gear/": 0, "smithy/fx/broken/": 7, "smithy/fx/hammer": 0, "smithy/fx/sheet": 0}  # their y % 9 on screen
+    def entry(gid):
+        if gid.startswith(("item/", "smithy/icon/")):
+            return f"  {gid}:\n    height: 16\n    ascent: 8\n    offsets: [2]\n"
+        offset = next((y for start, y in fixed.items() if gid.startswith(start)), None)
+        return f"  {gid}:\n    ascent: 8\n" + ("" if offset is None else f"    offsets: [{offset}]\n")
     text = text.rstrip("\n") + "\n" + "".join(entry(gid) for gid in sorted(written))
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text.replace("\n", end))
 
 
-background()
-tabs()
-slots()
-glow("glow_ember", (255, 120, 30), 70, 150)
-glow("glow_blue", (120, 200, 255), 62, 110)
-glow("glow_violet", (176, 124, 255), 60, 140)
-glow("glow_orb", (150, 220, 255), 14, 190)
-anvil()
-pips()
-plates()
-gauge()
-buttons()
-orbs()
+shade()
+glow("glow_ember", (255, 150, 60), 78, 120)
+glow("glow_blue", (120, 200, 255), 78, 120)
+glow("glow_violet", (176, 124, 255), 78, 130)
+glow("glow_red", (200, 46, 34), 78, 150)
+glow("glow_orb", (150, 220, 255), 16, 180)
 ring()
+pips()
+orbs()
+borrowed()
+marks()
 digits()
-hammer()
-close()
-burst("burst_gold", (255, 196, 70), 70, 230)
-burst("burst_red", (255, 70, 50), 70, 220)
-burst("burst_blue", (140, 215, 255), 70, 220)
-burst("burst_violet", (190, 140, 255), 70, 220)
-burst("smoke", (150, 140, 132), 70, 200, smoke=True)
-burst("flash", (255, 250, 235), 70, 255, rays=24)
-cracks()
-stamps()
-shock()
-gear_icons()
-material_icons()
+strike()
+gear()
+if not SMITHY_ONLY:
+    shared_icons()
+    material_icons()
 register()
 print(f"{len(written)} glyphs; beam offsets {BEAMS}")

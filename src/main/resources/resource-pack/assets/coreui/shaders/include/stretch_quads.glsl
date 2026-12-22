@@ -78,6 +78,14 @@ bool coreGlyphCorner(out vec2 corner, out float layerOffset, out int kind, out i
             coreMarkerSize = ivec2(marker.g + 1, marker.b + 1);
             return true;
         }
+        if (marker.r == 249 && marker.a == 1) {
+            // Blacksmith's hammer blow: same corner marks as kind 4.
+            kind = 5;
+            corner = vec2(candidate >= 2 ? 1.0 : 0.0, candidate == 1 || candidate == 2 ? 1.0 : 0.0);
+            coreMarkerSize = ivec2(marker.g + 1, marker.b + 1);
+            skinOrigin = texel - ivec2(corner) * (coreMarkerSize - 1);
+            return true;
+        }
         if (marker.r == 252 && marker.g == 239 && marker.a == 1
                 && (marker.b == 1 || marker.b == 2 || marker.b == 4 || marker.b == 8)) {
             kind = 2;
@@ -164,6 +172,68 @@ vec2 coreHoverGlyph(ivec4 data, vec2 corner) {
     return target + corner * vec2(coreMarkerSize) - Position.xy;
 }
 
+/*
+ * The blacksmith's hammer blow (font glyphs smithy/fx/*, menu/smithy/SmithyFx): the server sends each part once and the
+ * client plays it at its own frame rate. Only the shadow copy draws (alpha 246); its colour is the start tick (15 bits),
+ * the part (3), the outcome (3) and an extra number (3). quad_paint.glsl coreSmithyPaint draws the pixels.
+ * Ticks since the start: 0-4 the hammer rises and falls, 4 it hits, 6 the result shows, CORE_SMITHY_TICKS all is over.
+ */
+const int CORE_SMITHY_ALPHA = 246;
+const float CORE_SMITHY_TICKS = 36.0;
+const float CORE_SMITHY_HIT = 4.0;
+const float CORE_SMITHY_RESULT = 6.0;
+/** Side of the level ring's image, and how far above their text line the sheet and the hammer are drawn: on the last
+ *  line of the ring, so that they cover everything in it. */
+const float CORE_SMITHY_RING = 165.0;
+const float CORE_SMITHY_LIFT = 158.0;
+
+vec2 coreSmithy(ivec4 data, vec2 corner, ivec2 origin) {
+    if (data.a != CORE_SMITHY_ALPHA) return vec2(0.0);
+    int bits = (data.r << 16) | (data.g << 8) | data.b;
+    float elapsed = mod(GameTime * CORE_CLOCK_TICKS - float(bits & 32767) + CORE_CLOCK_TICKS, CORE_CLOCK_TICKS);
+    if (elapsed > CORE_CLOCK_TICKS - 40.0) elapsed = 0.0;  // the client's clock may run a little behind the server's
+    int part = (bits >> 15) & 7;
+    int outcome = (bits >> 18) & 7;
+    int extra = (bits >> 21) & 7;
+    elapsed = min(elapsed, CORE_SMITHY_TICKS);
+    if (part >= 2 && elapsed >= CORE_SMITHY_TICKS) return vec2(0.0);  // light, sparks and hammer are gone
+    vec2 size = vec2(coreMarkerSize);
+    vec2 topLeft = Position.xy - corner * size - vec2(1.0);  // of the glyph itself, without the shadow's offset
+    coreStretchIndex = 1000 + (bits >> 15);
+    coreSkinOrigin = origin;
+    corePopupOpacity = elapsed;
+    float after = elapsed - CORE_SMITHY_HIT;
+    if (part <= 1) {
+        // 0 the gear, 1 the gear in pieces: both jump back from the blow, the pieces fly apart.
+        coreStretchPos = corner * size;
+        vec2 jolt = after <= 0.0 ? vec2(0.0) : vec2(-1.5, 2.0) * exp(-after * 0.7) * cos(after * 2.4);
+        float grow = part == 1 ? 1.0 - 0.2 * exp(-max(0.0, elapsed - CORE_SMITHY_RESULT) * 0.8) : 1.0;
+        return topLeft + jolt + size * 0.5 + (corner - 0.5) * size * grow - Position.xy;
+    }
+    if (part == 4) {
+        // The hammer, three times its size: back a little, down on the gear, a short rest, and away.
+        coreStretchPos = corner * size;
+        float back = smoothstep(0.0, 2.2, elapsed);
+        float down = clamp((elapsed - 2.2) / (CORE_SMITHY_HIT - 2.2), 0.0, 1.0);
+        float away = 1.0 - pow(1.0 - clamp((elapsed - CORE_SMITHY_HIT - 0.8) / 6.0, 0.0, 1.0), 3.0);
+        vec3 pose = mix(vec3(30.0, -28.0, 38.0), vec3(37.0, -35.0, 70.0), back);
+        pose = mix(pose, vec3(11.0, -9.0, -14.0), down * down * down);
+        pose = mix(pose, vec3(32.0, -34.0, 48.0), away);
+        float angle = -radians(pose.z);
+        vec2 arm = (corner - 0.5) * size * 3.0;
+        vec2 at = topLeft - vec2(0.0, CORE_SMITHY_LIFT) + vec2(100.0, 58.0) + pose.xy;
+        return at + vec2(arm.x * cos(angle) - arm.y * sin(angle), arm.x * sin(angle) + arm.y * cos(angle)) - Position.xy;
+    }
+    if (part == 5) {
+        // The light on a level pip that has just been reached: 39 px around the glyph's centre.
+        coreStretchPos = corner * 39.0;
+        return topLeft - vec2(15.0) + coreStretchPos - Position.xy;
+    }
+    // 2 sparks and smoke over the ring, 3 the glow behind it.
+    coreStretchPos = corner * CORE_SMITHY_RING;
+    return topLeft - vec2(0.0, part == 2 ? CORE_SMITHY_LIFT : 0.0) + coreStretchPos - Position.xy;
+}
+
 vec2 coreOffset(ivec4 data) {
     vec2 corner;
     float layerOffset;
@@ -173,6 +243,7 @@ vec2 coreOffset(ivec4 data) {
     if (marked) coreStretchIndex = -2;
     if (marked && kind == 3) return coreScreenWarning(data, corner);
     if (marked && kind == 4) return coreHoverGlyph(data, corner);
+    if (marked && kind == 5) return coreSmithy(data, corner, skinOrigin);
     if (marked && kind == 0 && data.a >= CORE_STRETCH_FIRST && data.a <= CORE_STRETCH_LAST) {
         int width = data.r | ((data.g & 1) << 8);
         int height = ((data.g >> 1) & 127) | ((data.b & 3) << 7);

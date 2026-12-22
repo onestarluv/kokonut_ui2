@@ -163,8 +163,16 @@ public final class CoreMenuBuilder {
             return this;
         }
 
+        private Integer effect;
+
+        /** Shadow colour (ARGB) by which the text shader animates a marked glyph; see {@link GlyphElement}. */
+        public GlyphBuilder effect(int argb) {
+            effect = argb;
+            return this;
+        }
+
         protected GlyphBuilder self() { return this; }
-        protected MenuElement create() { return new GlyphElement(properties(), glyph, tint); }
+        protected MenuElement create() { return new GlyphElement(properties(), glyph, tint, effect); }
     }
 
     public CoreMenuBuilder title(Component value) {

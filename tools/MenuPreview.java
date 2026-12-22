@@ -414,97 +414,174 @@ public class MenuPreview {
         }
     }
 
-    /** Blacksmith screens with sample gear: upgrade, breakthrough (2 of 5 lit), 마력 핵. */
+    /** Builds blacksmith pages from sample data; also used by SmithyFxPreview, which plays the hammer blow. */
+    static final class Blacksmith {
+        static final String BASE = "org.crebs.coreui.menu.smithy.SmithyMenu", API = "kr.gomsv.kokonutCore.api.smithy.SmithyService$";
+        final Map<String, Glyph> glyphs;
+        final Object purse = new org.crebs.coreui.menu.shop.ShopCatalog.Wallet(128_400, 37, 0);
+        final Object cores = make(API + "CoreView", List.of(need("아르카늄 조각", "mat_arcanium", 1, 12),
+                need("에고스톤", "mat_egostone", 1, 5), need("에테르", "mat_ether", 1, 9)), 5);
+
+        Blacksmith(Map<String, Glyph> glyphs) throws Exception {
+            this.glyphs = glyphs;
+        }
+
+        static Object make(String type, Object... values) throws Exception {
+            Constructor<?> c = Class.forName(type).getDeclaredConstructors()[0];
+            c.setAccessible(true);
+            return c.newInstance(values);
+        }
+
+        static Object need(String name, String icon, int need, int have) throws Exception {
+            return make(API + "Need", name, icon, need, have);
+        }
+
+        static Object gear(int slot, String icon, String name, int level, String tech, boolean breakable) throws Exception {
+            return make(BASE + "$Gear", slot, icon, name, level, tech, breakable);
+        }
+
+        /** The player's gear; the pickaxe in slot 0 and the axe in slot 2 can be given another name and level. */
+        static List<Object> gear(String pickaxe, int pickaxeLevel, String axe, boolean breakable) throws Exception {
+            return new ArrayList<>(List.of(gear(0, "netherite_pickaxe", pickaxe, pickaxeLevel, "오리할콘", false),
+                    gear(1, "diamond_sword", "다이아몬드 검", 3, "기본", false), gear(2, "netherite_axe", axe, 5, "기본", breakable),
+                    gear(38, "netherite_chestplate", "네더라이트 흉갑", 2, "기본", false),
+                    gear(3, "netherite_fishing_rod", "네더라이트 낚싯대", 3, "기본", false), gear(4, "bow", "활", 0, "기본", false),
+                    gear(5, "netherite_spear", "네더라이트 창", 2, "기본", false)));
+        }
+
+        static Object upgrade(boolean ready, String reason, int level, int cap, String tech, double gauge, int success, int destroy,
+                              long silver, int max, int perTier, Object... needs) throws Exception {
+            return make(API + "UpgradeView", true, ready, reason, level, cap, tech, gauge, ready ? level + 1 : 0, success, destroy, silver,
+                    ready ? 4L : 0L, List.of(needs), max, perTier);
+        }
+
+        static Object pickaxe(int level, double gauge, int success, int destroy) throws Exception {
+            return upgrade(true, "", level, 10, "오리할콘", gauge, success, destroy, 13_000L, 20, 5,
+                    need("오리할콘 주괴", "mat_orichalcum", 8, 21), need("마력 핵", "heart_of_the_sea", 3, 5));
+        }
+
+        static Object breakthrough(boolean available, boolean ready, String reason, int level, int cap, String from, String to, long silver,
+                                   Object... needs) throws Exception {
+            return make(API + "BreakView", available, ready, reason, level, cap, from, to, silver, List.of(needs));
+        }
+
+        static Object effect(String kind, String icon, String name) throws Exception {
+            return make(BASE + "$Effect", kind, icon, name);
+        }
+
+        /** A hammer blow that started at world time {@code start}. */
+        static Object strike(String kind, String icon, String name, int tier, long start) throws Exception {
+            return make("org.crebs.coreui.menu.smithy.SmithyFx$Strike", kind, effect(kind, icon, name), tier, start);
+        }
+
+        /** One page; {@code state} are Session fields by name (mode by its number). */
+        CoreMenu page(List<Object> gear, Object upgrade, Object breakthrough, Object wallet, Map<String, ?> state) throws Exception {
+            Object session = make(BASE + "$Session");
+            for (var field : state.entrySet()) {
+                setField(session, field.getKey(), field.getKey().equals("mode")
+                        ? Class.forName(BASE + "$Mode").getEnumConstants()[(Integer) field.getValue()] : field.getValue());
+            }
+            Class<?> actions = Class.forName(BASE + "$Actions"), view = Class.forName(BASE + "$View");
+            Object noop = Proxy.newProxyInstance(actions.getClassLoader(), new Class<?>[]{actions}, (px, m, a) -> null);
+            Method build = Class.forName(BASE).getDeclaredMethod("build", Map.class, view, actions);
+            build.setAccessible(true);
+            return (CoreMenu) build.invoke(null, glyphs, make(BASE + "$View", session, gear, upgrade, breakthrough, cores, wallet), noop);
+        }
+    }
+
+    /** Blacksmith screens with sample gear (smithy-preview-*.png), and after an attempt has died down (-fx-<result>). */
     static void smithy(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
-        String base = "org.crebs.coreui.menu.smithy.SmithyMenu";
-        Class<?> menu = Class.forName(base);
-        Class<?> session = Class.forName(base + "$Session"), gear = Class.forName(base + "$Gear"),
-                view = Class.forName(base + "$View"), mode = Class.forName(base + "$Mode"),
-                actions = Class.forName(base + "$Actions");
-        Class<?> need = Class.forName("kr.gomsv.kokonutCore.api.smithy.SmithyService$Need");
-        Class<?> up = Class.forName("kr.gomsv.kokonutCore.api.smithy.SmithyService$UpgradeView");
-        Class<?> br = Class.forName("kr.gomsv.kokonutCore.api.smithy.SmithyService$BreakView");
-        Class<?> co = Class.forName("kr.gomsv.kokonutCore.api.smithy.SmithyService$CoreView");
-        Method build = menu.getDeclaredMethod("build", Map.class, view, actions);
-        build.setAccessible(true);
-        Object noop = Proxy.newProxyInstance(menu.getClassLoader(), new Class<?>[]{actions}, (px, m, a) -> null);
-        Constructor<?> newGear = gear.getDeclaredConstructors()[0];
-        newGear.setAccessible(true);
-        Constructor<?> newView = view.getDeclaredConstructors()[0];
-        newView.setAccessible(true);
-        Constructor<?> newSession = session.getDeclaredConstructor();
-        newSession.setAccessible(true);
-        Constructor<?> newNeed = need.getDeclaredConstructors()[0];
-        Constructor<?> newUp = up.getDeclaredConstructors()[0];
-        Constructor<?> newBr = br.getDeclaredConstructors()[0];
-        Constructor<?> newCo = co.getDeclaredConstructors()[0];
-        List<Object> list = List.of(
-                newGear.newInstance(0, "netherite_pickaxe", "오리할콘 곡괭이", 7, "오리할콘"),
-                newGear.newInstance(1, "diamond_sword", "다이아몬드 검", 3, "기본"),
-                newGear.newInstance(2, "netherite_axe", "네더라이트 도끼", 5, "기본"),
-                newGear.newInstance(38, "netherite_chestplate", "네더라이트 흉갑", 2, "기본"),
-                newGear.newInstance(3, "fishing_rod", "낚싯대", 0, "기본"));
-        Object upgrade = newUp.newInstance(true, true, "", 7, 10, "오리할콘", 37.5, 8, 23, 4, 13_000L, 4L,
-                List.of(newNeed.newInstance("오리할콘 주괴", "mat_orichalcum", 8, 21), newNeed.newInstance("마력 핵", "heart_of_the_sea", 3, 5)), 20, 5);
-        Object breakView = newBr.newInstance(true, true, "", 5, 5, "기본", "오리할콘", 50_000L,
-                List.of(newNeed.newInstance("오리할콘 주괴", "mat_orichalcum", 128, 140), newNeed.newInstance("황철석", "mat_pyrite", 64, 64)));
-        Object core = newCo.newInstance(List.of(newNeed.newInstance("아르카늄 조각", "mat_arcanium", 1, 12),
-                newNeed.newInstance("에고스톤", "mat_egostone", 1, 5), newNeed.newInstance("에테르", "mat_ether", 1, 9)), 5);
-        Object[] modes = mode.getEnumConstants();
-        String[] names = {"upgrade", "break", "core"};
-        int[] slots = {0, 2, 0};
-        for (int i = 0; i < 3; i++) {
-            Object s = newSession.newInstance();
-            setField(s, "mode", modes[i]);
-            setField(s, "slot", slots[i]);
-            if (i == 1) setField(s, "lit", new boolean[]{true, false, true, false, false});
-            if (i == 0) {
-                setField(s, "message", "강화 실패… 장인의 기운 37.5%");
-                setField(s, "messageColor", net.kyori.adventure.text.format.TextColor.color(0xF2C14E));
-            }
-            Object v = newView.newInstance(s, list, upgrade, breakView, core);
-            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, v, noop);
-            render(m, hotspots, new File(out + "-" + names[i] + ".png"));
-            System.out.println("wrote " + out + "-" + names[i] + ".png (" + m.getElements().size() + " elements)");
-        }        // Result scenes (smithy-preview-fx-<kind>.png).
-        Class<?> effect = Class.forName(base + "$Effect");
-        Constructor<?> newEffect = effect.getDeclaredConstructors()[0];
-        newEffect.setAccessible(true);
-        Object[][] scenes = {
-                {"success", modes[0], "netherite_pickaxe", "오리할콘 곡괭이", "+8 강화 성공!", 0x7ED957},
-                {"failure", modes[0], "netherite_pickaxe", "오리할콘 곡괭이", "강화 실패… 장인의 기운 49%", 0xF2C14E},
-                {"destroyed", modes[0], "netherite_pickaxe", "미스릴 곡괭이", "장비가 파괴됐습니다! 복원 주문서로 되돌릴 수 있습니다. 장인의 기운 14%", 0xFF5A4A},
-                {"break", modes[1], "netherite_axe", "오리할콘 도끼", "오리할콘 돌파 성공! 이제 +10까지 강화할 수 있습니다.", 0x7ED957},
-                {"core", modes[2], "heart_of_the_sea", "마력 핵 ×5", "마력 핵 5개를 만들었습니다.", 0x7ED957}};
-        for (Object[] scene : scenes) {
-            Object s = newSession.newInstance();
-            setField(s, "mode", scene[1]);
-            setField(s, "slot", 0);
-            setField(s, "effect", newEffect.newInstance(scene[0], scene[2], scene[3]));
-            setField(s, "message", scene[4]);
-            setField(s, "messageColor", net.kyori.adventure.text.format.TextColor.color((Integer) scene[5]));
-            Object v = newView.newInstance(s, list, upgrade, breakView, core);
-            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, v, noop);
-            render(m, hotspots, new File(out + "-fx-" + scene[0] + ".png"));
-            System.out.println("wrote " + out + "-fx-" + scene[0] + ".png");
+        Blacksmith b = new Blacksmith(glyphs);
+        List<Object> list = Blacksmith.gear("오리할콘 곡괭이", 7, "네더라이트 도끼", true);
+        Object upgrade = Blacksmith.pickaxe(7, 37.5, 23, 4);
+        Object need128 = Blacksmith.need("황철석", "mat_pyrite", 64, 64);
+        Object ready = Blacksmith.breakthrough(true, true, "", 5, 5, "기본", "오리할콘", 50_000L, Blacksmith.need("오리할콘 주괴", "mat_orichalcum", 128, 140), need128);
+        Object early = Blacksmith.breakthrough(true, false, "현재 테크의 강화 상한까지 강화해야 돌파할 수 있습니다.", 7, 10, "오리할콘", "미스릴", 200_000L,
+                Blacksmith.need("미스릴 주괴", "mat_mythril", 128, 3), need128);
+        Object noBreak = Blacksmith.breakthrough(false, false, "돌파할 수 없는 장비입니다.", 3, 0, "기본", null, 0L);
+        Object capped = Blacksmith.upgrade(false, "돌파해야 다음 강화를 할 수 있습니다.", 5, 5, "기본", 0.0, 0, 0, 0L, 20, 5);
+        Object noCores = Blacksmith.upgrade(true, "", 7, 10, "오리할콘", 37.5, 23, 4, 13_000L, 20, 5,
+                Blacksmith.need("오리할콘 주괴", "mat_orichalcum", 8, 21), Blacksmith.need("마력 핵", "heart_of_the_sea", 3, 1));
+        Object armour = Blacksmith.upgrade(true, "", 2, 3, "기본", 0.0, 50, 0, 7_000L, 12, 3,
+                Blacksmith.need("다이아몬드", "diamond", 12, 40), Blacksmith.need("찬란한 청금석", "mat_radiant_lapis", 4, 6));
+        Object bow = Blacksmith.upgrade(true, "", 3, 5, "기본", 100.0, 70, 0, 5_500L, 5, 5, Blacksmith.need("다이아몬드", "diamond", 10, 8));
+        Object poor = new org.crebs.coreui.menu.shop.ShopCatalog.Wallet(4_200, 37, 0);
+        Object[][] pages = {
+                {"upgrade", upgrade, early, b.purse, Map.of("slot", 0)},
+                {"break", capped, ready, b.purse, Map.of("mode", 1, "slot", 2, "lit", new boolean[]{true, false, true, false, false})},
+                {"core", upgrade, early, b.purse, Map.of("mode", 2, "slot", 0)},
+                // Dead ends that lead on: at the cap, below it, cores or silver short, armour, single tier, nothing picked.
+                {"capped", capped, ready, b.purse, Map.of("slot", 2)},
+                {"break-early", upgrade, early, b.purse, Map.of("mode", 1, "slot", 0)},
+                {"no-cores", noCores, early, b.purse, Map.of("slot", 0)},
+                {"core-needed", noCores, early, b.purse, Map.of("mode", 2, "slot", 0)},
+                {"poor", upgrade, early, poor, Map.of("slot", 0)},
+                {"armour", armour, early, b.purse, Map.of("slot", 38)},
+                {"single-tier", bow, noBreak, b.purse, Map.of("slot", 3)},
+                {"bow", bow, noBreak, b.purse, Map.of("slot", 4)},
+                {"none", null, null, b.purse, Map.of("slot", -1)}};
+        for (Object[] f : pages) {
+            @SuppressWarnings("unchecked") CoreMenu m = b.page(list, f[1], f[2], f[3], (Map<String, ?>) f[4]);
+            render(m, hotspots, new File(out + "-" + f[0] + ".png"));
+            System.out.println("wrote " + out + "-" + f[0] + ".png (" + m.getElements().size() + " elements)");
         }
-        // Lead-in frames (smithy-preview-anim-<kind>-<frame>.png).
-        Object[][] anims = {{"upgrade", modes[0], "netherite_pickaxe", "오리할콘 곡괭이", 1},
-                {"break", modes[1], "netherite_axe", "네더라이트 도끼", 1}, {"core", modes[2], "heart_of_the_sea", "마력 핵 ×5", 1}};
-        for (Object[] anim : anims) {
-            for (int f = 0; f < (Integer) anim[4]; f++) {
-                Object s = newSession.newInstance();
-                setField(s, "mode", anim[1]);
-                setField(s, "slot", 0);
-                setField(s, "busy", true);
-                setField(s, "anim", anim[0]);
-                setField(s, "animFrame", f);
-                setField(s, "animItem", newEffect.newInstance(anim[0], anim[2], anim[3]));
-                Object v = newView.newInstance(s, list, upgrade, breakView, core);
-                CoreMenu m = (CoreMenu) build.invoke(null, glyphs, v, noop);
-                render(m, hotspots, new File(out + "-anim-" + anim[0] + "-" + f + ".png"));
+        for (String kind : List.of("success", "failure", "destroyed", "break", "core")) {
+            CoreMenu m = blow(b, kind, 0, true, false);
+            render(m, hotspots, new File(out + "-fx-" + kind + ".png"));
+            System.out.println("wrote " + out + "-fx-" + kind + ".png");
+        }
+    }
+
+    /**
+     * The page of one attempt that began at world time {@code start}: before ({@code landed} false) or after its result is
+     * known, with the hammer blow still {@code playing} or over. The numbers follow Enchants' real tables.
+     */
+    static CoreMenu blow(Blacksmith b, String kind, long start, boolean landed, boolean playing) throws Exception {
+        int mode = kind.equals("break") ? 1 : kind.equals("core") ? 2 : 0;
+        String icon = mode == 0 ? "netherite_pickaxe" : mode == 1 ? "netherite_axe" : "heart_of_the_sea";
+        String name = mode == 0 ? "오리할콘 곡괭이" : mode == 1 ? "네더라이트 도끼" : "마력 핵 ×5";
+        Map<String, Object> state = new HashMap<>(Map.of("mode", mode, "slot", mode == 1 ? 2 : 0, "busy", !landed, "gaugeBefore", 37.5));
+        Object pyrite = Blacksmith.need("황철석", "mat_pyrite", 64, 64);
+        Object before = Blacksmith.pickaxe(7, 37.5, 23, 4), upgrade = before;
+        Object breakthrough = Blacksmith.breakthrough(true, true, "", 5, 5, "기본", "오리할콘", 50_000L, Blacksmith.need("오리할콘 주괴", "mat_orichalcum", 128, 140), pyrite);
+        List<Object> gear = Blacksmith.gear("오리할콘 곡괭이", 7, name.endsWith("도끼") ? name : "네더라이트 도끼", true);
+        if (mode == 1) state.put("lit", landed ? new boolean[5] : new boolean[]{true, true, true, true, true});
+        if (playing) state.put("strike", Blacksmith.strike(kind, icon, name, 1, start));
+        if (landed) {
+            state.put("effect", Blacksmith.effect(kind, icon, kind.equals("break") ? "오리할콘 도끼" : name));
+            Object[] line = switch (kind) {
+                case "success" -> new Object[]{"강화 성공", "GOLD"};
+                case "failure" -> new Object[]{"강화 실패 · 장인의 기운 49%", "DIM"};
+                case "destroyed" -> new Object[]{"장비가 파괴됐습니다 · 장인의 기운 39.5%", "RED"};
+                case "break" -> new Object[]{"이제 +10까지 강화할 수 있습니다", "BLUE"};
+                default -> new Object[]{"마력 핵 5개를 만들었습니다", "VIOLET"};
+            };
+            state.put("message", line[0]);
+            Field color = Class.forName("org.crebs.coreui.menu.smithy.SmithyCanvas").getDeclaredField((String) line[1]);
+            color.setAccessible(true);
+            state.put("messageColor", color.get(null));
+            switch (kind) {
+                case "success" -> {
+                    upgrade = Blacksmith.pickaxe(8, 0.0, 22, 5);
+                    gear = Blacksmith.gear("오리할콘 곡괭이", 8, "네더라이트 도끼", true);
+                }
+                case "failure" -> upgrade = Blacksmith.pickaxe(7, 49.0, 23, 4);
+                case "destroyed" -> {
+                    state.put("broken", before);
+                    state.put("slot", -1);  // nothing is picked for the player after a destruction
+                    gear.removeFirst();
+                    upgrade = breakthrough = null;
+                }
+                case "break" -> {
+                    upgrade = Blacksmith.pickaxe(5, 0.0, 26, 2);
+                    breakthrough = Blacksmith.breakthrough(true, false, "현재 테크의 강화 상한까지 강화해야 돌파할 수 있습니다.", 5, 10, "오리할콘", "미스릴", 200_000L,
+                            Blacksmith.need("미스릴 주괴", "mat_mythril", 128, 3), pyrite);
+                    gear = Blacksmith.gear("오리할콘 곡괭이", 7, "오리할콘 도끼", false);
+                }
+                default -> { }
             }
         }
+        return b.page(gear, upgrade, breakthrough, b.purse, state);
     }
 
     static void setField(Object target, String name, Object value) throws Exception {
@@ -904,6 +981,7 @@ public class MenuPreview {
             var b = e.bounds();
             if (e instanceof GlyphElement ge) {
                 Glyph gl = ge.glyph();
+                if (ge.effect() != null) continue;  // drawn by the text shader: see SmithyFxPreview
                 BufferedImage texture = ge.tint() == null ? texture(gl.id()) : tinted(texture(gl.id()), ge.tint().value());
                 g.drawImage(texture, b.x() * SCALE, b.y() * SCALE, gl.width() * SCALE, gl.height() * SCALE, null);
             } else if (e instanceof LabelElement le) {
