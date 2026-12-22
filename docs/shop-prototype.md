@@ -60,7 +60,7 @@ java -cp "build/classes/java/main;build/resources/main;<compile classpath>" tool
 - 통화는 상품마다 지정합니다(`Product.currency`).
 - 재화 아이콘은 9px 미니 대신 메인 메뉴의 16px 아이콘을 씁니다(사용자 요청).
 - 잔액은 `CurrencyUtil.snapshot`으로 읽습니다(`CoreBalance.wallet`). snapshot은 표시용이라 결제 승인에 쓰면 안 됩니다.
-- 기본 `shops.yml`은 상점 1곳(`silver` 실버 상점: 과수 묘목 4종 각 500실버)과 시세표 5개(아래)입니다.
+- 기본 `shops.yml`은 상점 1곳(`silver` 실버 상점: 과수 묘목 4종 각 500실버, 바닐라 묘목 9종 각 100실버)과 시세표 5개(아래)입니다.
 
 ## 시세 (수정 시세표 x10, 2026-11-30)
 

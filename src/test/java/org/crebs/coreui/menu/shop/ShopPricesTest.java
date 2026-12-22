@@ -31,14 +31,17 @@ class ShopPricesTest {
         Map<String, ShopCatalog> shops = ShopCatalog.loadAll(bundled(), warnings::add, item -> true);
         assertEquals(List.of(), warnings);
         assertEquals(List.of("silver", "farm", "ranch", "mine", "fish", "cooking"), List.copyOf(shops.keySet()));
-        // The only buy shop is the silver shop: the four fruit saplings, 500 silver each.
+        // The only buy shop is the silver shop: the four fruit saplings (500 silver) and the nine vanilla ones (100 silver).
         assertTrue(shops.values().stream().allMatch(s -> (s.mode() == ShopCatalog.Mode.BUY) == s.id().equals("silver")));
         ShopCatalog silver = shops.get("silver");
-        assertEquals(List.of("peach_sapling", "orange_sapling", "lemon_sapling", "kiwi_sapling"),
+        assertEquals(List.of("peach_sapling", "orange_sapling", "lemon_sapling", "kiwi_sapling",
+                        "oak_sapling", "spruce_sapling", "birch_sapling", "jungle_sapling", "acacia_sapling",
+                        "dark_oak_sapling", "cherry_sapling", "pale_oak_sapling", "mangrove_propagule"),
                 silver.products().stream().map(p -> p.goods().key()).toList());
         for (var p : silver.products()) {
-            assertEquals(Goods.Kind.NEXO, p.goods().kind());
-            assertEquals(500, p.price());
+            boolean vanilla = p.goods().kind() == Goods.Kind.VANILLA;
+            assertTrue(vanilla || p.goods().kind() == Goods.Kind.NEXO);
+            assertEquals(vanilla ? 100 : 500, p.price());
             assertEquals(ShopCatalog.Currency.SILVER, p.currency());
             assertEquals(2, p.description().size());
         }

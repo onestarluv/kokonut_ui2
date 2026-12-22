@@ -24,6 +24,16 @@ shops:
       - {nexo: orange_sapling, name: 오렌지 묘목, price: 500, currency: silver, description: [키우면 오렌지가 열리는 아카시아나무가 됩니다., 과수끼리 10칸 이상 떨어뜨려 심어 주십시오.]}
       - {nexo: lemon_sapling, name: 레몬 묘목, price: 500, currency: silver, description: [키우면 레몬이 열리는 정글나무가 됩니다., 과수끼리 10칸 이상 떨어뜨려 심어 주십시오.]}
       - {nexo: kiwi_sapling, name: 키위 묘목, price: 500, currency: silver, description: [키우면 키위가 열리는 자작나무가 됩니다., 과수끼리 10칸 이상 떨어뜨려 심어 주십시오.]}
+      # 바닐라 묘목 (2026-12-23). 과일은 열리지 않습니다.
+      - {item: oak_sapling, name: 참나무 묘목, price: 100, currency: silver, description: [참나무로 자랍니다., 과일은 열리지 않는 일반 묘목입니다.]}
+      - {item: spruce_sapling, name: 가문비나무 묘목, price: 100, currency: silver, description: [가문비나무로 자랍니다., 과일은 열리지 않는 일반 묘목입니다.]}
+      - {item: birch_sapling, name: 자작나무 묘목, price: 100, currency: silver, description: [자작나무로 자랍니다., 과일은 열리지 않는 일반 묘목입니다.]}
+      - {item: jungle_sapling, name: 정글나무 묘목, price: 100, currency: silver, description: [정글나무로 자랍니다., 과일은 열리지 않는 일반 묘목입니다.]}
+      - {item: acacia_sapling, name: 아카시아나무 묘목, price: 100, currency: silver, description: [아카시아나무로 자랍니다., 과일은 열리지 않는 일반 묘목입니다.]}
+      - {item: dark_oak_sapling, name: 짙은 참나무 묘목, price: 100, currency: silver, description: [2x2로 4개를 심어야 자랍니다., 과일은 열리지 않는 일반 묘목입니다.]}
+      - {item: cherry_sapling, name: 벚나무 묘목, price: 100, currency: silver, description: [벚나무로 자랍니다., 과일은 열리지 않는 일반 묘목입니다.]}
+      - {item: pale_oak_sapling, name: 창백한 참나무 묘목, price: 100, currency: silver, description: [2x2로 4개를 심어야 자랍니다., 과일은 열리지 않는 일반 묘목입니다.]}
+      - {item: mangrove_propagule, name: 맹그로브 주아, price: 100, currency: silver, description: [맹그로브나무로 자랍니다., 과일은 열리지 않는 일반 묘목입니다.]}
   # 기획서 4절 농작물. 매입 안 함: 독감자, 수박 블록, 대나무·켈프, 모든 씨앗.
   # 시세: 에고버스_시세표_수정.xlsx x10 (2026-11-30).
   farm:
