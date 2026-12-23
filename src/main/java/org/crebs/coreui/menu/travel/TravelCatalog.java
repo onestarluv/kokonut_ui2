@@ -50,7 +50,7 @@ public record TravelCatalog(List<Category> categories, String current) {
      * One backend server.
      *
      * @param id          the proxy's server name (velocity.toml)
-     * @param description up to two lines (shown under the list for the chosen server, and in the row's tooltip)
+     * @param description up to two lines, shown in the card's tooltip
      * @param players     players on it (0 while unknown)
      * @param maxPlayers  the server's max players, or 0 when unknown
      */
@@ -75,10 +75,9 @@ public record TravelCatalog(List<Category> categories, String current) {
     /**
      * A kind of server; its servers are channels of the same place. It may have none (shown as 준비 중).
      *
-     * @param icon        vanilla item key
-     * @param description one line (shown in the button's tooltip)
+     * @param icon vanilla item key
      */
-    public record Category(String id, String name, String icon, String description, List<Server> servers) {
+    public record Category(String id, String name, String icon, List<Server> servers) {
         public int online() {
             return servers.stream().mapToInt(Server::players).sum();
         }
@@ -92,22 +91,15 @@ public record TravelCatalog(List<Category> categories, String current) {
         return categories.stream().filter(c -> c.id().equals(id)).findFirst().orElse(null);
     }
 
-    /** The category that has the server {@code server}, or null. */
-    public Category categoryOf(String server) {
-        if (server == null) return null;
-        return categories.stream().filter(c -> c.server(server) != null).findFirst().orElse(null);
-    }
-
     public int online() {
-        // 전체 repeats the other categories' servers, so count those only.
-        return categories.stream().filter(c -> !c.id().equals(ALL)).mapToInt(Category::online).sum();
+        return categories.stream().mapToInt(Category::online).sum();
     }
 
     /** One server of {@link #CATEGORIES}: proxy name, display name, description. */
     public record Definition(String id, String name, List<String> description) {}
 
     /** One category of {@link #CATEGORIES}. */
-    public record Group(String id, String name, String icon, String description, List<Definition> servers) {}
+    public record Group(String id, String name, String icon, List<Definition> servers) {}
 
     /**
      * The network as it is now.
@@ -127,11 +119,8 @@ public record TravelCatalog(List<Category> categories, String current) {
                 servers.add(new Server(d.id(), d.name(), d.description(), status,
                         state == null ? 0 : state.players(), state == null ? 0 : state.maxPlayers()));
             }
-            categories.add(new Category(group.id(), group.name(), group.icon(), group.description(), List.copyOf(servers)));
+            categories.add(new Category(group.id(), group.name(), group.icon(), List.copyOf(servers)));
         }
-        // 전체: every server of the other categories, in their order, as the first tab.
-        List<Server> every = categories.stream().flatMap(c -> c.servers().stream()).toList();
-        categories.addFirst(new Category(ALL, "전체", "map", "모든 서버", every));
         return new TravelCatalog(List.copyOf(categories), current);
     }
 
@@ -145,17 +134,11 @@ public record TravelCatalog(List<Category> categories, String current) {
                 List.of("자원을 캐고 사냥하는 넓은 땅입니다.", "채널마다 지형이 달라요."));
     }
 
-    /** Id of the 전체 tab that {@link #of} puts first: every server of {@link #CATEGORIES}. */
-    public static final String ALL = "all";
-
-    /**
-     * The network's categories and servers (전체 is added by {@link #of}). Server ids must match the server names in
-     * velocity.toml.
-     */
+    /** The network's categories and servers. Server ids must match the server names in velocity.toml. */
     public static final List<Group> CATEGORIES = List.of(
-            new Group("server", "서버", "compass", "로비와 스폰", List.of(
+            new Group("server", "서버", "compass", List.of(
                     new Definition("lobby", "로비", List.of("처음 접속하면 도착하는 곳입니다.", "서버 안내를 볼 수 있습니다.")),
                     new Definition("spawn", "스폰", List.of("모험가들이 모이는 중심 마을입니다.", "상점과 우체국, 게시판이 있습니다.")))),
-            new Group("home", "거주", "oak_door", "집과 마을 영토가 있는 곳", List.of(home(1), home(2), home(3), home(4), home(5))),
-            new Group("wild", "야생", "iron_axe", "자원을 캐고 사냥하는 곳", List.of(wild(1), wild(2), wild(3), wild(4))));
+            new Group("home", "거주", "oak_door", List.of(home(1), home(2), home(3), home(4), home(5))),
+            new Group("wild", "야생", "oak_sapling", List.of(wild(1), wild(2), wild(3), wild(4))));
 }

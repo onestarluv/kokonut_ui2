@@ -186,10 +186,12 @@ vec2 coreHoverGlyph(ivec4 data, vec2 corner) {
  * The blacksmith's hammer blow (font glyphs smithy/fx/*, menu/smithy/SmithyFx): the server sends each part once and the
  * client plays it at its own frame rate. Only the shadow copy draws (alpha 246); its colour is the start tick (15 bits),
  * the part (3), the outcome (3) and an extra number (3). quad_paint.glsl coreSmithyPaint draws the pixels.
- * Ticks since the start: 0-4 the hammer rises and falls, 4 it hits, 6 the result shows, CORE_SMITHY_TICKS all is over.
+ * Ticks since the start: 0-4 the hammer rises and falls, 4 it hits, 6 the result shows, CORE_SMITHY_TICKS all is over but
+ * the word across the gear, which goes at CORE_SMITHY_WORD.
  */
 const int CORE_SMITHY_ALPHA = 246;
 const float CORE_SMITHY_TICKS = 36.0;
+const float CORE_SMITHY_WORD = 56.0;
 const float CORE_SMITHY_HIT = 4.0;
 const float CORE_SMITHY_RESULT = 6.0;
 /** Side of the level ring's image, and how far above their text line the sheet and the hammer are drawn: on the last
@@ -205,8 +207,9 @@ vec2 coreSmithy(ivec4 data, vec2 corner, ivec2 origin) {
     int part = (bits >> 15) & 7;
     int outcome = (bits >> 18) & 7;
     int extra = (bits >> 21) & 7;
-    elapsed = min(elapsed, CORE_SMITHY_TICKS);
-    if (part >= 2 && elapsed >= CORE_SMITHY_TICKS) return vec2(0.0);  // light, sparks and hammer are gone
+    float last = part == 6 ? CORE_SMITHY_WORD : CORE_SMITHY_TICKS;
+    elapsed = min(elapsed, last);
+    if (part >= 2 && elapsed >= last) return vec2(0.0);  // light, sparks, hammer and word are gone
     vec2 size = vec2(coreMarkerSize);
     vec2 topLeft = Position.xy - corner * size - vec2(1.0);  // of the glyph itself, without the shadow's offset
     coreStretchIndex = 1000 + (bits >> 15);
@@ -233,6 +236,13 @@ vec2 coreSmithy(ivec4 data, vec2 corner, ivec2 origin) {
         vec2 arm = (corner - 0.5) * size * 3.0;
         vec2 at = topLeft - vec2(0.0, CORE_SMITHY_LIFT) + vec2(100.0, 58.0) + pose.xy;
         return at + vec2(arm.x * cos(angle) - arm.y * sin(angle), arm.x * sin(angle) + arm.y * cos(angle)) - Position.xy;
+    }
+    if (part == 6) {
+        // The word on its band, its middle on the ring's.
+        if (elapsed < CORE_SMITHY_RESULT) return vec2(0.0);
+        coreStretchPos = corner * size;
+        coreStretchSize = size;
+        return topLeft - vec2(0.0, CORE_SMITHY_LIFT - floor(CORE_SMITHY_RING * 0.5) + floor(size.y * 0.5)) + coreStretchPos - Position.xy;
     }
     if (part == 5) {
         // The light on a level pip that has just been reached: 39 px around the glyph's centre.

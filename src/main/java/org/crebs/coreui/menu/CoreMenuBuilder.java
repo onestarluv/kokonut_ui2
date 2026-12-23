@@ -18,6 +18,7 @@ public final class CoreMenuBuilder {
     private ThemeColour theme;
     private int width = 300;
     private int height = 240;
+    private int insetX, insetY;
     private boolean rememberValues;
     private final List<MenuElement> elements = new ArrayList<>();
     private final Set<String> elementIds = new HashSet<>();
@@ -104,7 +105,7 @@ public final class CoreMenuBuilder {
 
         /** Shows the shared hover frame around this rectangle (menu coordinates) instead of the area. */
         public HotspotBuilder frame(int x, int y, int width, int height) {
-            frame = new org.crebs.coreui.menu.element.Bounds(x, y, width, height);
+            frame = new org.crebs.coreui.menu.element.Bounds(x + insetX, y + insetY, width, height);
             return this;
         }
 
@@ -231,6 +232,19 @@ public final class CoreMenuBuilder {
         }
         this.width = width;
         this.height = height;
+        return this;
+    }
+
+    /**
+     * Room round the menu for a backdrop that fades out: the canvas grows by this much on every side, and everything added from
+     * now on keeps its coordinates inside it. Add the backdrop first. {@code y} must be whole text lines (9 px), as glyphs
+     * only have fonts for some heights within one.
+     */
+    public CoreMenuBuilder inset(int x, int y) {
+        if (x < 0 || y < 0 || y % 9 != 0 || insetX != 0 || insetY != 0) throw new IllegalArgumentException("Invalid inset");
+        size(width + 2 * x, height + 2 * y);
+        insetX = x;
+        insetY = y;
         return this;
     }
 
@@ -384,7 +398,7 @@ public final class CoreMenuBuilder {
         }
 
         protected ElementProperties properties() {
-            return new ElementProperties(id, new Bounds(x, y, resolvedWidth(), resolvedHeight()), page, label, description);
+            return new ElementProperties(id, new Bounds(x + insetX, y + insetY, resolvedWidth(), resolvedHeight()), page, label, description);
         }
 
         public CoreMenuBuilder add() {

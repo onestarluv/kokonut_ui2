@@ -33,6 +33,22 @@ public final class ColorNickMenu {
     static final int COLUMNS = 7, CELLS = 49;
     private static final int LEFT = DressingRoom.LEFT, PAGE = DressingRoom.PAGE, TOP = DressingRoom.TOP, GRID_Y = 47, PITCH = 29;
 
+    /**
+     * The solid colors as a rainbow, one row of the list per line: red to brown, orange to green, mint to pale blue, blue to pink,
+     * then white to black.
+     */
+    private static final List<String> RAINBOW = List.of(
+            "fad3cf", "ffb1b1", "ff8b94", "red", "ff0000", "dark_red", "a75a02",
+            "ff7200", "gold", "ffbb00", "fff2cc", "yellow", "eeffb1", "dark_green",
+            "green", "9dffb4", "cfffe5", "dark_aqua", "aqua", "14ccff", "c8e1f7",
+            "blue", "dark_blue", "8b08fb", "dark_purple", "de9bff", "light_purple", "ffe1ff",
+            "white", "gray", "dark_gray", "black");
+    /** The gradients by the color they start with, in the same order. */
+    private static final List<String> GRADIENTS = List.of("gradient11", "gradient3", "gradient6", "gradient10", "gradient1", "gradient9",
+            "gradient7", "gradient4", "gradient5", "gradient2", "gradient8");
+    /** Every color in the order of the list; null = an empty cell, so that the gradients begin on a row of their own. */
+    static final List<NickColor> GRID = grid();
+
     /** What one frame shows. {@code equipped} and {@code selected} may be null. */
     record View(String player, PlayerHeadObjectContents head, boolean ready, boolean busy,
                 List<NickColor> owned, NickColor equipped, NickColor selected, int page, boolean skinTab, boolean rim) {
@@ -94,13 +110,25 @@ public final class ColorNickMenu {
     }
 
     private static int pages() {
-        return Math.max(1, (NickColor.ALL.size() + CELLS - 1) / CELLS);
+        return Math.max(1, (GRID.size() + CELLS - 1) / CELLS);
+    }
+
+    /** Colors added to Core later come after the ones listed here. */
+    private static List<NickColor> grid() {
+        List<NickColor> grid = new java.util.ArrayList<>();
+        for (List<String> order : List.of(RAINBOW, GRADIENTS)) {
+            boolean gradients = order == GRADIENTS;
+            while (grid.size() % COLUMNS != 0) grid.add(null);
+            NickColor.ALL.stream().filter(color -> color.gradient() == gradients)
+                    .sorted(java.util.Comparator.comparingInt(color -> order.contains(color.id()) ? order.indexOf(color.id()) : order.size())).forEach(grid::add);
+        }
+        return java.util.Collections.unmodifiableList(grid);
     }
 
     /** The color being tried on, else the equipped one, else the first the player owns. */
     static NickColor pick(List<NickColor> owned, NickColor wanted, NickColor equipped) {
         if (wanted != null) return wanted;
-        return equipped != null ? equipped : owned.isEmpty() ? null : owned.getFirst();
+        return equipped != null ? equipped : GRID.stream().filter(color -> color != null && owned.contains(color)).findFirst().orElse(null);
     }
 
     /** Saves through Core (which sends the chat message), shows "처리 중" meanwhile and redraws when it finishes. */
@@ -130,8 +158,9 @@ public final class ColorNickMenu {
         c.right(v.owned().size() + " / " + NickColor.ALL.size() + "개", LEFT + PAGE, TOP, DIM);
         if (!v.ready()) c.centered("색상 정보를 불러오는 중입니다", LEFT, PAGE, 120, DIM);
         int from = v.page() * CELLS;
-        for (int i = 0; v.ready() && i < CELLS && from + i < NickColor.ALL.size(); i++) {
-            NickColor color = NickColor.ALL.get(from + i);
+        for (int i = 0; v.ready() && i < CELLS && from + i < GRID.size(); i++) {
+            NickColor color = GRID.get(from + i);
+            if (color == null) continue;
             boolean owned = v.owned().contains(color);
             int x = LEFT + i % COLUMNS * PITCH, y = GRID_Y + i / COLUMNS * PITCH;
             if (color.equals(v.selected())) c.image("wear/cell_on", x - 2, y - 2);

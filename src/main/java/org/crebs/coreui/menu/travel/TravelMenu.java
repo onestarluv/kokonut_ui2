@@ -16,49 +16,31 @@ import org.crebs.coreui.menu.travel.TravelCatalog.Server;
 import org.crebs.coreui.menu.travel.TravelCatalog.Status;
 import org.crebs.coreui.menu.style.Skin;
 
-import java.util.List;
 import java.util.Map;
 
 import static org.crebs.coreui.menu.book.BookCanvas.*;
 
 /**
- * Server travel screen ({@code /coreui travel} and the main menu's 이동 button), laid out like the shop. Whether servers
- * are up, their players and the player's own server come from the proxy (Kokonut-velocity → Kokonut-Core
- * {@code NetworkServers}); 이동 asks the proxy to move the player.
- * <ul>
- *   <li>Left: the server categories (전체 · 서버 · 거주 · 야생) in one line, the open one underlined, then its servers,
- *       eight rows and a pager: name, player count and a coloured dot (원활 · 혼잡 from 80 % · 포화 at the server's max
- *       players · 점검 중 when down · 확인 중 before the first report). The server the player is on has an arrow.
- *       Hovering a row shows the server's description. A category without servers says so.</li>
- *   <li>Right: the chosen server with its category's picture, players, description and 이동, which is dark for a full or
- *       closed server and for the server the player is already on.</li>
- * </ul>
- * The screen opens on the player's own category and server. Choosing a category or a server only selects it;
- * nothing moves until 이동 is pressed. Travelling only switches server (no arrival points).
+ * Server travel screen ({@code /coreui travel} and the main menu's 이동 button). Whether servers are up, their players and
+ * the player's own server come from the proxy (Kokonut-velocity → Kokonut-Core {@code NetworkServers}), which also moves
+ * the player.
+ * <p>
+ * One column per kind of server (서버 · 거주 · 야생: icon, name, players), a card for each of its servers: name, players,
+ * status (원활 · 혼잡 from 80 % · 포화 at the server's max players · 점검 중 when down · 확인 중 before the first report)
+ * and a gauge of how full it is in the status's colour. A click on a card travels there. The card of the server the
+ * player is on is lit and says 현재 위치; it and a full or closed server, which is dimmed, do nothing. More than five
+ * servers of a kind go on a second page. Travelling only switches server (no arrival points).
  */
 public final class TravelMenu {
     static final String ID = "kokonut-travel";
-    static final int ROWS = 8, ROW_Y = 62, ROW_STEP = 24, ROW_H = 22, TAB_Y = 42;
-    static final int NAME_X = LEFT + 9, PAGER_Y = 259;
-    /** The category's picture (80 px) on its stage; the pack draws it only for these icons ({@link #pictures}). */
-    static final int PICTURE_X = RIGHT + 60, PICTURE_Y = 59, INFO_Y = 163;
-    static final int GO_X = RIGHT + PAGE - 100;
-
-    /**
-     * What is chosen: category id ({@code null} = the current server's), server id ({@code null} = the current
-     * server when it is in that category, else the category's first) and the list's page.
-     */
-    public record State(String category, String server, int page) {
-        /** The 전체 tab (the first one) with the player's own server chosen on the page that shows it (page -1). */
-        public static final State START = new State(null, null, -1);
-
-        State category(Category c) { return new State(c.id(), null, 0); }
-        State server(Category c, Server s) { return new State(c.id(), s.id(), page); }
-        State page(int p) { return new State(category, server, p); }
-    }
+    static final int ROWS = 5, COLUMN_W = 135, COLUMN_STEP = 145, HEAD_Y = 38;
+    /** Cards start on a text line and are four lines apart, so the gauge's glyphs need only one height ({@code tools/skin_art.py}). */
+    static final int CARD_Y = 63, CARD_STEP = 36, CARD_H = 33, PAGER_Y = 262;
+    /** The gauge: 60 px with its frame, so 58 px to fill. */
+    static final int GAUGE_X = 67, GAUGE_Y = 20, GAUGE = 58;
 
     public interface Actions {
-        void go(Player p, State next);
+        void page(Player p, int page);
         void travel(Player p, Server server);
         void close(Player p);
     }
@@ -69,16 +51,16 @@ public final class TravelMenu {
     /** False while the glyphs are not loaded (pack still generating or an older pack on the server). */
     public static boolean open(CoreUi coreUi, Player player) {
         var g = coreUi.getGlyphs().all();
-        if (!Skin.ready(g, Skin.Field.TWO) || !g.containsKey("skin/dot_smooth") || !g.containsKey("skin/stage")) return false;
+        if (!Skin.ready(g, Skin.Field.ONE) || !g.containsKey("travel/gauge")) return false;
         player.playSound(player, Sound.BLOCK_WOODEN_TRAPDOOR_OPEN, SoundCategory.BLOCKS, 0.6f, 1.1f);
-        show(coreUi, player, State.START);
+        show(coreUi, player, -1);
         return true;
     }
 
-    private static void show(CoreUi coreUi, Player player, State state) {
+    private static void show(CoreUi coreUi, Player player, int page) {
         if (!player.isOnline()) return;
-        coreUi.open(player, build(coreUi.getGlyphs().all(), catalog(coreUi), state, new Actions() {
-            public void go(Player p, State next) { show(coreUi, p, next); }
+        coreUi.open(player, build(coreUi.getGlyphs().all(), catalog(coreUi), page, new Actions() {
+            public void page(Player p, int next) { show(coreUi, p, next); }
             public void travel(Player p, Server server) {
                 coreUi.close(p);
                 if (!sendTravel(coreUi, p, server)) {
@@ -114,123 +96,91 @@ public final class TravelMenu {
         }
     }
 
-    static int pages(Category category) {
-        return Math.max(1, (category.servers().size() + ROWS - 1) / ROWS);
+    static int pages(TravelCatalog catalog) {
+        return catalog.categories().stream().mapToInt(cat -> (cat.servers().size() + ROWS - 1) / ROWS).reduce(1, Math::max);
     }
 
-    /** Item glyphs the pack also draws at 80 px, one per category ({@code big/<id>}). */
-    public static List<String> pictures() {
-        return TravelCatalog.CATEGORIES.stream().map(group -> "item/" + group.icon()).toList();
-    }
-
-    /** One frame; pure apart from the callbacks, so tests and the preview tool can build it. */
-    public static CoreMenu build(Map<String, Glyph> g, TravelCatalog catalog, State state, Actions act) {
+    /** One frame; pure apart from the callbacks, so tests and the preview tool can build it. A negative page is the one with the player's server. */
+    public static CoreMenu build(Map<String, Glyph> g, TravelCatalog catalog, int page, Actions act) {
         BookCanvas c = new BookCanvas(g, ID, "서버 이동");
-        c.chrome(act::close, Skin.Tab.open("서버 이동"));
+        c.chrome(Skin.Field.ONE, act::close, Skin.Tab.open("서버 이동"));
         c.right("전체 접속 " + catalog.online() + "명", RIGHT + PAGE - 24, Skin.CLOSE_Y, BODY);
 
-        List<Category> categories = catalog.categories();
-        Category found = catalog.category(state.category());
-        if (found == null) found = catalog.categoryOf(catalog.current());
-        if (found == null && !categories.isEmpty()) found = categories.getFirst();
-        Category category = found;
-        if (category == null) {
-            c.text("이동할 수 있는 서버가 없습니다", LEFT, ROW_Y + 7, DIM);
-            return c.build();
+        int pages = pages(catalog), shown = Math.clamp(page < 0 ? ownPage(catalog) : page, 0, pages - 1);
+        for (int i = 0; i < catalog.categories().size(); i++) {
+            Category kind = catalog.categories().get(i);
+            int x = LEFT + i * COLUMN_STEP;
+            c.item(kind.icon(), x, HEAD_Y);
+            c.text(kind.name(), x + 21, HEAD_Y + 4, INK);
+            c.right(kind.online() + "명", x + COLUMN_W, HEAD_Y + 4, DIM);
+            c.image("travel/line", x, HEAD_Y + 19);
+            if (kind.servers().isEmpty()) c.text(Status.NOT_READY.label, x + 9, CARD_Y + 6, DIM);
+            for (int row = 0; row < ROWS && shown * ROWS + row < kind.servers().size(); row++) {
+                Server server = kind.servers().get(shown * ROWS + row);
+                card(c, server, server.id().equals(catalog.current()), x, CARD_Y + row * CARD_STEP, act);
+            }
         }
-        Server picked = category.server(state.server());
-        if (picked == null && catalog.current() != null) picked = category.server(catalog.current());
-        if (picked == null && !category.servers().isEmpty()) picked = category.servers().getFirst();
-        Server chosen = picked;
-
-        // Categories in one line, the open one underlined.
-        c.image("skin/line_180", LEFT, 55);
-        int x = LEFT;
-        for (Category cat : categories) {
-            boolean on = cat == category;
-            int width = c.width(cat.name());
-            c.text(cat.name(), x, TAB_Y, on ? INK : DIM);
-            if (on) c.fill(x, 54, width);
-            c.click(x - 5, TAB_Y - 4, width + 10, 17, on ? p -> { } : p -> act.go(p, state.category(cat)), categoryTip(cat), !on);
-            x += width + 16;
-        }
-
-        // Its servers. A negative page (on opening) is the one with the chosen server.
-        List<Server> servers = category.servers();
-        int pages = pages(category);
-        int page = Math.clamp(state.page() >= 0 ? state.page() : chosen == null ? 0 : servers.indexOf(chosen) / ROWS, 0, pages - 1);
-        for (int i = 0; i < ROWS && page * ROWS + i < servers.size(); i++) {
-            Server s = servers.get(page * ROWS + i);
-            int y = ROW_Y + i * ROW_STEP;
-            boolean on = s == chosen, here = s.id().equals(catalog.current());
-            if (on) c.picked(LEFT, y + 1);
-            if (here) c.image("skin/here", LEFT, y + 8);
-            // From the right edge: status label, its dot, the player count; the name takes what is left.
-            int labelX = LEFT + PAGE - 5 - c.width(s.status().label), dotX = labelX - 9, countRight = dotX - 7;
-            c.text(s.status().label, labelX, y + 7, on ? BODY : DIM);
-            c.image(s.status().dot(), dotX, y + 9);
-            c.right(s.count(), countRight, y + 7, on ? BODY : DIM);
-            c.fitted(s.name(), NAME_X, y + 7, countRight - c.width(s.count()) - 6 - NAME_X, on ? INK : BODY);
-            c.click(LEFT - 6, y, PAGE + 6, ROW_H, on ? p -> { } : p -> act.go(p, new State(category.id(), s.id(), page)), serverTip(s, here));
-        }
-        if (servers.isEmpty()) c.text("아직 열린 서버가 없습니다", LEFT, ROW_Y + 7, DIM);
         if (pages > 1) {
-            c.centered((page + 1) + " / " + pages, LEFT + 80, 40, PAGER_Y, BODY);
-            if (page > 0) {
-                c.image("skin/prev", LEFT + 75, PAGER_Y);
-                c.click(LEFT + 68, PAGER_Y - 5, 18, 18, p -> act.go(p, state.page(page - 1)), null, true);
+            c.centered((shown + 1) + " / " + pages, LEFT, RIGHT + PAGE - LEFT, PAGER_Y, BODY);
+            int middle = (LEFT + RIGHT + PAGE) / 2;
+            if (shown > 0) {
+                c.image("skin/prev", middle - 28, PAGER_Y);
+                c.click(middle - 35, PAGER_Y - 5, 18, 18, p -> act.page(p, shown - 1), null, true);
             }
-            if (page + 1 < pages) {
-                c.image("skin/next", LEFT + 121, PAGER_Y);
-                c.click(LEFT + 114, PAGER_Y - 5, 18, 18, p -> act.go(p, state.page(page + 1)), null, true);
+            if (shown + 1 < pages) {
+                c.image("skin/next", middle + 24, PAGER_Y);
+                c.click(middle + 17, PAGER_Y - 5, 18, 18, p -> act.page(p, shown + 1), null, true);
             }
         }
+        return c.build();
+    }
 
-        // The chosen server (or the empty category) and 이동.
-        Category place = chosen == null ? category : categories.stream()
-                .filter(cat -> !cat.id().equals(TravelCatalog.ALL) && cat.server(chosen.id()) != null).findFirst().orElse(category);
-        c.image("skin/stage", PICTURE_X - 26, PICTURE_Y - 18);
-        Glyph picture = g.get("big/item/" + place.icon());
-        if (picture != null) c.image(picture.id(), PICTURE_X, PICTURE_Y);
-        else c.item(place.icon(), PICTURE_X + 32, 92);
-        if (chosen == null) {
-            c.big(category.name(), RIGHT, INFO_Y, PAGE, INK);
-            c.text(category.description(), RIGHT, INFO_Y + 38, BODY);
-            c.button("off", 100, "준비 중", GO_X, BUTTON_Y, DIM, null, category.name() + " 서버는 아직 준비 중입니다");
-            return c.build();
-        }
-        boolean here = chosen.id().equals(catalog.current());
-        c.big(chosen.name(), RIGHT, INFO_Y, PAGE, INK);
-        c.image(chosen.status().dot(), RIGHT, INFO_Y + 21);
-        c.text(chosen.status().label, RIGHT + 9, INFO_Y + 19, BODY);
-        c.right("접속 " + chosen.count(), RIGHT + PAGE, INFO_Y + 19, BODY);
-        c.image("shop/ui/divider_200", RIGHT, INFO_Y + 32);
-        for (int i = 0; i < chosen.description().size() && i < 2; i++)
-            c.fitted(chosen.description().get(i), RIGHT, INFO_Y + 39 + i * 12, PAGE, BODY);
-        if (here) c.button("off", 100, "현재 위치", GO_X, BUTTON_Y, DIM, null, "지금 이 서버에 있습니다");
-        else if (chosen.status().open) c.button("green", 100, "이동", GO_X, BUTTON_Y, INK, p -> act.travel(p, chosen), chosen.name() + "(으)로 이동합니다");
-        else c.button("off", 100, chosen.status().label, GO_X, BUTTON_Y, DIM, null, switch (chosen.status()) {
+    private static int ownPage(TravelCatalog catalog) {
+        for (Category kind : catalog.categories())
+            for (int i = 0; i < kind.servers().size(); i++) if (kind.servers().get(i).id().equals(catalog.current())) return i / ROWS;
+        return 0;
+    }
+
+    private static void card(BookCanvas c, Server s, boolean here, int x, int y, Actions act) {
+        boolean open = s.status().open, lit = open || here;
+        c.image(here ? "travel/card_on" : open ? "travel/card" : "travel/card_off", x, y);
+        c.fitted(s.name(), x + 9, y + 6, COLUMN_W - 23 - c.width(s.count()), lit ? INK : DIM);
+        c.right(s.count(), x + COLUMN_W - 8, y + 6, lit ? BODY : DIM);
+        c.image(s.status().dot(), x + 9, y + 21);
+        c.text(here ? "현재 위치" : s.status().label, x + 18, y + 19, here ? Skin.ACCENT : lit ? BODY : DIM);
+        gauge(c, s, x + GAUGE_X, y + GAUGE_Y);
+        if (open && !here) c.click(x, y, COLUMN_W, CARD_H, p -> act.travel(p, s), tip(s, null), true);
+        else c.click(x, y, COLUMN_W, CARD_H, p -> { }, tip(s, here ? null : switch (s.status()) {
             case FULL -> "지금은 정원이 가득 찼습니다. 잠시 후 다시 시도해 주십시오.";
             case NOT_READY -> "아직 열리지 않은 서버입니다.";
             default -> "지금은 들어갈 수 없는 서버입니다.";
-        });
-        return c.build();
+        }));
+    }
+
+    /** How many of the gauge's pixels are filled: none on an empty or closed server, at least one with a player on it. */
+    static int filled(Server s) {
+        if (s.players() <= 0 || s.maxPlayers() <= 0 || s.status() == Status.DOWN) return 0;
+        return (int) Math.min(GAUGE, Math.ceilDiv((long) GAUGE * s.players(), s.maxPlayers()));
+    }
+
+    /** Frame, the fill in pieces with its bright end, then the quarter marks over it. */
+    private static void gauge(BookCanvas c, Server s, int x, int y) {
+        c.image("travel/gauge", x, y);
+        int fill = filled(s), end = x + 1 + fill;
+        String color = s.status() == Status.BUSY ? "busy" : s.status() == Status.FULL ? "full" : "smooth";
+        for (int piece = 32, left = fill; piece >= 1; piece /= 2)
+            for (; left >= piece; left -= piece) c.image("travel/fill_" + color + "_" + piece, end - left, y);
+        if (fill > 0) c.image("travel/end_" + color, end - 1, y);
+        c.image("travel/marks", x, y);
     }
 
     private static final TextColor GREY = TextColor.color(0xAAAAAA);
 
-    /** The category's name over its description, server count and players. */
-    private static HoverEvent<Component> categoryTip(Category cat) {
-        return HoverEvent.showText(Component.text(cat.name()).append(Component.newline())
-                .append(Component.text(cat.description(), GREY)).append(Component.newline())
-                .append(Component.text(cat.servers().isEmpty() ? "준비 중" : "서버 " + cat.servers().size() + "개 · 접속 " + cat.online() + "명", GREY)));
-    }
-
-    /** The server's name over its description and player count, like an item tooltip. */
-    private static HoverEvent<Component> serverTip(Server s, boolean here) {
-        Component tip = Component.text(s.name() + (here ? " (현재 위치)" : ""));
+    /** The server's name over its description and, on a closed one, why it cannot be entered. */
+    private static HoverEvent<Component> tip(Server s, String closed) {
+        Component tip = Component.text(s.name());
         for (String line : s.description()) tip = tip.append(Component.newline()).append(Component.text(line, GREY));
-        return HoverEvent.showText(tip.append(Component.newline())
-                .append(Component.text("접속 " + s.count() + " · " + s.status().label, GREY)));
+        if (closed != null) tip = tip.append(Component.newline()).append(Component.text(closed, Skin.RED));
+        return HoverEvent.showText(tip);
     }
 }

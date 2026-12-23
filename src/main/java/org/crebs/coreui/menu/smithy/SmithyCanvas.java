@@ -15,11 +15,13 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Drawing helpers for the blacksmith's screen (420 x 252 GUI px, art from tools/smithy_art.py). It has no window, so
+ * Drawing helpers for the blacksmith's screen (420 x 252 GUI px and a margin for the fade behind it, art from tools/smithy_art.py). It has no window, so
  * all text carries a drop shadow. Elements are painted line by line from the top, so an image covers whatever sits on earlier lines and is covered by later ones.
  */
 final class SmithyCanvas {
     static final int WIDTH = 420, HEIGHT = 252;
+    /** The dark fade reaches this much further on each side: nothing stands where it runs out. */
+    static final int MARGIN_X = 24, MARGIN_Y = 9;
     static final TextColor TEXT = TextColor.color(0xF4E8D8), DIM = TextColor.color(0xB8ACA0), WHITE = TextColor.color(0xFFFFFF),
             OFF = TextColor.color(0xA0A0A0), GOLD = TextColor.color(0xFFD97A), GREEN = TextColor.color(0x8EE06A),
             RED = TextColor.color(0xFF7A68), BLUE = TextColor.color(0x96DCFF), VIOLET = TextColor.color(0xD0B0FF),

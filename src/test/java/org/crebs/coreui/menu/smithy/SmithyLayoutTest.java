@@ -32,7 +32,7 @@ class SmithyLayoutTest {
                     var image = ImageIO.read(new File("src/main/resources/bundled-glyphs/" + id + ".png"));
                     // The big pictures only have the text offset they are drawn at (tools/smithy_art.py register).
                     int offsets = id.startsWith("smithy/fx/broken/") ? 1 << 7
-                            : id.startsWith("smithy/fx/gear/") || id.equals("smithy/fx/hammer") || id.equals("smithy/fx/sheet") ? 1 : Glyph.ALL_OFFSETS;
+                            : id.startsWith("smithy/fx/gear/") || id.equals("smithy/fx/hammer") || id.equals("smithy/fx/sheet") || id.startsWith("smithy/fx/word_") ? 1 : Glyph.ALL_OFFSETS;
                     return new Glyph(id, image.getWidth(), image.getHeight(), 8, image.getWidth() + 1, offsets);
                 } catch (Exception missing) {
                     throw new AssertionError("missing glyph " + id, missing);
@@ -89,6 +89,9 @@ class SmithyLayoutTest {
         return check(mode, up, br, wallet, effect, null);
     }
 
+    /** The ring's middle on the canvas, which is larger than the screen by the margin the backdrop fades out in. */
+    private static final int CX = SmithyMenu.CX + SmithyCanvas.MARGIN_X, CY = SmithyMenu.CY + SmithyCanvas.MARGIN_Y;
+
     private List<String> check(Mode mode, UpgradeView up, BreakView br, Wallet wallet, String effect, String blow) {
         Session s = new Session();
         if (blow != null) s.strike = strike(blow);
@@ -106,7 +109,7 @@ class SmithyLayoutTest {
         List<LabelElement> labels = new ArrayList<>();
         for (MenuElement e : menu.getElements()) {
             if (e instanceof GlyphElement g) {
-                assertTrue(e.bounds().y() + e.bounds().height() <= SmithyCanvas.HEIGHT, "below the panel: " + e);
+                if (!g.glyph().id().startsWith("smithy/hud/shade")) assertTrue(e.bounds().y() + e.bounds().height() <= SmithyCanvas.HEIGHT + SmithyCanvas.MARGIN_Y, "below the panel: " + e);
                 assertTrue(g.glyph().supportsOffset(e.bounds().y() % 9), "no font for this height: " + e);
             }
             if (!(e instanceof LabelElement label) || SmithyCanvas.SHADOW.equals(label.properties().label().color())) continue;
@@ -115,10 +118,10 @@ class SmithyLayoutTest {
             String where = mode + " \"" + text + "\" " + b;
             texts.add(text);
             assertTrue(b.y() % 9 < 7, "clipped text or shadow: " + where);
-            assertTrue(b.x() >= 6 && b.x() + b.width() <= SmithyCanvas.WIDTH - 6, "off the screen: " + where);
-            if (b.x() + b.width() < SmithyMenu.CX - 30 || b.x() > SmithyMenu.CX + 30) {  // beside the ring, not on it
-                int near = b.x() > SmithyMenu.CX ? b.x() - SmithyMenu.CX : SmithyMenu.CX - b.x() - b.width();
-                int dy = Math.max(0, Math.max(b.y() - SmithyMenu.CY, SmithyMenu.CY - b.y() - 8));
+            assertTrue(b.x() >= SmithyCanvas.MARGIN_X + 6 && b.x() + b.width() <= SmithyCanvas.MARGIN_X + SmithyCanvas.WIDTH - 6, "off the screen: " + where);
+            if (b.x() + b.width() < CX - 30 || b.x() > CX + 30) {  // beside the ring, not on it
+                int near = b.x() > CX ? b.x() - CX : CX - b.x() - b.width();
+                int dy = Math.max(0, Math.max(b.y() - CY, CY - b.y() - 8));
                 assertTrue(Math.hypot(near, dy) > SmithyMenu.RING_R, "on the ring: " + where);
             }
             for (LabelElement other : labels) {
@@ -155,7 +158,7 @@ class SmithyLayoutTest {
      * it. As the client paints by text line, that is so only if they hang from the first and the last line used there.
      */
     @Test void theBlowIsPaintedAroundTheRing() {
-        int left = SmithyMenu.CX - SmithyMenu.RING_R, top = SmithyMenu.CY - SmithyMenu.RING_R, side = SmithyMenu.RING_R * 2 + 1;
+        int left = CX - SmithyMenu.RING_R, top = CY - SmithyMenu.RING_R, side = SmithyMenu.RING_R * 2 + 1;
         for (String kind : RESULTS) for (boolean landed : new boolean[]{false, true}) {
             Session s = new Session();
             s.mode = kind.equals("break") ? Mode.BREAK : kind.equals("core") ? Mode.CORE : Mode.UPGRADE;
@@ -179,7 +182,7 @@ class SmithyLayoutTest {
                 String where = kind + " " + elements.get(i);
                 if (i < glow) assertTrue(b.y() / 9 < top / 9 && b.y() + b.height() <= top + 9, "under the glow: " + where);
                 if (i > glow) assertTrue(b.y() / 9 >= top / 9, "behind the glow: " + where);
-                if (i < air) assertTrue(b.y() / 9 <= SmithyFx.TOP_Y / 9, "over the hammer: " + where);
+                if (i < air) assertTrue(b.y() / 9 <= (SmithyFx.TOP_Y + SmithyCanvas.MARGIN_Y) / 9, "over the hammer: " + where);
             }
         }
     }
@@ -192,6 +195,7 @@ class SmithyLayoutTest {
         SmithyFx.gear(c, blow);
         SmithyFx.pip(c, blow, 200, 40, 3);
         SmithyFx.air(c, blow);
+        SmithyFx.word(c, blow);
         Set<Integer> sent = new HashSet<>();
         Deque<Component> open = new ArrayDeque<>(List.of(new org.crebs.coreui.menu.render.MenuRenderer()
                 .renderContent(new org.crebs.coreui.menu.session.MenuSession(c.build()), 0)));
@@ -201,7 +205,7 @@ class SmithyLayoutTest {
             if (part.shadowColor() != null && part.shadowColor().alpha() == 246) sent.add(part.shadowColor().value());
         }
         assertEquals(Set.of(blow.argb(SmithyFx.GLOW, 0), blow.argb(SmithyFx.PIECES, 0), blow.argb(SmithyFx.GEAR, 0), blow.argb(SmithyFx.PIP, 3),
-                blow.argb(SmithyFx.HAMMER, 0), blow.argb(SmithyFx.AIR, 2)), sent);
+                blow.argb(SmithyFx.HAMMER, 0), blow.argb(SmithyFx.AIR, 2), blow.argb(SmithyFx.WORD, 0)), sent);
     }
 
     /** The shader reads the blow from a shadow colour and plays it by its own clock: both sides must mean the same. */
@@ -210,7 +214,7 @@ class SmithyLayoutTest {
         assertEquals(246, argb >>> 24);
         assertEquals(List.of(23_999, SmithyFx.PIP, 2, 4), List.of(argb & 0x7FFF, argb >> 15 & 7, argb >> 18 & 7, argb >> 21 & 7));
         Map<String, Integer> expected = Map.of("CORE_SMITHY_ALPHA", 246, "CORE_SMITHY_TICKS", SmithyFx.END, "CORE_SMITHY_HIT", SmithyFx.HIT,
-                "CORE_SMITHY_RESULT", SmithyFx.RESULT, "CORE_SMITHY_RING", SmithyMenu.RING_R * 2 + 1,
+                "CORE_SMITHY_RESULT", SmithyFx.RESULT, "CORE_SMITHY_WORD", SmithyFx.WORD_END, "CORE_SMITHY_RING", SmithyMenu.RING_R * 2 + 1,
                 "CORE_SMITHY_LIFT", SmithyFx.TOP_Y - (SmithyMenu.CY - SmithyMenu.RING_R));
         Set<String> found = new HashSet<>();
         for (String file : List.of("stretch_quads", "quad_paint")) {
@@ -246,6 +250,7 @@ class SmithyLayoutTest {
             if (effect != null) s.effect = new Effect(effect, "netherite_pickaxe", PICKAXE.name());
             for (UpgradeView v : List.of(up, capped)) {
                 var elements = SmithyMenu.build(glyphs, new View(s, List.of(PICKAXE), v, READY, CORES, RICH), NOOP).getElements();
+                org.crebs.coreui.menu.Backdrop.assertSolid(SmithyMenu.build(glyphs, new View(s, List.of(PICKAXE), v, READY, CORES, RICH), NOOP));
                 for (int j = 1; j < elements.size(); j++) for (int i = 0; i < j; i++) {
                     MenuElement a = elements.get(i), b = elements.get(j);
                     if (a.bounds().y() / 9 > b.bounds().y() / 9) assertFalse(touch(a, b), () -> mode + ": " + a.bounds() + " is painted over " + b.bounds());

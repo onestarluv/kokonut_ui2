@@ -3014,6 +3014,86 @@ glyphs:
     ascent: 8
   travel/ui/here:
     ascent: 8
+  travel/card:
+    ascent: 8
+    offsets: [0]
+  travel/card_off:
+    ascent: 8
+    offsets: [0]
+  travel/card_on:
+    ascent: 8
+    offsets: [0]
+  travel/end_busy:
+    ascent: 8
+    offsets: [2]
+  travel/end_full:
+    ascent: 8
+    offsets: [2]
+  travel/end_smooth:
+    ascent: 8
+    offsets: [2]
+  travel/fill_busy_1:
+    ascent: 8
+    offsets: [2]
+  travel/fill_busy_16:
+    ascent: 8
+    offsets: [2]
+  travel/fill_busy_2:
+    ascent: 8
+    offsets: [2]
+  travel/fill_busy_32:
+    ascent: 8
+    offsets: [2]
+  travel/fill_busy_4:
+    ascent: 8
+    offsets: [2]
+  travel/fill_busy_8:
+    ascent: 8
+    offsets: [2]
+  travel/fill_full_1:
+    ascent: 8
+    offsets: [2]
+  travel/fill_full_16:
+    ascent: 8
+    offsets: [2]
+  travel/fill_full_2:
+    ascent: 8
+    offsets: [2]
+  travel/fill_full_32:
+    ascent: 8
+    offsets: [2]
+  travel/fill_full_4:
+    ascent: 8
+    offsets: [2]
+  travel/fill_full_8:
+    ascent: 8
+    offsets: [2]
+  travel/fill_smooth_1:
+    ascent: 8
+    offsets: [2]
+  travel/fill_smooth_16:
+    ascent: 8
+    offsets: [2]
+  travel/fill_smooth_2:
+    ascent: 8
+    offsets: [2]
+  travel/fill_smooth_32:
+    ascent: 8
+    offsets: [2]
+  travel/fill_smooth_4:
+    ascent: 8
+    offsets: [2]
+  travel/fill_smooth_8:
+    ascent: 8
+    offsets: [2]
+  travel/gauge:
+    ascent: 8
+    offsets: [2]
+  travel/line:
+    ascent: 8
+  travel/marks:
+    ascent: 8
+    offsets: [2]
   shipping/ui/panel_176_125:
     ascent: 8
   waystone/ui/row_218:
@@ -3447,6 +3527,18 @@ glyphs:
   smithy/fx/sheet:
     ascent: 8
     offsets: [0]
+  smithy/fx/word_break:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/word_destroyed:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/word_failure:
+    ascent: 8
+    offsets: [0]
+  smithy/fx/word_success:
+    ascent: 8
+    offsets: [0]
   smithy/hud/arc_d:
     ascent: 8
   smithy/hud/arc_full:
@@ -3542,6 +3634,10 @@ glyphs:
   smithy/hud/shade_0:
     ascent: 8
   smithy/hud/shade_1:
+    ascent: 8
+  smithy/hud/shade_2:
+    ascent: 8
+  smithy/hud/shade_3:
     ascent: 8
   smithy/hud/socket:
     ascent: 8
@@ -4991,14 +5087,20 @@ glyphs:
     ascent: 8
   menu/bar/shade_bottom_0:
     ascent: 8
-    offsets: [6]
+    offsets: [0]
   menu/bar/shade_bottom_1:
     ascent: 8
-    offsets: [6]
+    offsets: [0]
+  menu/bar/shade_bottom_2:
+    ascent: 8
+    offsets: [0]
   menu/bar/shade_top_0:
     ascent: 8
     offsets: [0]
   menu/bar/shade_top_1:
+    ascent: 8
+    offsets: [0]
+  menu/bar/shade_top_2:
     ascent: 8
     offsets: [0]
   menu/bar/title:
@@ -5311,8 +5413,6 @@ glyphs:
   skin/go_78:
     ascent: 8
   skin/go_78_off:
-    ascent: 8
-  skin/here:
     ascent: 8
   skin/lens:
     ascent: 8

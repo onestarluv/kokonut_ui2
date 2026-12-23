@@ -143,7 +143,7 @@ public final class SmithyMenu {
     /** False while the glyphs are not loaded or Kokonut-Enchants is not running. */
     public static boolean open(CoreUi coreUi, Player player) {
         var g = coreUi.getGlyphs().all();
-        for (String id : List.of("smithy/hud/shade_0", "smithy/hud/ring", "smithy/hud/hotbar", "smithy/num/green_0",
+        for (String id : List.of("smithy/hud/shade_3", "smithy/hud/ring", "smithy/hud/hotbar", "smithy/num/green_0",
                 "smithy/hud/button", "menu/icon/silver")) {
             if (!g.containsKey(id)) return false;
         }
@@ -372,7 +372,7 @@ public final class SmithyMenu {
             if (s.strike != strike) return;
             s.strike = null;
             if (open(coreUi, p, s)) show(coreUi, p);
-        }, SmithyFx.END + 2L);
+        }, SmithyFx.WORD_END + 2L);
     }
 
     private static void hitSound(Player p, String kind) {
@@ -461,8 +461,8 @@ public final class SmithyMenu {
     static CoreMenu build(Map<String, Glyph> g, View v, Actions act) {
         Session s = v.session();
         SmithyCanvas c = new SmithyCanvas(g, ID, "대장간");
-        c.image("smithy/hud/shade_0", 0, 0);
-        c.image("smithy/hud/shade_1", 210, 0);
+        for (int i = 0; i < 4; i++) c.image("smithy/hud/shade_" + i, i % 2 * (SmithyCanvas.WIDTH / 2 + SmithyCanvas.MARGIN_X), i / 2 * 256);
+        c.b.inset(SmithyCanvas.MARGIN_X, SmithyCanvas.MARGIN_Y);
         for (Mode mode : Mode.values()) {
             int x = CX + (mode.ordinal() - 1) * 58;
             boolean on = mode == s.mode;
@@ -483,7 +483,10 @@ public final class SmithyMenu {
             case BREAK -> breakPage(c, s, selected, v, act);
             case CORE -> corePage(c, s, selected, v, act);
         }
-        if (s.strike != null) SmithyFx.air(c, s.strike);
+        if (s.strike != null) {
+            SmithyFx.air(c, s.strike);
+            SmithyFx.word(c, s.strike);
+        }
         hotbar(c, s, v.gear(), act);
         return c.build();
     }

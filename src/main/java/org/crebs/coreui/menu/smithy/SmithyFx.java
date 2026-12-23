@@ -11,8 +11,10 @@ import kr.gomsv.kokonutCore.api.smithy.SmithyService;
 final class SmithyFx {
     /** Ticks after the start: the hammer hits, the result shows, everything has died down (CORE_SMITHY_TICKS). */
     static final int HIT = 4, RESULT = SmithyService.RESULT_DELAY_TICKS, END = 36;
+    /** When the word over the gear is gone again (CORE_SMITHY_WORD): it stays 2.5 seconds from the result on. */
+    static final int WORD_END = RESULT + 50;
     /** The parts, as the shader numbers them. */
-    static final int GEAR = 0, PIECES = 1, AIR = 2, GLOW = 3, HAMMER = 4, PIP = 5;
+    static final int GEAR = 0, PIECES = 1, AIR = 2, GLOW = 3, HAMMER = 4, PIP = 5, WORD = 6;
     /** The sheet and the hammer hang from the ring's last text line, over everything in it; the shader lifts them. */
     static final int TOP_Y = SmithyMenu.CY - SmithyMenu.RING_R + 158;
     private static final int ALPHA = 246, CLOCK = 24_000;
@@ -65,5 +67,14 @@ final class SmithyFx {
         int x = SmithyMenu.CX - SmithyMenu.RING_R;
         c.effect("smithy/fx/hammer", x, TOP_Y, s.argb(HAMMER, 0));
         c.effect("smithy/fx/sheet", x, TOP_Y, s.argb(AIR, s.tier()));
+    }
+
+    /**
+     * What came of it in one word on a dark band across the gear (smithy/fx/word_&lt;kind&gt;): 성공, 실패, 파괴, 확장. Making
+     * magic cores has none. Drawn after {@link #air}, so the sparks fly behind it; the shader lifts it to the ring's centre.
+     */
+    static void word(SmithyCanvas c, Strike s) {
+        String id = "smithy/fx/word_" + s.kind();
+        if (c.has(id)) c.effect(id, SmithyMenu.CX - c.g.get(id).width() / 2, TOP_Y, s.argb(WORD, 0));
     }
 }

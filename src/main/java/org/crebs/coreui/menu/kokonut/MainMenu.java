@@ -33,13 +33,15 @@ public final class MainMenu {
     /** Text lines of the canvas, for the hover glyphs ({@link HoverFrame#glyph}). */
     private static final int ROWS = (HEIGHT + 8) / 9;
     /** Left and right end of the bar; the bottom fade starts at SHADE_Y, the bar at BAR_Y. */
-    private static final int LEFT = 6, RIGHT = 474, SHADE_Y = 150, BAR_Y = 206;
+    private static final int LEFT = 6, RIGHT = 474, SHADE_Y = 126, BAR_Y = 206;
+    /** The shades reach this much further to each side and fade out there. */
+    static final int MARGIN = 24;
     static final int CELL_W = 52, CELL_H = 70;
     /** Right end and top of the mail badge in its cell; its top shares the icon's text line, so it paints over it. */
     private static final int BADGE_RIGHT = 48, BADGE_Y = 10;
     private static final TextColor TEXT = TextColor.color(0xD8DFE5), WHITE = TextColor.color(0xFFFFFF),
             SHADOW = TextColor.color(0x0A1118);
-    private static final String[] GLYPHS = {"shade_top_0", "shade_top_1", "shade_bottom_0", "shade_bottom_1", "title",
+    private static final String[] GLYPHS = {"shade_top_0", "shade_top_2", "shade_bottom_0", "shade_bottom_2", "title",
             "village", "close", "line", "px_3", "coin_silver", "coin_gold", "coin_kokonut", "badge_9", "badge_14", "badge_19",
             "hover_mail_9", "hover_mail_14", "hover_mail_19"};
 
@@ -180,10 +182,12 @@ public final class MainMenu {
     /** Builds one frame; {@code coreUi} is only used inside click callbacks, so offline checks may pass null. */
     static CoreMenu build(CoreUi coreUi, Map<String, Glyph> g, Info info) {
         Canvas c = new Canvas(g);
-        for (int i = 0; i < 2; i++) {
-            c.image("menu/bar/shade_top_" + i, i * WIDTH / 2, 0);
-            c.image("menu/bar/shade_bottom_" + i, i * WIDTH / 2, SHADE_Y);
+        for (int i = 0; i < 3; i++) {
+            int x = i * (WIDTH + 2 * MARGIN) / 3;
+            c.image("menu/bar/shade_top_" + i, x, 0);
+            c.image("menu/bar/shade_bottom_" + i, x, SHADE_Y);
         }
+        c.b.inset(MARGIN, 0);
         c.image("menu/bar/title", 14, 12);
         int village = 14 + g.get("menu/bar/title").width() + 12;
         c.image("menu/bar/village", village, 14);

@@ -54,6 +54,11 @@ public final class HoverFrame {
      * A glyph to put in a tooltip name: drawn with its top-left at canvas (x, y) instead of next to the mouse.
      * Shadow colour = 247 | x (9 bits) | y (9 bits) | canvas rows (stretch_quads.glsl coreHoverGlyph).
      */
+    /** The shader measures from the left edge of a 480 px canvas in the middle of the screen: where a menu this wide starts. */
+    public static int left(int menuWidth) {
+        return (480 - menuWidth) / 2;
+    }
+
     public static Component glyph(Component glyph, int x, int y, int rows) {
         x = Math.clamp(x, 0, 511);
         y = Math.clamp(y, 0, 511);

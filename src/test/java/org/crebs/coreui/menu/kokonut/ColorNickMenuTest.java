@@ -123,6 +123,19 @@ class ColorNickMenuTest {
     }
 
     @Test
+    void everyColorHasOneCellAndTheGradientsBeginOnARowOfTheirOwn() throws Exception {
+        List<NickColor> shown = ColorNickMenu.GRID.stream().filter(java.util.Objects::nonNull).toList();
+        assertEquals(NickColor.ALL.size(), shown.size());
+        assertEquals(java.util.Set.copyOf(NickColor.ALL), java.util.Set.copyOf(shown));
+        int first = ColorNickMenu.GRID.indexOf(shown.stream().filter(NickColor::gradient).findFirst().orElseThrow());
+        assertEquals(0, first % 7);
+        assertTrue(ColorNickMenu.GRID.subList(first, ColorNickMenu.GRID.size()).stream().allMatch(NickColor::gradient));
+        assertEquals("fad3cf", shown.getFirst().id());
+        assertEquals(List.of("white", "gray", "dark_gray", "black"), ColorNickMenu.GRID.subList(28, 32).stream().map(NickColor::id).toList());
+        org.crebs.coreui.menu.Backdrop.assertSolid(color(COLORS, null, c("aqua"), true, false, new Log()));
+    }
+
+    @Test
     void theNameOverTheCharacterIsLargeAndInTheColor() {
         for (NickColor color : List.of(c("aqua"), c("a75a02"), c("gradient1"))) {
             CoreMenu menu = color(COLORS, null, color, true, false, new Log());
@@ -130,7 +143,7 @@ class ColorNickMenuTest {
             Component shown = name.properties().label();
             assertTrue(TextWidths.isBig(shown));
             assertEquals(letters(color.apply("코코넛"), null), letters(shown, null));
-            assertEquals(DressingRoom.CENTRE, name.bounds().x() + name.bounds().width() / 2, 1);
+            assertEquals(DressingRoom.CENTRE + org.crebs.coreui.menu.style.Skin.MARGIN, name.bounds().x() + name.bounds().width() / 2, 1);
         }
     }
 

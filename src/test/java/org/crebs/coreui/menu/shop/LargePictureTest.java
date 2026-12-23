@@ -2,7 +2,6 @@ package org.crebs.coreui.menu.shop;
 
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.crebs.coreui.glyph.Glyph;
-import org.crebs.coreui.menu.travel.TravelMenu;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
@@ -46,7 +45,7 @@ class LargePictureTest {
     @Test
     void everyPictureOnSaleHasItsWidthInTheTable() {
         var shops = ShopCatalog.loadAll(YamlConfiguration.loadConfiguration(new File("src/main/resources/shops.yml")), w -> { }, item -> true);
-        var shown = new TreeSet<>(TravelMenu.pictures());
+        var shown = new TreeSet<String>();
         shops.get("silver").products().forEach(p -> shown.add(ShopRegistry.picture(p)));
         for (String id : shown) assertTrue(icons().containsKey(id), id);
         assertTrue(shown.contains("nexo/lemon_sapling"), shown.toString());

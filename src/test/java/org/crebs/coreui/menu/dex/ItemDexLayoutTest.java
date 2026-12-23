@@ -35,14 +35,15 @@ class ItemDexLayoutTest {
 
     private void check(DexCatalog catalog, State state) {
         CoreMenu menu = ItemDexMenu.build(glyphs, catalog, state, NOOP);
+        int margin = org.crebs.coreui.menu.style.Skin.MARGIN;
         for (MenuElement e : menu.getElements()) {
             var b = e.bounds();
             String where = state + " " + e + " " + b;
             if (e instanceof LabelElement) {
                 assertNotEquals(8, b.y() % 9, "clipped text: " + where);
-                assertTrue(b.x() + b.width() <= ItemDexMenu.GRID + ItemDexMenu.GRID_W + 1, "past the page: " + where);
+                assertTrue(b.x() - margin + b.width() <= ItemDexMenu.GRID + ItemDexMenu.GRID_W + 1, "past the page: " + where);
                 assertTrue(b.y() + 9 <= ItemDexMenu.BOTTOM, "below the page: " + where);
-                if (state.view() == View.DEX && b.x() < ItemDexMenu.GRID && e.toString().contains("content='판매가'"))
+                if (state.view() == View.DEX && b.x() - margin < ItemDexMenu.GRID && e.toString().contains("content='판매가'"))
                     assertTrue(b.y() + 9 <= ItemDexMenu.RECENT_Y, "runs into 최근 등록: " + where);
             } else if (!(e instanceof GlyphElement)) continue;
             if (b.y() / 9 < ItemDexMenu.SEAM / 9)
@@ -55,6 +56,11 @@ class ItemDexLayoutTest {
         public void search(org.bukkit.entity.Player p) { }
         public void close(org.bukkit.entity.Player p) { }
     };
+
+    @Test void nothingStandsOnTheFade() throws Exception {
+        State start = State.initial(DexCatalog.sample());
+        for (View view : View.values()) org.crebs.coreui.menu.Backdrop.assertSolid(ItemDexMenu.build(glyphs, DexCatalog.sample(), start.view(view), NOOP));
+    }
 
     @Test void everyEntryFits() {
         DexCatalog catalog = DexCatalog.sample();

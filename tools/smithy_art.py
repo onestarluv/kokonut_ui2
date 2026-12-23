@@ -7,7 +7,7 @@ src/main/resources/bundled-glyphs/, adds them to bundled-glyphs.yml (ascent 8), 
 bundled-smithy-glyphs.yml (client textures, no PNG).
 
 Coordinates in SmithyMenu are GUI pixels of a 420 x 252 screen. Glyphs must be at most 256 px each way, so the fade is
-two 210 x 252 tiles. The text shader discards pixels under 10 % alpha: light is drawn with real alpha and stops at that
+four tiles. The text shader discards pixels under 10 % alpha: light is drawn with real alpha and stops at that
 step (the fade dithers into it).
 
 usage (from Kokonut_UI): py -I tools/smithy_art.py <client 26.3 jar> [<Nexo plugin folder>] [--smithy]
@@ -22,7 +22,7 @@ import sys
 import zipfile
 from io import BytesIO
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src", "main", "resources")
@@ -95,16 +95,19 @@ def visible(alpha, x, y):
 
 
 def shade():
-    """The dark fade behind everything, so white text reads over snow as well as over a cave."""
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    """The dark fade behind everything, so white text reads over snow as well as over a cave. It runs out beside the screen's
+    420 x 252 px (SmithyCanvas.MARGIN_X, MARGIN_Y)."""
+    w, h = W + 48, H + 18
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = img.load()
     ease = lambda t: (lambda k: k * k * (3 - 2 * k))(max(0.0, min(1.0, t)))
-    for y in range(H):
-        for x in range(W):
-            k = ease(min(x, W - 1 - x) / 46) * ease(min(y + 10, H - 1 - y + 6) / 26)
+    for y in range(h):
+        for x in range(w):
+            k = ease(min(x, w - 1 - x) / 32) * ease(min(y + 1, h - y) / 12)
             px[x, y] = (10, 8, 8, visible(162 * k, x, y))
-    save(img.crop((0, 0, 210, H)), "smithy/hud/shade_0")
-    save(img.crop((210, 0, W, H)), "smithy/hud/shade_1")
+    for i in range(4):  # the lower two hold what is under y 256, where nothing of the screen reaches
+        x, y = i % 2 * w // 2, i // 2 * 256
+        save(img.crop((x, y, x + w // 2, min(h, y + 256))), f"smithy/hud/shade_{i}")
 
 
 def light(name, color, r, strength, shape):
@@ -416,6 +419,49 @@ def strike():
     save(marked(new(6, 6)[0]), "smithy/fx/quad")
 
 
+WORD_W, WORD_H = 122, 36
+WORDS = {  # the letters' colour and that of their underside; which result says what: menu/smithy/SmithyFx.word
+    "success": ("성공", (255, 214, 82), (150, 84, 12)),
+    "failure": ("실패", (206, 200, 192), (92, 86, 80)),
+    "destroyed": ("파괴", (255, 84, 68), (124, 20, 22)),
+    "break": ("확장", (126, 212, 255), (30, 92, 150)),
+}
+
+
+def words():
+    """The result in one word on a dark see-through band, laid across the gear by the shader: Galmuri 11 Bold, every font
+    pixel doubled like the odds digits, in one colour with a dark rim and 3 px of thickness under each letter's lowest
+    edge. The band's ends fade in steps of 3 px."""
+    font = ImageFont.truetype(os.path.join(RES, "resource-pack", "assets", "coreui", "font", "galmuri11_bold.ttf"), 12)
+    for kind, (word, face, under) in WORDS.items():
+        img = new(WORD_W, WORD_H)[0]
+        px = img.load()
+        for x in range(WORD_W):
+            fade = min(1, (min(x, WORD_W - 1 - x) // 3 + 1) / 11)
+            for y in range(WORD_H):
+                px[x, y] = face + (int(150 * fade),) if y in (0, WORD_H - 1) else (10, 8, 8, int(158 * fade))
+        mask = Image.new("L", (80, 24), 0)
+        d = ImageDraw.Draw(mask)
+        d.fontmode = "1"
+        d.text((4, 4), word, font=font, fill=255)
+        mask = mask.crop(mask.getbbox())
+        ox, oy = (WORD_W - mask.width * 2) // 2, (WORD_H - mask.height * 2) // 2 - 1
+        cells = {(ox + 2 * x + i, oy + 2 * y + j) for x in range(mask.width) for y in range(mask.height)
+                 if mask.getpixel((x, y)) for i in (0, 1) for j in (0, 1)}
+        lowest = {}
+        for x, y in cells:
+            lowest[x] = max(lowest.get(x, 0), y)
+        colours = {(x, y + k): under for x, y in lowest.items() for k in (1, 2, 3)} | dict.fromkeys(cells, face)
+        for x, y in colours:
+            for i in (-1, 0, 1):
+                for j in (-1, 0, 1):
+                    if (x + i, y + j) not in colours:
+                        px[x + i, y + j] = (18, 13, 11, 255)
+        for at, colour in colours.items():
+            px[at] = colour + (255,)
+        save(marked(img), "smithy/fx/word_" + kind)
+
+
 def _rot(rx, ry, rz):
     """Quaternionf.rotationXYZ in degrees: R = Rx * Ry * Rz."""
     a, b, c = (math.radians(v) for v in (rx, ry, rz))
@@ -670,7 +716,7 @@ def register():
     end = "\r\n" if "\r\n" in text else "\n"
     owned = "smithy" if SMITHY_ONLY else "(?:smithy|item)"
     text = re.sub(rf"(?m)^  {owned}/.*\n(    .*\n)*", "", text.replace("\r\n", "\n"))
-    fixed = {"smithy/fx/gear/": 0, "smithy/fx/broken/": 7, "smithy/fx/hammer": 0, "smithy/fx/sheet": 0}  # their y % 9 on screen
+    fixed = {"smithy/fx/gear/": 0, "smithy/fx/broken/": 7, "smithy/fx/hammer": 0, "smithy/fx/sheet": 0, "smithy/fx/word_": 0}  # their y % 9 on screen
     def entry(gid):
         if gid.startswith(("item/", "smithy/icon/")):
             return f"  {gid}:\n    height: 16\n    ascent: 8\n    offsets: [2]\n"
@@ -694,6 +740,7 @@ borrowed()
 marks()
 digits()
 strike()
+words()
 gear()
 if not SMITHY_ONLY:
     shared_icons()

@@ -24,7 +24,8 @@ OUT = os.path.join(RES, "bundled-glyphs")
 FONT = os.path.join(RES, "resource-pack", "assets", "coreui", "font", "galmuri11.ttf")
 COINS = os.path.join(ROOT, "..", "Kokonut_HUD", "art", "icons")  # the 9 px coins of the balance HUD
 W, H = 480, 292
-BOTTOM_Y = 150                         # MainMenu.SHADE_Y
+MARGIN = 24                            # MainMenu.MARGIN: the shades fade out beside the 480 px
+BOTTOM_Y = 126                         # MainMenu.SHADE_Y
 CELL_W, CELL_H = 52, 70                # MainMenu.CELL_W, CELL_H
 ICON_X, ICON_Y = 10, 11                # 32 px icon in its cell
 BADGE_RIGHT, BADGE_Y, BADGE_H = 48, 10, 11
@@ -71,12 +72,13 @@ def field(w, h, color, alpha, ox=0, oy=0):
 
 
 def shades():
-    side = lambda x: ease(min(x, W - 1 - x) / 30)
-    top = lambda x, y: side(x) * 0.50 * ease(y / 14) * ease((62 - y) / 34)
-    bottom = lambda x, y: side(x) * 0.72 * ease((y - BOTTOM_Y) / 56) * ease((H - 1 - y) / 14)
-    for i in (0, 1):
-        save(field(W // 2, 62, SHADE, top, i * W // 2), f"shade_top_{i}", offsets=[0])
-        save(field(W // 2, H - BOTTOM_Y, SHADE, bottom, i * W // 2, BOTTOM_Y), f"shade_bottom_{i}", offsets=[BOTTOM_Y % 9])
+    wide = W + 2 * MARGIN
+    side = lambda x: ease(min(x, wide - 1 - x) / 22)
+    top = lambda x, y: side(x) * 0.56 * ease(y / 9) * ease((66 - y) / 34)
+    bottom = lambda x, y: side(x) * 0.72 * ease((y - BOTTOM_Y) / 42) * ease((H - 1 - y) / 14)
+    for i in range(3):
+        save(field(wide // 3, 66, SHADE, top, i * wide // 3), f"shade_top_{i}", offsets=[0])
+        save(field(wide // 3, H - BOTTOM_Y, SHADE, bottom, i * wide // 3, BOTTOM_Y), f"shade_bottom_{i}", offsets=[BOTTOM_Y % 9])
 
 
 def icon(gid):

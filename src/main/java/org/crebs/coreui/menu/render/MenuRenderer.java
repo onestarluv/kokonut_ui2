@@ -570,7 +570,7 @@ public final class MenuRenderer {
             // Buttons (and hotspots that ask for it) get the shared hover frame (HoverFrame), carried by its tooltip.
             Bounds f = hit.frame();
             var hover = f == null || !session.getMenu().hasHoverFrame() ? hit.hover() : HoverFrame.framed(hit.hover(),
-                    HoverFrame.frame((canvasWidth(session.getMenu()) - session.getMenu().getWidth()) / 2 + f.x(),
+                    HoverFrame.frame(HoverFrame.left(session.getMenu().getWidth()) + f.x(),
                             f.y() + contentTop(), f.width(), f.height(), canvasRows()));
             for (int y = 0; y < b.height(); y += 9) {
                 int height = Math.min(9, b.height() - y);

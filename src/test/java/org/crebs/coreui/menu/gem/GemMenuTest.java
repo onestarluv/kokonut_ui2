@@ -82,8 +82,8 @@ class GemMenuTest {
                 "일반 · 지금")));
         for (Line line : Line.values()) click(menu, cutButton(line)[0], cutButton(line)[1]);
         assertEquals(List.of("cut STURDY", "cut BEAUTY", "cut FLAW"), log.calls);
-        assertFalse(clickable(menu, 400, 262), "보석 받기 waits for a finished gem");
-        click(menu, 280, 262);
+        assertFalse(clickable(menu, 416, 262), "보석 받기 waits for a finished gem");
+        click(menu, 296, 262);
         assertEquals("reset", log.calls.getLast());
     }
 
@@ -135,7 +135,7 @@ class GemMenuTest {
         assertTrue(texts(menu).containsAll(List.of("완성된 보석", "세공 완료", "영웅 보석", "영웅 · 결과", "영웅 보석 완성! (점수 12)")));
         assertTrue(images(menu).contains("village/icon/ender_pearl"));
         for (Line line : Line.values()) assertFalse(clickable(menu, cutButton(line)[0], cutButton(line)[1]));
-        click(menu, 400, 262);
+        click(menu, 416, 262);
         assertEquals(List.of("claim EPIC 12"), log.calls);
     }
 

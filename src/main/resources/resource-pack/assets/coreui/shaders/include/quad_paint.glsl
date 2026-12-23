@@ -21,6 +21,7 @@ float coreSkinAxis(float position, float size) {
  */
 const float CORE_SMITHY_HIT = 4.0;
 const float CORE_SMITHY_RESULT = 6.0;
+const float CORE_SMITHY_WORD = 56.0;
 /** Where the hammer lands, in ring pixels. */
 const vec2 CORE_SMITHY_ANVIL = vec2(100.0, 58.0);
 const int CORE_FAILURE = 1;
@@ -202,6 +203,19 @@ vec4 coreSmithyPip(int order, float time) {
     return cross && t < 8.0 ? vec4(1.0, 0.98, 0.9, 1.0) : paint;
 }
 
+/** The word: its band opens from the middle, the letters come out of the blow white hot (not for a failure) and cool to their colour. */
+vec4 coreSmithyWord(int outcome, float time) {
+    vec2 pixel = floor(coreStretchPos);
+    vec4 paint = texelFetch(Sampler0, coreSkinOrigin + ivec2(pixel), 0);
+    float t = time - CORE_SMITHY_RESULT;
+    float open = 1.0 - pow(1.0 - clamp(t / 3.0, 0.0, 1.0), 3.0);
+    if (paint.a < 0.1 || abs(pixel.x + 0.5 - coreStretchSize.x * 0.5) > floor(open * coreStretchSize.x * 0.5) + 0.5) discard;
+    float hot = outcome == CORE_FAILURE ? 0.0 : 1.0 - smoothstep(1.0, 7.0, t);
+    if (paint.a > 0.95 && max(paint.r, paint.g) > 0.3) paint.rgb = mix(paint.rgb, vec3(1.0, 0.98, 0.92), hot);
+    paint.a *= 1.0 - smoothstep(CORE_SMITHY_WORD - 8.0, CORE_SMITHY_WORD, time);
+    return paint;
+}
+
 vec4 coreSmithyPaint() {
     int bits = coreStretchIndex - 1000;
     int part = bits & 7;
@@ -212,6 +226,7 @@ vec4 coreSmithyPaint() {
     if (part == 2) return coreSmithyAir(outcome, extra, time);
     if (part == 3) return coreSmithyGlow(outcome, time);
     if (part == 5) return coreSmithyPip(extra, time);
+    if (part == 6) return coreSmithyWord(outcome, time);
     vec4 paint = texelFetch(Sampler0, coreSkinOrigin + ivec2(floor(coreStretchPos)), 0);
     if (paint.a < 0.1) discard;
     paint.a *= min(1.0, time * 1.4) * (1.0 - smoothstep(6.5, 10.0, time));

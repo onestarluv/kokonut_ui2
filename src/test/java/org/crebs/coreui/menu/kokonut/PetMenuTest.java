@@ -37,12 +37,12 @@ class PetMenuTest {
         var model = images(menu).stream().filter(i -> i.glyph().id().equals("pet/model/nm_raccoon")).findFirst().orElseThrow();
         assertEquals(0, model.bounds().y() % 9, "only drawn at the top of a text line");
         assertEquals(3, model.effect() & 7);
-        assertEquals(DressingRoom.CENTRE, model.bounds().x() + model.glyph().width() / 2);
+        assertEquals(DressingRoom.CENTRE + org.crebs.coreui.menu.style.Skin.MARGIN, model.bounds().x() + model.glyph().width() / 2);
         var ground = images(menu).stream().filter(i -> i.glyph().id().equals("wear/ground")).findFirst().orElseThrow();
         assertEquals(ground.bounds().y() + 13 + 14, model.bounds().y() + model.glyph().height() - (model.effect() >> 8 & 255), "its feet 14 px over the lower edge");
         assertStandsOnTheGround(menu, "pet/model/nm_raccoon");
         // The texts beside it lie in the corners the pet keeps out of.
-        int left = DressingRoom.STAGE, top = model.bounds().y() - (model.effect() >> 8 & 255);
+        int left = DressingRoom.STAGE + org.crebs.coreui.menu.style.Skin.MARGIN, top = model.bounds().y() - (model.effect() >> 8 & 255);
         for (var label : labels(menu)) {
             var b = label.bounds();
             if (b.x() < left || b.y() < top || b.y() >= top + PetGlyphs.RIGHT_LINES) continue;

@@ -26,7 +26,8 @@ DIM, DARK, EDGE = (169, 180, 190), (20, 34, 46), (185, 198, 208)
 GREEN, RED, GOLD = (155, 224, 122), (255, 143, 134), (247, 212, 136)
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 FAINT = 0.11                           # the weakest flat fill the shader keeps
-FIELD_W, FIELD_H, SHOP_W = 456, 292, 480
+MARGIN = 16                            # Skin.MARGIN: the fields fade out beside the screens' 456 (480) px
+FIELD_W, FIELD_H, SHOP_W = 456 + 2 * MARGIN, 292, 480 + 2 * MARGIN
 entries = {}
 
 
@@ -104,14 +105,14 @@ def over(a, b):
 
 def fields():
     w, h = FIELD_W, FIELD_H
-    around = lambda x, y, hh=h: edge(x, w, 20) * edge(y, hh, 20)
-    column = lambda x, y, right, hh: ease(x / 18) * ease((right - x) / 26) * edge(y, hh, 20)
+    around = lambda x, y, hh=h: edge(x, w, 14) * edge(y, hh, 6)
+    column = lambda x, y, right, hh: ease(x / 14) * ease((MARGIN + right - x) / 26) * edge(y, hh, 6)
     tiles("two", w, [256], h, lambda x, y: over(0.66 * around(x, y), 0.40 * column(x, y, 236, h)))
     tiles("one", w, [256], h, lambda x, y: 0.76 * around(x, y))
     tiles("dex", w, [234], h, lambda x, y: 0.78 * around(x, y))
     tiles("tall", w, [198], 342, lambda x, y: 0.78 * around(x, y, 342))
-    tiles("shop", SHOP_W, [256], h, lambda x, y: over(0.58 * edge(x, SHOP_W, 30) * edge(y, h, 28),
-                                                      0.52 * ease(x / 24) * ease((214 - x) / 40) * edge(y, h, 24)))
+    tiles("shop", SHOP_W, [256], h, lambda x, y: over(0.58 * edge(x, SHOP_W, 14) * edge(y, h, 6),
+                                                      0.52 * ease(x / 14) * ease((MARGIN + 214 - x) / 40) * edge(y, h, 6)))
 
 
 # ---- shared pieces ----
@@ -297,7 +298,34 @@ def lists():
     save(light, "skin/stage", offsets=[5])
     for state, color in {"smooth": GREEN, "busy": GOLD, "full": RED, "down": (110, 122, 132)}.items():
         save(flat(5, 5, color), f"skin/dot_{state}")
-    save(bits(["#...", "##..", "###.", "####", "###.", "##..", "#..."], WHITE), "skin/here")
+
+
+def travel():
+    """The travel screen's cards and the gauge on them (TravelMenu.gauge): frame, fill pieces, bright end, quarter marks."""
+    save(hairline(135), "travel/line")
+    save(flat(135, 33, WHITE, 0.14), "travel/card", offsets=[0])
+    save(flat(135, 33, WHITE, 0.11), "travel/card_off", offsets=[0])
+    save(selected(135, 33), "travel/card_on", offsets=[0])
+    gauge = Image.new("RGBA", (60, 8), (6, 9, 12, 215))
+    gauge.paste((58, 66, 74, 255), (1, 1, 59, 7))
+    gauge.paste((40, 47, 54, 255), (1, 1, 59, 2))
+    save(gauge, "travel/gauge", offsets=[2])
+    marks = Image.new("RGBA", (60, 8), (0, 0, 0, 0))
+    for x in (15, 30, 44):
+        marks.paste((0, 0, 0, 102), (x, 1, x + 1, 7))
+    save(marks, "travel/marks", offsets=[2])
+    for state, light, base, dark in (("smooth", (206, 247, 178), (134, 206, 100), (78, 142, 56)),
+                                     ("busy", (255, 236, 170), (240, 194, 82), (170, 122, 38)),
+                                     ("full", (255, 192, 182), (234, 102, 92), (150, 52, 52))):
+        for w in (1, 2, 4, 8, 16, 32):
+            img = Image.new("RGBA", (w, 8), (0, 0, 0, 0))
+            img.paste(base + (255,), (0, 1, w, 7))
+            img.paste(light + (255,), (0, 1, w, 2))
+            img.paste(dark + (255,), (0, 5, w, 7))
+            save(img, f"travel/fill_{state}_{w}", offsets=[2])
+        end = Image.new("RGBA", (1, 8), (0, 0, 0, 0))
+        end.paste(light + (255,), (0, 1, 1, 5))
+        save(end, f"travel/end_{state}", offsets=[2])
 
 
 # ---- nickname form: vanilla field and buttons under the canvas (menu/NativeControls) ----
@@ -311,7 +339,7 @@ def solid(img):
 
 def nickname(w=360, menu_h=117):
     bottom = (menu_h + 8) // 9 * 9 + 10 + 4 + 10 + 30 + 20    # NativeControls.bottom(): one field, one button row
-    alpha = lambda x, y: 0.80 * edge(x, w, 14) * ease(y / 18) * ease((bottom + 4 - y) / 22)
+    alpha = lambda x, y: 0.80 * edge(x, w, 8) * ease(y / 6) * ease((bottom + 4 - y) / 22)
     for col in (0, 1):
         save(field(w // 2, bottom, SHADE, alpha, col * w // 2), f"nickname/ui/panel_{col}", offsets=[0])
     for kind in ("paper", "off", "green"):
@@ -326,7 +354,7 @@ def nickname(w=360, menu_h=117):
 RETIRED = [r"dex/ui/(page|single)_\d_\d", r"dex/ui/(tab|bookmark)_\w+", r"dex/ui/close", r"dex/ui/frame_(cave|deep|lava|locked|sea)",
            r"menu/ui/tab\w*", r"menu/ui/tag_\d+", r"menu/ui/panel_\w+", r"menu/ui/(profile|badge|card|chip|head_frame)\w*", r"menu/ui/(paper_3|switch_\w+)",
            r"shop/ui/(chip_64|qty_36)", r"skill/ui/(sheet|tab)_\w+", r"skin/tall_2_\d", r"nickname/ui/foot_\d",
-           r"travel/ui/(panel_252|row|row_on|tab|tab_on|scroller_off|dot_\w+)"]
+           r"skin/here", r"travel/ui/(panel_252|row|row_on|tab|tab_on|scroller_off|dot_\w+)"]
 
 
 def retire():
@@ -357,7 +385,7 @@ def register():
         f.write(text.replace("\n", end))
 
 
-for draw in (fields, buttons, bars, slots, panels, settings, skill, gem, lists, nickname):
+for draw in (fields, buttons, bars, slots, panels, settings, skill, gem, lists, travel, nickname):
     draw()
 print(len(entries), "glyphs,", retire(), "old ones removed")
 register()

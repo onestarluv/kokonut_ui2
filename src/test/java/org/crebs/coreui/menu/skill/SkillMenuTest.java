@@ -154,7 +154,7 @@ class SkillMenuTest {
         assertFalse(texts(menu).stream().anyMatch(t -> t.endsWith(" XP")));
         assertEquals(1, count(menu, "skill/ui/check"));
         assertEquals(1, count(menu, "skill/ui/cross"));
-        assertFalse(clickable(menu, 380, 160));
+        assertFalse(clickable(menu, 396, 160));
     }
 
     @Test
@@ -163,9 +163,9 @@ class SkillMenuTest {
         CoreMenu menu = menu(progress(LV50 + 5, 50, null, null), null, false, -1, true, log);
         has(menu, "선택 가능", "이 기술 선택");
         assertEquals(2, count(menu, "skill/ui/node_open"));
-        click(menu, 380, 160);
-        click(menu, 340, 250);  // B (h 10, row 1)
-        click(menu, 40, 300);   // A1 (h 0, row 2)
+        click(menu, 396, 160);
+        click(menu, 356, 250);  // B (h 10, row 1)
+        click(menu, 56, 300);   // A1 (h 0, row 2)
         assertEquals(List.of("choose A", "go farming B false", "go farming A1 false"), log.calls);
     }
 
@@ -173,7 +173,7 @@ class SkillMenuTest {
     void nothingCanBeChosenBeforeTheSkillsAreReady() {
         CoreMenu menu = menu(progress(LV50, 50, null, null), "A", false, -1, false, new Log());
         has(menu, "준비 중", SkillCatalog.UNDECIDED);
-        assertFalse(clickable(menu, 380, 160));
+        assertFalse(clickable(menu, 396, 160));
     }
 
     @Test
@@ -185,11 +185,11 @@ class SkillMenuTest {
         assertEquals(1, count(menu, "skill/ui/node_on"));
         assertEquals(2, count(menu, "skill/ui/node_open"));
         assertEquals(1, count(menu, "skill/ui/edge_on_r120"));
-        click(menu, 380, 160);
+        click(menu, 396, 160);
         assertEquals(List.of("choose B1"), log.calls);
         CoreMenu other = menu(p, "A", false, -1, true, log);
         has(other, "이미 「B 계열」을(를) 골랐습니다", "잠김");
-        assertFalse(clickable(other, 380, 160));
+        assertFalse(clickable(other, 396, 160));
     }
 
     @Test
@@ -197,16 +197,16 @@ class SkillMenuTest {
         assertEquals(50, SkillMenu.RESET_COST);
         var p = progress(LV100, 100, "A", "A1");
         Log log = new Log();
-        click(menu(p, "A", false, -1, true, log), 400, 45);
+        click(menu(p, "A", false, -1, true, log), 416, 45);
         CoreMenu confirm = menu(p, "A", true, 80, true, log);
         has(confirm, "기술 2개 초기화", "코코넛 50");
-        click(confirm, 370, 45);
-        click(confirm, 410, 45);
+        click(confirm, 386, 45);
+        click(confirm, 426, 45);
         assertEquals(List.of("go farming A true", "go farming A false", "reset"), log.calls);
         CoreMenu poor = menu(p, "A", true, 30, true, log);
         has(poor, "코코넛 50 (보유 30)");
-        click(poor, 410, 45);
-        click(menu(progress(LV100, 100, null, null), "A", true, 80, true, log), 400, 45);
+        click(poor, 426, 45);
+        click(menu(progress(LV100, 100, null, null), "A", true, 80, true, log), 416, 45);
         assertEquals(3, log.calls.size(), "a short balance or nothing chosen: no reset");
     }
 
@@ -253,7 +253,7 @@ class SkillMenuTest {
                     .filter(e -> PlainTextComponentSerializer.plainText().serialize(e.properties().label()).equals(other)).findFirst().orElseThrow().properties().bounds();
             click(menu, b.x() + b.width() / 2, b.y() + 4);
         }
-        assertFalse(clickable(menu, 30, 14), "the open skill");
+        assertFalse(clickable(menu, 46, 14), "the open skill");
         assertEquals(List.of("processing", "fishing", "mining", "adventure"), log.calls.stream().map(c -> c.split(" ")[1]).toList());
     }
 }

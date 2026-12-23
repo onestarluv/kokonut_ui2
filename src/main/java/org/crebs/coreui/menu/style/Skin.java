@@ -25,6 +25,8 @@ public final class Skin {
 
     /** Two-page and single-page screens: the size of the field and of the canvas. */
     public static final int WIDTH = 456, HEIGHT = 292;
+    /** The field reaches this much further to each side and fades out there, so that nothing stands on the fade. */
+    public static final int MARGIN = 16;
     /** Title line: top of the large text, of the small text beside it and of the 8 px close cross. */
     public static final int TITLE_Y = 9, SMALL_Y = 15, CLOSE_Y = 12;
 
@@ -66,7 +68,7 @@ public final class Skin {
         return g.containsKey("skin/" + field.id + "_0_0") && g.containsKey("menu/bar/close") && g.containsKey("dex/ui/btn_paper_20");
     }
 
-    /** The dark field; draw it before everything else. */
+    /** The dark field and the room it fades out in ({@link #MARGIN}); draw it before everything else. */
     public static void field(CoreMenuBuilder b, Map<String, Glyph> g, Field field) {
         for (int row = 0; row <= field.seams.length; row++) {
             int x = 0, y = row == 0 ? 0 : field.seams[row - 1];
@@ -76,6 +78,7 @@ public final class Skin {
                 x += tile.width();
             }
         }
+        b.inset(MARGIN, 0);
     }
 
     /** Title line from {@code x}: the open screen large, the others small beside it; returns the right end. */

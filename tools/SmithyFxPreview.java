@@ -676,7 +676,7 @@ public class SmithyFxPreview {
         Files.createDirectories(out);
         var blacksmith = new MenuPreview.Blacksmith(glyphs);
         long start = 23_990;  // the clock wraps in the middle of the blow
-        int s = MenuPreview.SCALE, last = Integer.getInteger("ticks", 46);
+        int s = MenuPreview.SCALE, last = Integer.getInteger("ticks", 66);
         String picture = System.getProperty("backdrop");
         for (String kind : List.of("success", "failure", "destroyed", "break", "core")) {
             if (!only.isEmpty() && !only.contains(kind)) continue;
@@ -708,7 +708,7 @@ public class SmithyFxPreview {
                 glClearColor(0.17f, 0.17f, 0.17f, 1);
                 glClear(GL_COLOR_BUFFER_BIT);
                 if (behind != null) draw(program, behind, w, h, time);
-                for (Quad q : quads.get(tick < 6 ? 0 : tick < 38 ? 1 : 2)) draw(program, q, w, h, time);
+                for (Quad q : quads.get(tick < 6 ? 0 : tick < 58 ? 1 : 2)) draw(program, q, w, h, time);
                 ByteBuffer pixels = BufferUtils.createByteBuffer(w * s * h * s * 4);
                 glReadPixels(0, 0, w * s, h * s, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
                 byte[] row = new byte[w * s * 3];

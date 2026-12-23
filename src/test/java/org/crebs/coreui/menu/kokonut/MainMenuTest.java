@@ -63,13 +63,14 @@ class MainMenuTest {
     }
 
     @Test
-    void everythingFitsTheCanvasAtAnOffsetItsGlyphHas() {
+    void everythingFitsTheCanvasAtAnOffsetItsGlyphHas() throws Exception {
         for (CoreMenu menu : List.of(usual(null), usual(3L), usual(42L), usual(500L),
                 build(Component.text("아주 길고 긴 칭호를 가진 사람의 정말로 긴 칭호 이름입니다"), "가나다라마바사아", 1L, new Wallet(9_999_999_999.99, 999_999, 999_999)),
                 build(null, "Player_With_16ch", null, null))) {
+            org.crebs.coreui.menu.Backdrop.assertSolid(menu);
             for (var element : menu.getElements()) {
                 var b = element.bounds();
-                assertTrue(b.x() >= 0 && b.y() >= 0 && b.x() + b.width() <= MainMenu.WIDTH && b.y() + b.height() <= MainMenu.HEIGHT, element + " leaves the canvas");
+                assertTrue(b.x() >= 0 && b.y() >= 0 && b.x() + b.width() <= menu.getWidth() && b.y() + b.height() <= MainMenu.HEIGHT, element + " leaves the canvas");
                 if (element instanceof GlyphElement image)
                     assertTrue(image.glyph().supportsOffset(Math.floorMod(b.y(), 9)), image.glyph().id() + " at y " + b.y());
             }
@@ -92,7 +93,7 @@ class MainMenuTest {
                     .allMatch(e -> e.bounds().x() >= cell.x() && e.bounds().x() + e.bounds().width() <= cell.x() + cell.width()), name + " in cell " + i);
             assertTrue(texts(menu).contains(name), name);
         }
-        assertEquals(MainMenu.WIDTH, cells.getFirst().bounds().x() + cells.getLast().bounds().x() + cells.getLast().bounds().width(), "the bar is centred");
+        assertEquals(menu.getWidth(), cells.getFirst().bounds().x() + cells.getLast().bounds().x() + cells.getLast().bounds().width(), "the bar is centred");
         for (int i = 1; i < cells.size(); i++) {
             var left = cells.get(i - 1).bounds();
             assertEquals(left.x() + left.width(), cells.get(i).bounds().x(), "cells touch");
@@ -104,7 +105,7 @@ class MainMenuTest {
         for (HotspotElement cell : cells(usual(3L))) {
             int argb = Objects.requireNonNull(lit(cell).shadowColor()).value();
             int x = argb >> 16 & 255 | (argb & 1) << 8, y = argb >> 8 & 255 | (argb & 128) << 1;
-            assertEquals(cell.bounds().x() - 1, x);
+            assertEquals(cell.bounds().x() + HoverFrame.left(MainMenu.WIDTH + 2 * MainMenu.MARGIN) - 1, x, "measured from the 480 px in the middle");
             assertEquals(cell.bounds().y() - 1, y);
             assertEquals((MainMenu.HEIGHT + 8) / 9, argb >> 1 & 63, "canvas rows");
             Glyph glyph = GLYPHS.get(Objects.requireNonNull(lit(cell).font()).value().substring("custom/".length()));

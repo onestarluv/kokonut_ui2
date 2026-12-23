@@ -360,12 +360,14 @@ public class MenuPreview {
         var noop = (org.crebs.coreui.menu.travel.TravelMenu.Actions) Proxy.newProxyInstance(menu.getClassLoader(),
                 new Class<?>[]{org.crebs.coreui.menu.travel.TravelMenu.Actions.class}, (p, m, a) -> null);
         var network = org.crebs.coreui.menu.travel.TravelCatalog.of(Map.of("spawn", new org.crebs.coreui.menu.travel.TravelCatalog.Live(true, 3, 100), "home1", new org.crebs.coreui.menu.travel.TravelCatalog.Live(true, 7, 100)), true, "home1");
-        String[][] frames = {{"current", null, null}, {"spawn", "server", "spawn"}, {"wild", "wild", null}};
-        for (String[] f : frames) {
-            CoreMenu m = org.crebs.coreui.menu.travel.TravelMenu.build(glyphs, network,
-                    new org.crebs.coreui.menu.travel.TravelMenu.State(f[1], f[2], f[1] == null ? -1 : 0), noop);
-            render(m, hotspots, new File(out + "-" + f[0] + ".png"));
-            System.out.println("wrote " + out + "-" + f[0] + ".png (" + m.getElements().size() + " elements)");
+        Map<String, org.crebs.coreui.menu.travel.TravelCatalog.Live> live = new HashMap<>();
+        String[] ids = {"lobby", "spawn", "home1", "home2", "home3", "home4", "home5", "wild1", "wild2", "wild3", "wild4"};
+        int[][] load = {{12, 100}, {37, 100}, {24, 60}, {51, 60}, {60, 60}, {9, 60}, {0, 0}, {31, 60}, {52, 60}, {4, 60}, {17, 60}};
+        for (int i = 0; i < ids.length; i++) live.put(ids[i], new org.crebs.coreui.menu.travel.TravelCatalog.Live(load[i][1] > 0, load[i][0], load[i][1]));
+        for (var f : Map.of("current", network, "busy", org.crebs.coreui.menu.travel.TravelCatalog.of(live, true, "home1")).entrySet()) {
+            CoreMenu m = org.crebs.coreui.menu.travel.TravelMenu.build(glyphs, f.getValue(), -1, noop);
+            render(m, hotspots, new File(out + "-" + f.getKey() + ".png"));
+            System.out.println("wrote " + out + "-" + f.getKey() + ".png (" + m.getElements().size() + " elements)");
         }
     }
 
@@ -812,6 +814,7 @@ public class MenuPreview {
                 .filter(e -> e.hover() instanceof org.crebs.coreui.menu.render.HoverFrame.GlyphHover).skip(index).findFirst().orElseThrow();
         Component glyph = ((org.crebs.coreui.menu.render.HoverFrame.GlyphHover) spot.hover()).name();
         int argb = glyph.shadowColor().value(), x = argb >> 16 & 255 | (argb & 1) << 8, y = argb >> 8 & 255 | (argb & 128) << 1;
+        x -= org.crebs.coreui.menu.render.HoverFrame.left(m.getWidth());
         BufferedImage art = texture(glyph.font().value().substring("custom/".length())), img = ImageIO.read(file);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -1155,7 +1158,38 @@ public class MenuPreview {
      * whatever starts on an earlier line and reaches past the tile's top; text starting at y % 9 == 8 is clipped; a
      * glyph only exists at the text-line offsets of its font.
      */
+    /** Texts and pictures standing where the dark backdrop fades out: it is a tenth darker 24 px further in, or 12 px up or down. */
+    static void fade(CoreMenu m, String name) {
+        int w = m.getWidth(), h = m.getHeight();
+        double[] clear = new double[w * h];
+        Arrays.fill(clear, 1);
+        List<Object> backdrop = new ArrayList<>();
+        try {
+            for (var e : m.getElements()) {
+                if (!(e instanceof GlyphElement ge) || !ge.glyph().id().matches("skin/(two|one|dex|tall|shop)_.*|menu/bar/shade_.*|smithy/hud/shade_.*|nickname/ui/panel_.*")) continue;
+                backdrop.add(e);
+                BufferedImage img = ImageIO.read(RES.resolve("bundled-glyphs/" + ge.glyph().id() + ".png").toFile());
+                for (int y = 0; y < img.getHeight() && e.bounds().y() + y < h; y++) for (int x = 0; x < img.getWidth() && e.bounds().x() + x < w; x++)
+                    clear[(e.bounds().y() + y) * w + e.bounds().x() + x] *= 1 - (img.getRGB(x, y) >>> 24) / 255.0;
+            }
+        } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
+        if (backdrop.isEmpty()) return;
+        Map<String, Integer> found = new TreeMap<>();
+        for (var e : m.getElements()) {
+            if (backdrop.contains(e) || e instanceof HotspotElement) continue;
+            var b = e.bounds();
+            for (int x : new int[]{b.x(), Math.min(w, b.x() + b.width()) - 1}) for (int y : new int[]{b.y(), Math.min(h, b.y() + b.height()) - 1}) {
+                double inside = Math.max(x >= w / 4 && x < w - w / 4 ? 0 : 1 - clear[y * w + x + 24 * Integer.signum(w / 2 - x)], 1 - clear[(y + 12 * Integer.signum(h / 2 - y)) * w + x]);
+                String what = e instanceof GlyphElement ge ? ge.glyph().id() : e instanceof LabelElement le
+                        ? "'" + PlainTextComponentSerializer.plainText().serialize(le.properties().label()) + "'" : e.id();
+                if (1 - clear[y * w + x] < 0.9 * inside) found.merge(what, (int) ((1 - clear[y * w + x]) / inside * 100), Math::min);
+            }
+        }
+        System.out.println("FADE " + name + ": " + (found.isEmpty() ? "clear" : found));
+    }
+
     static void check(CoreMenu m, String name) {
+        fade(m, name);
         List<GlyphElement> tiles = new ArrayList<>();
         for (var e : m.getElements())
             if (e instanceof GlyphElement ge && ge.glyph().id().matches("skin/(two|one|dex|tall|shop)_.*")) tiles.add(ge);
