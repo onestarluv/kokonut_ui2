@@ -148,7 +148,15 @@ public final class MainMenu {
                     coreUi.close(p);
                     if (!MailBridge.open(p)) Messages.send(p, "우편함이 아직 준비되지 않았습니다.");
                 }),
-                new Button("accessory", "장신구", p -> run(coreUi, p, "장신구")),
+                new Button("accessory", "장비", p -> {
+                    // Kokonut-Accessories' AccessoryService opens its own chest screen; close this dialog first.
+                    if (!coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Accessories")) {
+                        Messages.send(p, "장비 플러그인이 꺼져 있습니다.");
+                        return;
+                    }
+                    coreUi.close(p);
+                    if (!AccessoryBridge.open(p)) Messages.send(p, "장비 화면이 아직 준비되지 않았습니다.");
+                }),
                 new Button("pet", "펫", p -> {
                     boolean opened = false;
                     if (coreUi.getServer().getPluginManager().isPluginEnabled(Pets.PLUGIN)) {
@@ -163,16 +171,6 @@ public final class MainMenu {
                 new Button("settings", "설정", p -> {
                     if (!SettingsMenu.open(coreUi, p)) soon(p, "설정");
                 }));
-    }
-
-    /** Closes the menu and runs another plugin's command (e.g. /장신구 opens the accessory inventory). */
-    private static void run(CoreUi coreUi, Player player, String command) {
-        if (coreUi.getServer().getPluginCommand(command) == null) {
-            Messages.send(player, command + " 플러그인이 꺼져 있습니다.");
-            return;
-        }
-        coreUi.close(player);
-        player.performCommand(command);
     }
 
     private static void soon(Player player, String name) {

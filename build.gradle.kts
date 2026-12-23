@@ -17,6 +17,8 @@ dependencies {
     compileOnly(files(providers.gradleProperty("kokonutCoreJar").orElse("../Kokonut_Core/build/libs/Kokonut-Core-cbt-1.0.jar")))
     // Optional Kokonut-Mail mailbox (main menu 우편함 button).
     compileOnly(files(providers.gradleProperty("kokonutMailJar").orElse("../Kokonut_Mail/build/libs/Kokonut-Mail-cbt-1.0.jar")))
+    // Optional Kokonut-Accessories accessory and costume screen (main menu 장비 button).
+    compileOnly(files(providers.gradleProperty("accessoriesJar").orElse("../Kokonut_Accessories/build/libs/Kokonut-Accessories-cbt-1.0.jar")))
     // Optional kokonut_damage skins (꾸미기 데미지 스킨 tab): its public API module.
     compileOnly(files(providers.gradleProperty("damageApiJar").orElse("../Kokonut_Damage/api/build/libs/api-cbt-1.0.jar")))
     // Optional kokonut_particle move effects (꾸미기 잔상 tab): its MoveEffectService.

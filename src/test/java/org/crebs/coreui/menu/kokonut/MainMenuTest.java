@@ -83,7 +83,7 @@ class MainMenuTest {
         assertTrue(texts(menu).containsAll(List.of("핑퐁", "코코넛 수집가")));
         assertTrue(texts(menu).stream().noneMatch(text -> text.contains("Shift")), "no filler text");
         List<HotspotElement> cells = cells(menu);
-        List<String> names = List.of("이동", "도감", "숙련도", "꾸미기", "퀘스트", "우편함", "장신구", "펫", "설정");
+        List<String> names = List.of("이동", "도감", "숙련도", "꾸미기", "퀘스트", "우편함", "장비", "펫", "설정");
         assertEquals(names.size(), cells.size());
         for (int i = 0; i < names.size(); i++) {
             String name = names.get(i);

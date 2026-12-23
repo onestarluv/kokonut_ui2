@@ -173,7 +173,7 @@ The ZIP contains shared assets and shader overlays for `1.21.11`, `26.1.x`, `26.
 ## Main Menu (`/메인메뉴`)
 
 `org.crebs.coreui.menu.kokonut.MainMenu`: no window. A bar of nine cells (icon + name) along the bottom of the canvas
-(480×292 GUI px): 이동 · 도감 · 숙련도 · 꾸미기 · 퀘스트 · 우편함 · 장신구 · 펫 · 설정. Above it the face, equipped title and nickname
+(480×292 GUI px): 이동 · 도감 · 숙련도 · 꾸미기 · 퀘스트 · 우편함 · 장비 · 펫 · 설정. Above it the face, equipped title and nickname
 on the left and the links (`links.<id>` in config.yml) on the right; at the top the title, the 마을 tab, the balances and
 the close button. Permission `coreui.mainmenu` (operators while it is a prototype). `/메뉴` stays Kokonut-Core's utility menu.
 
@@ -183,7 +183,7 @@ the close button. Permission `coreui.mainmenu` (operators while it is a prototyp
   hidden when unknown). Balances come from Core's `CurrencyUtil.snapshot` and are left out while it loads.
 - Images: `py -I -X utf8 tools/main_menu_art.py <client jar>` writes `bundled-glyphs/menu/bar/*` and their entries in
   `bundled-glyphs.yml` (rerun after an icon changes and after `tools/dex_glyphs.py`). Icons: `menu/icon/<name>_32`,
-  vanilla experience bottle, totem and wolf spawn egg, coins from `Kokonut_HUD/art/icons`.
+  vanilla experience bottle, netherite chestplate and wolf spawn egg, coins from `Kokonut_HUD/art/icons`.
 - Previews: `docs/main-preview-*.png` (`tools/MenuPreview.java ... main`, `-Dbackdrop=<png>` puts a game picture behind).
 
 ## Titles and Nickname Colors (`/칭호`, `/별명색`)

@@ -7,7 +7,7 @@ version: '${version}'
 main: org.crebs.coreui.CoreUi
 api-version: '26.3'
 load: POSTWORLD
-softdepend: [Kokonut-Core, Kokonut-Enchants, Kokonut-Mail, Kokonut_HUD, BetterHud, kokonut_damage, kokonut_particle, Kokonut_Pets, Nexo, Kokonut_Model, kokonut_ineteraction]
+softdepend: [Kokonut-Core, Kokonut-Enchants, Kokonut-Mail, Kokonut-Accessories, Kokonut_HUD, BetterHud, kokonut_damage, kokonut_particle, Kokonut_Pets, Nexo, Kokonut_Model, kokonut_ineteraction]
 commands:
   메인메뉴:
     description: 메인 메뉴 열기 (이동·도감·꾸미기·우편함·설정)

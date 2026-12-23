@@ -33,7 +33,7 @@ BADGES = (9, 14, 19)                   # one, two digits, "99+"
 SHADE, ACCENT, SHADOW = (10, 17, 24), (143, 211, 255), (10, 17, 24)
 ICONS = {"move": "menu/icon/warp_32", "dex": "menu/icon/collect_32", "style": "menu/icon/deco_32",
          "quest": "menu/icon/quest_32", "mail": "menu/icon/post_32", "settings": "menu/icon/setting_32",
-         "accessory": "item/totem_of_undying", "pet": "item/wolf_spawn_egg", "skill": "item/experience_bottle"}
+         "accessory": "item/netherite_chestplate", "pet": "item/wolf_spawn_egg", "skill": "item/experience_bottle"}
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 entries = {}
 
