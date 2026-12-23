@@ -696,8 +696,11 @@ public class MenuPreview {
                 {"<gradient:#ff8fb8:#ffd36b>벚꽃길 산책자", "벚꽃이 피는 봄날\n마을 길을 함께 걸었습니다."}, {"<green>묘목지기", "묘목을 50그루 심었습니다."},
                 {"<dark_blue>심해 낚시꾼", "깊은 바다에서 전설 물고기를 낚았습니다."}, {"<gradient:#7de2ff:#a98bff>별을 줍는 사람", ""},
                 {"<red><bold>불꽃 대장장이", "강화를 20번 성공했습니다."}, {"<light_purple>악보 수집가", "악보를 30장 모았습니다."}, {"<yellow>새벽 농부", "해가 뜨기 전에 수확했습니다."}};
+        // As Core sends them: between brackets.
+        Class<?> definition = Class.forName("kr.gomsv.kokonutCore.title.TitleDefinition");
         List<Object> titles = new ArrayList<>();
-        for (int i = 0; i < sample.length; i++) titles.add(titleOf.invoke(null, (long) i * 7 + 1, sample[i][0], sample[i][1]));
+        for (int i = 0; i < sample.length; i++) titles.add(titleOf.invoke(null, (long) i * 7 + 1, definition.getMethod("shown")
+                .invoke(definition.getConstructors()[0].newInstance(1L, sample[i][0], "", "x")), sample[i][1]));
         out.put("title", frame(pkg + "TitleMenu", glyphs, open(pkg + "TitleMenu$View")
                 .newInstance(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize("<gradient:#7de2ff:#a98bff>핑퐁"), head, true, false, titles, titles, 1L, titles.get(2), 0, "", true, true, true)));
         out.put("title-dark", frame(pkg + "TitleMenu", glyphs, open(pkg + "TitleMenu$View")
@@ -792,7 +795,7 @@ public class MenuPreview {
         newInfo.setAccessible(true);
         Method build = main.getDeclaredMethod("build", Class.forName("org.crebs.coreui.CoreUi"), Map.class, info);
         build.setAccessible(true);
-        var title = net.kyori.adventure.text.Component.text("코코넛 수집가", net.kyori.adventure.text.format.TextColor.color(0xF7D88A));
+        var title = net.kyori.adventure.text.Component.text("[코코넛 수집가]", net.kyori.adventure.text.format.TextColor.color(0xF7D88A));
         Constructor<?> wallet = Class.forName("org.crebs.coreui.menu.shop.ShopCatalog$Wallet").getConstructor(double.class, long.class, long.class);
         Object[][] frames = {
                 {"plain", newInfo.newInstance("핑퐁", title, 3L, wallet.newInstance(1234.5, 18L, 7L), null, face, links), -1},

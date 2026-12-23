@@ -4,7 +4,7 @@ import java.util.*;
 import java.util.function.Function;
 
 /**
- * Title search: case and space insensitive "contains" on the title, Hangul initial consonants ("ㅋㅋㄴ" finds
+ * Title search: case, space and bracket insensitive "contains" on the title, Hangul initial consonants ("ㅋㅋㄴ" finds
  * "코코넛"), then the description. Title hits come first, in their original order.
  */
 public final class TitleSearch {
@@ -40,7 +40,7 @@ public final class TitleSearch {
     static String normalize(String value) {
         if (value == null) return "";
         StringBuilder out = new StringBuilder();
-        value.toLowerCase(Locale.ROOT).codePoints().filter(c -> !Character.isWhitespace(c)).forEach(out::appendCodePoint);
+        value.toLowerCase(Locale.ROOT).codePoints().filter(c -> !Character.isWhitespace(c) && c != '[' && c != ']').forEach(out::appendCodePoint);
         return out.toString();
     }
 
