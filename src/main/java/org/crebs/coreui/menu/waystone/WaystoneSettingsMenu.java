@@ -214,7 +214,7 @@ public final class WaystoneSettingsMenu {
         }
         String hint = s.message() != null ? s.message()
                 : priv ? "첫 칸: 이름 (" + Waystones.NAME_MAX + "자) · 둘째 칸: 허용할 플레이어 이름"
-                : "아래 칸에 새 이름을 적고 이름 저장을 누르십시오 (" + Waystones.NAME_MAX + "자까지)";
+                : "이름 " + Waystones.NAME_MAX + "자까지";
         c.fitted(hint, 8, 72, WIDTH - 16, s.message() == null ? HINT : s.error() ? RED : GREEN);
 
         List<NativeControls.Button> buttons = new ArrayList<>();

@@ -341,7 +341,7 @@ public final class WaystoneMenu {
         // The fare is measured from the waystone the screen was opened at (always in the list: it is activated).
         long fare = from == null ? (freeHere ? 0 : fares.otherWorld()) : fares.between(from, chosen, freeHere);
         String fareText = fare > 0 ? "요금 " + silver(fare)
-                : freeHere ? "요금 무료 (이 서버에서는 무료)" : chosen.free() ? "요금 무료 (" + chosen.access().label + " 웨이스톤)" : "요금 무료";
+                : "요금 무료";
         coinText(c, fareText, INFO_X, INFO_Y + 23, LABEL);
         c.button("이동", BUTTON_X, BUTTON_Y, p -> act.travel(p, chosen, fare), HoverEvent.showText(
                 coins(chosen.name() + "(으)로 이동합니다" + (fare > 0 ? " (" + silver(fare) + ")" : ""))));

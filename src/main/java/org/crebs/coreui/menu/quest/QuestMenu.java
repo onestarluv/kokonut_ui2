@@ -2,6 +2,7 @@ package org.crebs.coreui.menu.quest;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -13,6 +14,7 @@ import org.crebs.coreui.menu.quest.QuestCatalog.Giver;
 import org.crebs.coreui.menu.quest.QuestCatalog.Objective;
 import org.crebs.coreui.menu.quest.QuestCatalog.Quest;
 import org.crebs.coreui.menu.quest.QuestCatalog.Status;
+import org.crebs.coreui.menu.style.Skin;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -22,25 +24,27 @@ import org.crebs.coreui.menu.book.BookCanvas;
 import static org.crebs.coreui.menu.book.BookCanvas.*;
 
 /**
- * Quest journal (prototype) in the book layout shared by the title screen and the shop. Quests are accepted from
- * NPCs ({@link QuestOfferMenu}), so the journal only has 진행 · 완료. Left page: filters (the dex's dark/paper style),
- * 7 quest rows (named by giver NPC, not place), pager. Right page: name, giver, description, objectives (slot icon + dex progress bar + count),
- * reward slots, 위치 찾기 and the status action (포기하기 / 완료하기). There are no player levels on the server.
- *
- * Sample data only; status changes live in {@link QuestProgress} (memory) and no rewards are given.
+ * Quest journal in the book style. Left page: title and counts, status tabs (진행 중 · 시작 가능 · 완료 with counts), then one
+ * framed list grouped by quest giver, one line per quest (state dot, name, progress). Right page: one framed detail, top to
+ * bottom: state and giver, name, progress strip, description, numbered objectives, and the rewards at the bottom; the
+ * actions sit under the frame. Quests are accepted and usually reported at NPCs ({@link QuestOfferMenu}). There are no
+ * player levels on the server.
  */
 public final class QuestMenu {
     static final String ID = "kokonut-quest";
-    static final int ROWS = 7;
-    private static final int[] ROW_Y = {72, 99, 126, 153, 180, 207, 234};
-    private static final int[] GOAL_Y = {99, 126, 153};
+    /** List lines (group headers and quests); none starts at y 145..152, see {@link BookCanvas}. */
+    private static final int[] LINE_Y = {73, 89, 105, 121, 137, 153, 169, 185, 201, 217, 233};
+    private static final int[] GOAL_Y = {110, 123, 136, 155, 168};
+    static final int LIST_Y = 70, INNER = 188, IN = RIGHT + 6;
+
+    /** One list line: a giver's header ({@code quest} null) or a quest with its number in the group. */
+    record Line(Giver giver, int size, Quest quest, int number) { }
 
     record State(Status filter, int page, String selected) {
         static final State START = new State(Status.ACTIVE, 0, null);
 
         State filter(Status f) { return new State(f, 0, null); }
         State page(int p) { return new State(filter, p, null); }
-        State select(Quest q) { return new State(filter, page, q.id()); }
     }
 
     interface Actions {
@@ -75,8 +79,8 @@ public final class QuestMenu {
 
     static boolean ready(CoreUi coreUi) {
         var g = coreUi.getGlyphs().all();
-        return g.containsKey("dex/ui/page_0_0") && g.containsKey("menu/icon/quest") && g.containsKey("dex/ui/btn_paper_98")
-                && g.containsKey("quest/ui/speech_200") && g.containsKey("dex/ui/bar_100") && g.containsKey("menu/ui/tab_orange");
+        return Skin.ready(g, Skin.Field.TWO) && g.containsKey("quest/ui/speech_200") && g.containsKey("dex/ui/bar_100")
+                && g.containsKey("quest/ui/row_194") && g.containsKey("dex/ui/btn_dark_64");
     }
 
     static void show(CoreUi coreUi, Player player, State state) {
@@ -94,26 +98,14 @@ public final class QuestMenu {
         }));
     }
 
-    static final String VILLAGE_TAB_ICON = "bell";
-
-    /**
-     * Book pages plus the top tabs [퀘스트] [마을] (the 잔상 menu's tab style): the open one is the red tab joined to
-     * the book, the other is the dimmed tab and switches screens. Replaces {@link BookCanvas#chrome} for the journal.
-     */
+    /** The dark field with the two screens in the title line: 퀘스트 (the player's own) and 마을. */
     static void tabs(BookCanvas c, boolean village, Consumer<Player> personal, Consumer<Player> villageTab, Consumer<Player> close) {
-        c.pages();
-        int questX = 16, villageX = 108;
-        c.image(village ? "menu/ui/tab_off" : "menu/ui/tab", questX, 0);
-        c.image("menu/icon/quest", questX + 4, 2);
-        c.text("퀘스트", questX + 22, 6, WHITE);
-        c.image(village ? "menu/ui/tab_orange" : "menu/ui/tab_orange_off", villageX, 0);
-        c.item(VILLAGE_TAB_ICON, villageX + 4, 2);
-        c.text("마을", villageX + 22, 6, WHITE);
-        if (village) c.image("menu/ui/tab_orange_join", villageX + 1, 20);
-        else c.image("menu/ui/tab_join", questX + 1, 20);
-        if (village && personal != null) c.click(questX, 0, 88, 20, personal, HoverEvent.showText(Component.text("개인 퀘스트 일지")));
-        if (!village && villageTab != null) c.click(villageX, 0, 88, 20, villageTab, HoverEvent.showText(Component.text("마을 주민 공동 퀘스트")));
-        c.close(close);
+        List<Skin.Tab> tabs = new ArrayList<>();
+        if (!village) tabs.add(Skin.Tab.open("퀘스트"));
+        else if (personal != null) tabs.add(new Skin.Tab("퀘스트", personal));
+        if (village) tabs.add(Skin.Tab.open("마을"));
+        else if (villageTab != null) tabs.add(new Skin.Tab("마을", villageTab));
+        c.chrome(close, tabs.toArray(Skin.Tab[]::new));
     }
 
     static void feedback(Player p, String message, boolean good) {
@@ -122,93 +114,176 @@ public final class QuestMenu {
         else p.playSound(p, Sound.ITEM_BOOK_PAGE_TURN, SoundCategory.MASTER, 0.6f, 0.8f);
     }
 
+    /** Title with the counts at its right end, a rule and the status tabs. */
+    static void header(BookCanvas c, String title, String counts, List<String> labels, int open, TextColor countColor, java.util.function.BiConsumer<Player, Integer> pick) {
+        c.text(title, LEFT, TOP, INK);
+        c.right(counts, LEFT + PAGE, TOP, countColor);
+        c.image("shop/ui/divider_200", LEFT, 42);
+        for (int i = 0; i < labels.size(); i++) {
+            int index = i;
+            c.button(i == open ? "dark" : "paper", 64, labels.get(i), LEFT + i * 68, 46, INK,
+                    i == open ? null : p -> pick.accept(p, index));
+        }
+    }
+
+    /** The list frame and the detail frame, each in two pieces that meet at y 153. */
+    static void frames(BookCanvas c) {
+        c.image("quest/ui/panel_list", LEFT, LIST_Y);
+        c.image("quest/ui/panel_bottom", LEFT, 153);
+        c.image("quest/ui/panel_detail", RIGHT, TOP);
+        c.image("quest/ui/panel_bottom", RIGHT, 153);
+    }
+
+    static void group(BookCanvas c, int y, String name, int size, String note) {
+        c.image("quest/ui/group_194", LEFT + 3, y);
+        c.right(note, LEFT + PAGE - 7, y + 3, DIM);
+        String shown = name + " ";
+        c.fitted(shown, LEFT + 7, y + 3, 130, INK);
+        c.text(String.valueOf(size), LEFT + 7 + Math.min(130, c.width(shown)) + 2, y + 3, DIM);
+    }
+
+    static void row(BookCanvas c, int y, String dot, String name, String progress, TextColor color, boolean picked) {
+        if (picked) c.image("quest/ui/row_194", LEFT + 3, y);
+        c.image("quest/ui/dot_" + dot, LEFT + 8, y + 5);
+        c.right(progress, LEFT + PAGE - 7, y + 3, color);
+        c.fitted(name, LEFT + 17, y + 3, PAGE - 30 - c.width(progress), INK);
+    }
+
+    /** Top of the detail: state · who, the step count, the name and the progress strip. */
+    static void summary(BookCanvas c, String dot, String state, String steps, String name, int done, int total) {
+        c.image("quest/ui/dot_" + dot, IN, TOP + 7);
+        c.right(steps, IN + INNER, TOP + 5, DIM);
+        c.fitted(state, IN + 9, TOP + 5, INNER - 15 - c.width(steps), dot.equals("ready") || dot.equals("done") ? GREEN : GOLD);
+        c.fitted(name, IN, 49, INNER, INK);
+        c.image("quest/ui/strip_188", IN, 61);
+        c.text(done + " / " + total, IN + 4, 64, done >= total ? GREEN : GOLD);
+        c.bar(IN + INNER - 104, 64, total == 0 ? 1 : done / (double) total);
+    }
+
+    /** Groups the quests by giver (catalog order) and cuts them into pages; a group running over repeats its header. */
+    static List<List<Line>> pages(QuestCatalog catalog, List<Quest> shown) {
+        Map<String, List<Quest>> groups = new LinkedHashMap<>();
+        for (Quest q : shown) groups.computeIfAbsent(q.giver(), id -> new ArrayList<>()).add(q);
+        List<List<Line>> pages = new ArrayList<>();
+        List<Line> page = new ArrayList<>();
+        for (var group : groups.entrySet()) {
+            Giver giver = catalog.giver(group.getKey());
+            Line header = new Line(giver, group.getValue().size(), null, 0);
+            if (page.size() + 2 > LINE_Y.length) { pages.add(page); page = new ArrayList<>(); }
+            page.add(header);
+            int number = 0;
+            for (Quest q : group.getValue()) {
+                if (page.size() == LINE_Y.length) { pages.add(page); page = new ArrayList<>(List.of(header)); }
+                page.add(new Line(giver, group.getValue().size(), q, ++number));
+            }
+        }
+        if (!page.isEmpty() || pages.isEmpty()) pages.add(page);
+        return pages;
+    }
+
+    private static String dot(Status status, Quest q) {
+        return switch (status) {
+            case DONE -> "done";
+            case OFFERED -> "offered";
+            case ACTIVE -> q.complete() ? "ready" : "active";
+        };
+    }
+
     /** One frame; pure apart from the callbacks, so offline checks and the preview tool can build it. */
     static CoreMenu build(Map<String, Glyph> g, QuestCatalog catalog, State state, QuestProgress.View progress, Actions act) {
         BookCanvas c = new BookCanvas(g, ID, "퀘스트");
         c.b.noHoverFrame(); // 퀘스트 일지에는 공통 마우스 올림 테두리가 어울리지 않는다.
-        List<Quest> shown = catalog.quests().stream().filter(q -> progress.status(q) == state.filter()).toList();
-        long active = catalog.quests().stream().filter(q -> progress.status(q) == Status.ACTIVE).count();
-        int pages = Math.max(1, (shown.size() + ROWS - 1) / ROWS), page = Math.clamp(state.page(), 0, pages - 1);
-        List<Quest> rows = shown.subList(Math.min(shown.size(), page * ROWS), Math.min(shown.size(), (page + 1) * ROWS));
+        Map<Status, List<Quest>> byStatus = new EnumMap<>(Status.class);
+        for (Status s : Status.values()) byStatus.put(s, catalog.quests().stream().filter(q -> progress.status(q) == s).toList());
+        List<Quest> shown = byStatus.get(state.filter());
+        int active = byStatus.get(Status.ACTIVE).size();
+        List<List<Line>> pages = pages(catalog, shown);
+        int page = Math.clamp(state.page(), 0, pages.size() - 1);
+        List<Line> lines = pages.get(page);
         Quest selected = shown.stream().filter(q -> q.id().equals(state.selected())).findFirst()
-                .orElse(rows.isEmpty() ? null : rows.getFirst());
+                .orElseGet(() -> lines.stream().map(Line::quest).filter(Objects::nonNull).findFirst().orElse(null));
 
         tabs(c, false, null, act::village, act::close);
 
         // Left page.
-        c.text("퀘스트 일지", LEFT, TOP, INK);
-        c.right("진행 중 " + active + " / " + QuestCatalog.MAX_ACTIVE, LEFT + PAGE, TOP, active >= QuestCatalog.MAX_ACTIVE ? RED : DIM);
-        for (int i = 0; i < Status.JOURNAL.size(); i++) {
-            Status s = Status.JOURNAL.get(i);
-            boolean on = s == state.filter();
-            c.button(on ? "dark" : "paper", 36, s.label, LEFT + i * 40, 43, on ? PAPER : INK, on ? null : p -> act.go(p, state.filter(s)));
-        }
-        c.right(shown.size() + "개", LEFT + PAGE, 49, DIM);
+        header(c, "퀘스트 일지", "진행 " + active + " / " + QuestCatalog.MAX_ACTIVE + " · 완료 " + byStatus.get(Status.DONE).size(),
+                List.of("진행 중 " + active, "시작 가능 " + byStatus.get(Status.OFFERED).size(), "완료 " + byStatus.get(Status.DONE).size()),
+                Status.JOURNAL.indexOf(state.filter()), active >= QuestCatalog.MAX_ACTIVE ? RED : DIM,
+                (p, i) -> act.go(p, state.filter(Status.JOURNAL.get(i))));
+        frames(c);
         if (shown.isEmpty()) {
-            c.centered(state.filter() == Status.ACTIVE ? "진행 중인 퀘스트가 없습니다" : "완료한 퀘스트가 없습니다", LEFT, PAGE, 135, DIM);
+            c.centered(switch (state.filter()) {
+                case ACTIVE -> "진행 중인 퀘스트가 없습니다";
+                case OFFERED -> "시작할 수 있는 퀘스트가 없습니다";
+                case DONE -> "완료한 퀘스트가 없습니다";
+            }, LEFT, PAGE, 130, DIM);
             if (state.filter() == Status.ACTIVE) c.centered("마을 NPC에게 말을 걸어 의뢰를 받아 보십시오", LEFT, PAGE, 160, DIM);
         }
-        for (int i = 0; i < rows.size(); i++) {
-            Quest q = rows.get(i);
-            int y = ROW_Y[i];
-            boolean picked = selected != null && selected.id().equals(q.id());
-            Giver giver = catalog.giver(q.giver());
-            c.image(picked ? "dex/ui/slot_selected" : "dex/ui/slot_normal", LEFT, y);
-            c.item(q.icon(), LEFT + 2, y + 2);
-            String right = state.filter() == Status.DONE ? "완료" : q.complete() ? "완료 가능" : q.done() + " / " + q.total();
-            c.right(right, LEFT + PAGE, y + 6, state.filter() == Status.DONE || q.complete() ? GREEN : INK);
-            int w = c.width(right) + 4;
-            c.fitted(q.name(), LEFT + 25, y + 1, PAGE - 25 - w, picked ? GREEN : INK);
-            c.fitted(giver == null ? "" : "의뢰인 " + giver.name(), LEFT + 25, y + 11, PAGE - 25 - w, DIM);
-            c.click(LEFT, y, PAGE, 20, p -> act.go(p, state.select(q)), null);
+        for (int i = 0; i < lines.size(); i++) {
+            Line line = lines.get(i);
+            int y = LINE_Y[i];
+            Quest q = line.quest();
+            if (q == null) {
+                group(c, y, line.giver() == null ? "의뢰" : line.giver().name(), line.size(), "의뢰인");
+                continue;
+            }
+            Status s = state.filter();
+            String right = s == Status.DONE ? "완료" : s == Status.OFFERED ? "목표 " + q.objectives().size() + "개"
+                    : q.complete() ? "완료 가능" : q.done() + " / " + q.total();
+            row(c, y, dot(s, q), line.number() + ". " + q.name(), right, s == Status.DONE || (s == Status.ACTIVE && q.complete()) ? GREEN : DIM,
+                    selected != null && selected.id().equals(q.id()));
+            c.click(LEFT + 3, y, PAGE - 6, 14, p -> act.go(p, new State(state.filter(), page, q.id())), null);
         }
-        c.button("paper", 20, "<", LEFT + 132, BUTTON_Y, INK, page > 0 ? p -> act.go(p, state.page(page - 1)) : null);
-        c.centered((page + 1) + "/" + pages, LEFT + 152, 28, BUTTON_Y + 6, INK);
-        c.button("paper", 20, ">", LEFT + 180, BUTTON_Y, INK, page + 1 < pages ? p -> act.go(p, state.page(page + 1)) : null);
+        if (pages.size() > 1) {
+            c.button("paper", 20, "<", LEFT + 132, BUTTON_Y, INK, page > 0 ? p -> act.go(p, state.page(page - 1)) : null);
+            c.centered((page + 1) + "/" + pages.size(), LEFT + 152, 28, BUTTON_Y + 6, INK);
+            c.button("paper", 20, ">", LEFT + 180, BUTTON_Y, INK, page + 1 < pages.size() ? p -> act.go(p, state.page(page + 1)) : null);
+        }
 
-        // Right page: progress-first detail.
-        if (selected == null) {
-            c.centered("퀘스트를 고르면 내용이 보여요", RIGHT, PAGE, 140, DIM);
-            return c.build();
-        }
+        // Right page.
+        if (selected == null) return c.build();
         Quest q = selected;
-        boolean done = progress.status(q) == Status.DONE;
+        Status status = progress.status(q);
+        boolean done = status == Status.DONE;
         Giver giver = catalog.giver(q.giver());
-        String stamp = done ? "완료" : q.complete() ? "완료 가능" : "진행 중";
-        c.right(stamp, RIGHT + PAGE, TOP, done || q.complete() ? GREEN : DIM);
-        c.fitted(q.name(), RIGHT, TOP, PAGE - c.width(stamp) - 6, INK);
-        if (giver != null) c.fitted("의뢰인 " + giver.name(), RIGHT, 43, PAGE, DIM);
-        for (int i = 0; i < q.description().size() && i < 2; i++) c.fitted(q.description().get(i), RIGHT, 56 + i * 11, PAGE, BODY);
+        String stamp = switch (status) {
+            case DONE -> "완료";
+            case OFFERED -> "시작 가능";
+            case ACTIVE -> q.complete() ? "완료 가능" : "진행 중";
+        };
+        long reached = done ? q.objectives().size() : q.objectives().stream().filter(Objective::complete).count();
+        summary(c, dot(status, q), stamp + (giver == null ? "" : " · " + giver.name()), "목표 " + reached + "/" + q.objectives().size(),
+                q.name(), done ? q.total() : q.done(), q.total());
+        for (int i = 0; i < q.description().size() && i < 2; i++) c.fitted(q.description().get(i), IN, 79 + i * 11, INNER, BODY);
 
-        c.image("shop/ui/divider_200", RIGHT, 80);
-        c.text("목표", RIGHT, 85, DIM);
-        c.right(q.done() + " / " + q.total(), RIGHT + PAGE, 85, q.complete() ? GREEN : DIM);
+        c.image("quest/ui/rule_188", IN, 104);
         for (int i = 0; i < q.objectives().size() && i < GOAL_Y.length; i++) {
             Objective o = q.objectives().get(i);
-            int y = GOAL_Y[i];
-            c.image(o.complete() ? "dex/ui/slot_selected" : "dex/ui/slot_normal", RIGHT, y);
-            c.item(o.icon(), RIGHT + 2, y + 2);
-            c.fitted(o.text(), RIGHT + 25, y + 1, 110, o.complete() ? GREEN : INK);
-            c.bar(RIGHT + 25, y + 12, o.total() == 0 ? 1 : Math.min(o.done(), o.total()) / (double) o.total());
-            c.right(Math.min(o.done(), o.total()) + " / " + o.total(), RIGHT + PAGE, y + 6, o.complete() ? GREEN : INK);
+            boolean reachedGoal = done || o.complete();
+            String count = (done ? o.total() : Math.min(o.done(), o.total())) + " / " + o.total();
+            c.text(String.valueOf(i + 1), IN, GOAL_Y[i], reachedGoal ? GREEN : GOLD);
+            c.right(count, IN + INNER, GOAL_Y[i], reachedGoal ? GREEN : DIM);
+            c.fitted(o.text(), IN + 10, GOAL_Y[i], INNER - 16 - c.width(count), reachedGoal ? GREEN : INK);
         }
 
-        c.image("shop/ui/divider_200", RIGHT, 178);
-        c.text("보상", RIGHT, 184, DIM);
-        if (done) c.right("받음", RIGHT + PAGE, 184, GREEN);
-        c.rewards(q.rewards(), RIGHT, 198, RIGHT + PAGE);
+        c.image("quest/ui/rule_188", IN, 196);
+        c.text("보상", IN, 202, DIM);
+        if (done) c.right("받음", IN + INNER, 202, GREEN);
+        c.rewards(q.rewards(), IN, 216, IN + INNER);
 
         c.button("paper", 98, "위치 찾기", RIGHT, BUTTON_Y, INK, p -> {
             Messages.send(p, "[프로토타입] " + (giver == null ? "의뢰인" : giver.name()) + " 위치 안내는 아직 연결되지 않았습니다.");
         });
         int bx = RIGHT + PAGE - 98;
         if (done) c.button("off", 98, "완료한 퀘스트", bx, BUTTON_Y, DIM, null);
+        else if (status == Status.OFFERED) c.button("off", 98, "의뢰인에게 받기", bx, BUTTON_Y, DIM, null,
+                "의뢰인에게 말을 걸면 시작할 수 있습니다");
         else if (q.complete()) c.button("green", 98, "완료하기", bx, BUTTON_Y, WHITE,
                 p -> act.move(p, q, Status.DONE, "'" + q.name() + "' 완료! [프로토타입] 보상은 지급되지 않습니다.", true));
         else {
-            c.button("paper", 98, "포기하기", bx, BUTTON_Y, RED, null);
-            c.click(bx, BUTTON_Y, 98, 20, p -> act.move(p, q, Status.OFFERED, "'" + q.name() + "' 퀘스트를 포기했습니다. 의뢰인에게 다시 받을 수 있습니다.", false),
-                    HoverEvent.showText(Component.text("진행도는 사라지고, 의뢰인에게 다시 받을 수 있습니다")));
+            c.button("paper", 98, "포기하기", bx, BUTTON_Y, RED,
+                    p -> act.move(p, q, Status.OFFERED, "'" + q.name() + "' 퀘스트를 포기했습니다. 의뢰인에게 다시 받을 수 있습니다.", false),
+                    "진행도는 사라지고, 의뢰인에게 다시 받을 수 있습니다");
         }
         return c.build();
     }

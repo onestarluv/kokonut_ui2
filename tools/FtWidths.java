@@ -14,7 +14,7 @@ import java.util.*;
  */
 public class FtWidths {
     public static void main(String[] a) throws Exception {
-        float size = 8f, oversample = 16f;
+        float size = 7.5f, oversample = 16f;
         byte[] bytes = Files.readAllBytes(Path.of(a[0]));
         ByteBuffer font = MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
         TreeMap<Integer, Float> widths = new TreeMap<>();
@@ -41,7 +41,7 @@ public class FtWidths {
         } finally {
             MemoryUtil.memFree(font);
         }
-        StringBuilder out = new StringBuilder("# Galmuri11 advances at size 8 / oversample 16, as Minecraft's ttf provider computes them.\n");
+        StringBuilder out = new StringBuilder("# Galmuri advances at size 7.5 / oversample 16, as Minecraft's ttf provider computes them.\n");
         widths.forEach((k, v) -> out.append(Integer.toHexString(k)).append('=').append(trim(v)).append('\n'));
         Files.writeString(Path.of(a[1]), out);
         Set<Float> fractions = new TreeSet<>();

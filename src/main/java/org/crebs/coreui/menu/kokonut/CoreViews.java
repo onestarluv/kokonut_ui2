@@ -151,6 +151,16 @@ public final class CoreViews {
         }
     }
 
+    /** The player's name as others see it: in the equipped nickname color, if any. */
+    static net.kyori.adventure.text.Component coloredName(CoreUi coreUi, Player player) {
+        String name = TitleMenu.displayName(player);
+        try {
+            return ColorNicks.name(coreUi, player, name);
+        } catch (LinkageError olderCore) {
+            return net.kyori.adventure.text.Component.text(name);
+        }
+    }
+
     /** Everything that names Core's nickname color API, so an older Core only fails inside this class. */
     private static final class ColorNicks {
         static void register(CoreUi coreUi) {
@@ -160,6 +170,12 @@ public final class CoreViews {
 
         static boolean available(CoreUi coreUi) {
             return coreUi.getServer().getServicesManager().load(kr.gomsv.kokonutCore.api.nickname.ColorNickCatalog.class) != null;
+        }
+
+        static net.kyori.adventure.text.Component name(CoreUi coreUi, Player player, String name) {
+            var catalog = coreUi.getServer().getServicesManager().load(kr.gomsv.kokonutCore.api.nickname.ColorNickCatalog.class);
+            var color = catalog == null ? null : catalog.equipped(player);
+            return color == null ? net.kyori.adventure.text.Component.text(name) : color.apply(name);
         }
 
         static boolean open(CoreUi coreUi, Player player) {

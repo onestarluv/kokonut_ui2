@@ -30,20 +30,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src", "main", "resources")
 OUT = os.path.join(RES, "bundled-glyphs")
 PLAYERS = r"D:\egoverse\home1\plugins\Kokonut_Model\players"
-BOLD = os.path.join(ROOT, "tools", "fonts", "galmuri11_bold.ttf")
+BOLD = os.path.join(ROOT, "src", "main", "resources", "resource-pack", "assets", "coreui", "font", "galmuri11_bold.ttf")
 
 SIZE = 200
 R_OUT, R_IN, R_DISC = 99, 57, 54
 SLOTS = 8
 ICON_RADIUS = 78
-SEGMENT = (52, 45, 39, 236)
-GAP = (22, 19, 17, 255)
-DISC = (36, 31, 27, 240)
-GOLD = (214, 178, 120, 255)
-HOVER = (92, 80, 66, 245)
-HOVER_EDGE = (236, 206, 150, 255)
-NAME = (240, 230, 210)
-DIM = (154, 143, 128)
+SEGMENT = (27, 34, 41, 222)
+GAP = (11, 16, 21, 255)
+DISC = (17, 23, 29, 240)
+ACCENT = (143, 211, 255, 255)
+HOVER = (54, 88, 112, 245)
+HOVER_EDGE = ACCENT
+NAME = (255, 255, 255)
+DIM = (169, 180, 190)
 ICON = 36                      # 작은 실루엣 칸 (실루엣은 34 안쪽)
 BIG_W, BIG_H, BIG_FIG = 100, 96, 74
 
@@ -134,7 +134,7 @@ def wheel():
         outer = (c + math.cos(a) * R_OUT * k, c + math.sin(a) * R_OUT * k)
         d.line([inner, outer], fill=GAP, width=3 * k)
     d.ellipse(box(R_IN + 1), fill=GAP)
-    d.ellipse(box(R_DISC + 1), fill=GOLD)
+    d.ellipse(box(R_DISC + 1), fill=ACCENT)
     d.ellipse(box(R_DISC), fill=DISC)
     save(clean(img.resize((SIZE, SIZE), Image.LANCZOS)), "emote/ui/wheel")
 
@@ -163,14 +163,14 @@ def empty_icon():
 
 
 def tiles():
-    for gid, edge, body in (("emote/ui/tile", (74, 64, 55, 255), (44, 38, 33, 236)),
-                            ("emote/ui/tile_on", HOVER_EDGE, (70, 60, 50, 240))):
+    for gid, edge, body in (("emote/ui/tile", (255, 255, 255, 40), (255, 255, 255, 40)),
+                            ("emote/ui/tile_on", ACCENT, (54, 88, 112, 230))):
         img = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
-        d.rounded_rectangle([0, 0, 39, 39], radius=5, fill=edge)
-        d.rounded_rectangle([1, 1, 38, 38], radius=4, fill=body)
+        d.rectangle([0, 0, 39, 39], fill=edge)
+        d.rectangle([1, 1, 38, 38], fill=body)
         save(img, gid)
-    save(ring(44, GOLD, 2), "emote/ui/ring")
+    save(ring(44, ACCENT, 2), "emote/ui/ring")
     save(empty_icon(), "emote/ui/empty")
 
 
@@ -195,15 +195,15 @@ def hovers():
         big.paste(Image.new("RGBA", (s, s), HOVER), (0, 0), wedge_mask(k, i, R_IN + 3, R_OUT - 3))
         c = s / 2
         d = ImageDraw.Draw(big)
-        d.ellipse([c - (R_DISC + 1) * k, c - (R_DISC + 1) * k, c + (R_DISC + 1) * k, c + (R_DISC + 1) * k], fill=GOLD)
-        d.ellipse([c - R_DISC * k, c - R_DISC * k, c + R_DISC * k, c + R_DISC * k], fill=(36, 31, 27, 255))
+        d.ellipse([c - (R_DISC + 1) * k, c - (R_DISC + 1) * k, c + (R_DISC + 1) * k, c + (R_DISC + 1) * k], fill=ACCENT)
+        d.ellipse([c - R_DISC * k, c - R_DISC * k, c + R_DISC * k, c + R_DISC * k], fill=DISC[:3] + (255,))
         save(mark(clean(big.resize((SIZE, SIZE), Image.LANCZOS))), f"emote/hover/{i}", [0])
     # 가운데 원판만 (편집 화면에서 목록 칸에 마우스를 올리면 휠 가운데를 덮고 큰 실루엣을 띄운다)
     d_size = (R_DISC + 1) * 2 + 2
     disc = Image.new("RGBA", (d_size * k, d_size * k), (0, 0, 0, 0))
     d = ImageDraw.Draw(disc)
-    d.ellipse([k, k, (d_size - 1) * k - 1, (d_size - 1) * k - 1], fill=GOLD)
-    d.ellipse([2 * k, 2 * k, (d_size - 2) * k - 1, (d_size - 2) * k - 1], fill=(36, 31, 27, 255))
+    d.ellipse([k, k, (d_size - 1) * k - 1, (d_size - 1) * k - 1], fill=ACCENT)
+    d.ellipse([2 * k, 2 * k, (d_size - 2) * k - 1, (d_size - 2) * k - 1], fill=DISC[:3] + (255,))
     save(mark(clean(disc.resize((d_size, d_size), Image.LANCZOS))), "emote/hover/disc", [0])
 
 

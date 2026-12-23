@@ -14,6 +14,7 @@ import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.CoreMenuBuilder;
 import org.crebs.coreui.menu.render.HoverFrame;
 import org.crebs.coreui.menu.render.TextWidths;
+import org.crebs.coreui.menu.style.Skin;
 import org.crebs.coreui.menu.style.ThemeColour;
 import org.jspecify.annotations.Nullable;
 
@@ -42,7 +43,7 @@ public final class EmoteMenu {
     static final int CANVAS_LEFT = (480 - SIZE) / 2;
     static final int CANVAS_ROWS = (SIZE + 8) / 9;
     static final String TOOLTIP_STYLE = HoverFrame.TOOLTIP_STYLE;
-    static final TextColor DIM = TextColor.color(0x9A8F80), GOLD = TextColor.color(0xD6B278);
+    static final TextColor DIM = Skin.DIM, ACCENT = Skin.ACCENT;
     /** 큰 실루엣 카드 (emote/big) 크기. */
     static final int BIG_W = 100, BIG_H = 96, ICON = 36, DISC = 112;
 
@@ -102,9 +103,9 @@ public final class EmoteMenu {
                     .onClick(p -> click(coreUi, p, slot))
                     .hover(hoverSource(hover)).add();
         }
-        centered(b, "감정표현", CENTER - 14, GOLD);
+        centered(b, "감정표현", CENTER - 14, Skin.INK);
         centered(b, "칸을 눌러 재생", CENTER - 2, DIM);
-        Component edit = Component.text("[ 편집 ]", GOLD);
+        Component edit = Component.text("[ 편집 ]", ACCENT);
         int w = TextWidths.width(edit);
         b.label("edit_label", edit).position(CENTER - w / 2, CENTER + 14).size(Math.max(1, w), 9).add();
         b.hotspot(EDIT).position(CENTER - w / 2 - 4, CENTER + 11).size(w + 8, 15)

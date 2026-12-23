@@ -21,6 +21,7 @@ import org.crebs.coreui.Messages;
 import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.book.BookCanvas;
+import org.crebs.coreui.menu.style.Skin;
 import org.crebs.coreui.menu.village.VillageStore.Invite;
 import org.crebs.coreui.menu.village.VillageStore.Member;
 import org.crebs.coreui.menu.village.VillageStore.Overview;
@@ -59,12 +60,12 @@ public final class VillageMenu {
     static final int MAX_GRADE = 6;
     /** Member rows, 18 px apart on 9 px lines (the client's head object lands exactly there). */
     private static final int[] MEMBER_Y = {45, 63, 81, 99, 117, 135, 153, 171, 189, 207, 225};
-    /** Invitation rows on the right page of {@link View#NONE} (above the book seam). */
+    /** Invitation rows on the right page of {@link View#NONE} . */
     private static final int[] INVITE_Y = {49, 63, 77, 91, 105, 119};
-    /** Notice lines; none starts at y 145..152, where the lower book tiles would cover it. */
-    private static final int[] NOTICE_Y = {49, 60, 71, 82, 93, 104, 115, 126, 137, 159, 170, 181, 192, 203, 214, 225};
-    /** Icon picker: 36 px wells with 32 px icons, 5 per row; no well crosses the book seam at y 153. */
-    private static final int[] ICON_Y = {45, 87, 153, 195};
+    /** Notice lines, 12 px apart. */
+    private static final int[] NOTICE_Y = {49, 61, 73, 85, 97, 109, 121, 133, 145, 157, 169, 181, 193, 205, 217, 229};
+    /** Icon picker: 36 px wells with 32 px icons, 5 per row. */
+    private static final int[] ICON_Y = {45, 87, 129, 171};
     private static final int ICON_COLS = 5, ICONS_PER_PAGE = ICON_COLS * 4;
     /** Icon choices: {@code vil} is the hand-drawn village icon, the rest are vanilla item keys (32 px glyphs). */
     static final List<String[]> ICONS = List.of(
@@ -165,7 +166,7 @@ public final class VillageMenu {
      */
     public static boolean open(CoreUi coreUi, Player player) {
         var g = coreUi.getGlyphs().all();
-        if (!g.containsKey("dex/ui/page_0_0") || !g.containsKey("menu/ui/tab_green") || !g.containsKey("menu/icon/vil_32") || !g.containsKey("menu/ui/well_selected")
+        if (!Skin.ready(g, Skin.Field.TWO) || !g.containsKey("menu/icon/vil_32") || !g.containsKey("menu/ui/well_selected")
                 || !g.containsKey("dex/ui/btn_paper_98") || !g.containsKey("dex/ui/btn_paper_52")) return false;
         Backend backend = backend(coreUi);
         if (backend == null) return false;
@@ -263,7 +264,7 @@ public final class VillageMenu {
                 .base(DialogBase.builder(Component.text(title))
                         .canCloseWithEscape(true).pause(false)
                         .afterAction(DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
-                        .body(List.of(DialogBody.plainMessage(Component.text(body), 260)))
+                        .body(body == null ? List.of() : List.of(DialogBody.plainMessage(Component.text(body), 260)))
                         .inputs(List.of(input.build()))
                         .build())
                 .type(DialogType.confirmation(ok, no))));
@@ -293,7 +294,7 @@ public final class VillageMenu {
 
     /** Multi-line notice editor (Paper dialog); 저장 stores it and reopens the village screen. */
     private static void askNotice(CoreUi coreUi, Backend backend, Player player, Overview o, Village v) {
-        ask(coreUi, player, "마을 공지 수정", "비우고 저장하면 지워집니다.",
+        ask(coreUi, player, "마을 공지 수정", null,
                 "notice", "공지", v.notice(), 400, new int[]{12, 140}, "저장", text -> backend.setNotice(player, text, reply -> {
                     feedback(player, reply.message(), reply.ok());
                     reload(coreUi, backend, player, State.MAIN);
@@ -303,7 +304,7 @@ public final class VillageMenu {
     /** Multi-line introduction editor for the viewer's own member row. */
     private static void askIntro(CoreUi coreUi, Backend backend, Player player, Overview o, Member m) {
         State back = State.members(m.id().toString());
-        ask(coreUi, player, "내 소개 수정", "비우고 저장하면 지워집니다.",
+        ask(coreUi, player, "내 소개 수정", null,
                 "intro", "소개", m.intro(), 200, new int[]{6, 90}, "저장", text -> backend.setIntro(player, text, reply -> {
                     feedback(player, reply.message(), reply.ok());
                     reload(coreUi, backend, player, back);
@@ -324,17 +325,7 @@ public final class VillageMenu {
     /** One frame; pure apart from the callbacks, so offline checks and the preview tool can build it. */
     static CoreMenu build(Map<String, Glyph> g, Overview o, UUID viewer, State state, Actions act) {
         BookCanvas c = new BookCanvas(g, ID, "마을");
-        c.pages();
-        // Tab row: 메인 메뉴 (red, inactive, goes back) and 마을 (green, active, joined to the book).
-        c.image("menu/ui/tab_off", 16, 0);
-        c.image("menu/icon/ego", 20, 2);
-        c.text("메인 메뉴", 38, 6, WHITE);
-        c.click(16, 0, 88, 20, act::mainMenu, null);
-        c.image("menu/ui/tab_green", 108, 0);
-        c.image("menu/icon/vil", 112, 2);
-        c.text("마을", 130, 6, WHITE);
-        c.image("menu/ui/tab_green_join", 109, 20);
-        c.close(act::close);
+        c.chrome(act::close, Skin.Tab.open("마을"), new Skin.Tab("메인 메뉴", act::mainMenu));
         Village v = o.village();
         if (v == null) {
             none(c, o, state, act);
@@ -395,7 +386,8 @@ public final class VillageMenu {
             Invite inv = invites.get(i);
             int y = INVITE_Y[i];
             boolean selected = inv == picked;
-            c.fitted(inv.name(), RIGHT, y, PAGE - 50, selected ? GREEN : INK);
+            if (selected) c.image("skin/row_206_14", RIGHT - 6, y - 3);
+            c.fitted(inv.name(), RIGHT, y, PAGE - 50, INK);
             c.right(inv.grade() + "등급", RIGHT + PAGE, y, DIM);
             c.click(RIGHT, y - 3, PAGE, 14, p -> act.go(p, State.invite(inv.villageId())), null);
         }
@@ -420,8 +412,8 @@ public final class VillageMenu {
         if (owner) c.click(LEFT, 43, 36, 36, p -> act.go(p, State.icon(v.icon())), HoverEvent.showText(Component.text("마을 아이콘 바꾸기")));
         c.fitted("마을장 " + (leader == null ? "-" : leader.name()), LEFT + 44, 46, PAGE - 44, INK);
         c.fitted("주민 " + v.members().size() + "/" + v.maxMembers() + "명 · 영토 " + v.chunks() + "청크", LEFT + 44, 58, PAGE - 44, DIM);
-        for (int i = 0; i < MAX_GRADE; i++) c.image(i < v.grade() ? "dex/ui/pip_on" : "dex/ui/pip_off", LEFT + 44 + i * 8, 72);
-        c.text("등급 " + v.grade() + " / " + MAX_GRADE, LEFT + 44 + MAX_GRADE * 8 + 4, 71, DIM);
+        for (int i = 0; i < MAX_GRADE; i++) c.image(i < v.grade() ? "dex/ui/pip_on" : "dex/ui/pip_off", LEFT + 44 + i * 8, 73);
+        c.text("등급 " + v.grade() + " / " + MAX_GRADE, LEFT + 44 + MAX_GRADE * 8 + 4, 72, DIM);
 
         c.image("shop/ui/divider_200", LEFT, 85);
         c.text("마을 홈", LEFT, 91, DIM);
@@ -430,12 +422,12 @@ public final class VillageMenu {
         c.right(v.founded(), LEFT + PAGE, 117, INK);
         c.text("내 역할", LEFT, 129, DIM);
         c.right(role.label, LEFT + PAGE, 129, role == Role.MEMBER ? INK : GREEN);
-        // Territory (below the book seam): size, next price and, for the 마을장, buying the chunk they stand in.
-        c.text("영토", LEFT, 159, DIM);
-        c.right(v.chunks() + " / " + v.maxChunks() + "청크", LEFT + PAGE, 159, INK);
-        c.text("다음 청크", LEFT, 171, DIM);
+        // Territory: size, next price and, for the 마을장, buying the chunk they stand in.
+        c.text("영토", LEFT, 141, DIM);
+        c.right(v.chunks() + " / " + v.maxChunks() + "청크", LEFT + PAGE, 141, INK);
+        c.text("다음 청크", LEFT, 153, DIM);
         String next = v.nextChunkCost() < 0 ? "더 넓힐 수 없음" : v.nextChunkCost() == 0 ? "무료" : money(v.nextChunkCost()) + " 실버";
-        c.right(next, LEFT + PAGE, 171, v.nextChunkCost() == 0 ? GREEN : INK);
+        c.right(next, LEFT + PAGE, 153, v.nextChunkCost() == 0 ? GREEN : INK);
         // Row above the bottom buttons: 관리자+ buy the chunk they stand in and open the settings; others see borders.
         if (role.manages()) {
             if (v.nextChunkCost() < 0) c.button("off", 98, "이 청크 구매", LEFT, 232, DIM, null, "영토가 최대입니다");
@@ -482,8 +474,9 @@ public final class VillageMenu {
             Member m = rows.get(i);
             int y = MEMBER_Y[i];
             boolean picked = selected != null && selected.id().equals(m.id());
+            if (picked) c.image("skin/row_206_14", LEFT - 6, y - 3);
             c.head(head(m), LEFT, y);
-            c.fitted(m.name(), LEFT + 11, y, PAGE - 70, picked ? GREEN : INK);
+            c.fitted(m.name(), LEFT + 11, y, PAGE - 70, INK);
             c.right(m.role().label, LEFT + PAGE, y, m.role() == Role.MEMBER ? DIM : GREEN);
             c.click(LEFT, y - 4, PAGE, 17, p -> act.go(p, State.members(m.id().toString())), null);
         }
@@ -507,17 +500,17 @@ public final class VillageMenu {
         c.image("shop/ui/divider_200", RIGHT, 50);
         String[][] info = {{"역할", m.role().label}, {"가입일", m.joined()}, {"최근 접속", m.lastSeen()}};
         for (int i = 0; i < info.length; i++) {
-            c.text(info[i][0], RIGHT, 56 + i * 12, DIM);
-            c.right(info[i][1], RIGHT + PAGE, 56 + i * 12, INK);
+            c.text(info[i][0], RIGHT, 57 + i * 12, DIM);
+            c.right(info[i][1], RIGHT + PAGE, 57 + i * 12, INK);
         }
-        // The member's own introduction (wrapped; no line starts on the book seam at y 145..152).
+        // The member's own introduction (wrapped).
         c.image("shop/ui/divider_200", RIGHT, 96);
         boolean self = m.id().equals(viewer);
         c.text("소개", RIGHT, 102, DIM);
         if (m.intro().isEmpty()) c.text("아직 소개글이 없습니다", RIGHT, 115, DIM);
         else {
             List<String> lines = c.wrap(m.intro(), PAGE);
-            int[] ys = {115, 126, 137, 159, 170, 181, 192, 203, 214};
+            int[] ys = {115, 127, 139, 151, 163, 175, 187, 199, 211};
             for (int i = 0; i < lines.size() && i < ys.length; i++)
                 c.text(i == ys.length - 1 && lines.size() > ys.length ? lines.get(i) + " …" : lines.get(i), RIGHT, ys[i], BODY);
         }

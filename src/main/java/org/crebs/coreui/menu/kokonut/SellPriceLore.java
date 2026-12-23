@@ -7,6 +7,7 @@ import io.netty.channel.ChannelPromise;
 import io.netty.util.AttributeKey;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
+import kr.gomsv.kokonutCore.api.util.TextTypography;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.ShadowColor;
@@ -44,7 +45,8 @@ import java.util.logging.Level;
 /**
  * 인벤토리 아이템 설명(로어)에 판매 상자 판매가를 붙여 보여준다. 실제 아이템에는 아무것도 쓰지 않고, 클라이언트로 나가는
  * 인벤토리 패킷(창 전체 · 칸 하나 · 커서 · 플레이어 인벤토리 칸)의 아이템 복사본에만 줄을 더한다. 툴팁 테두리가
- * 없던 아이템에는 리소스팩 테두리 {@code minecraft:common} 도 붙인다.
+ * 없던 아이템에는 리소스팩 테두리 {@code minecraft:common} 도 붙인다. 같은 복사본에서 이름·설명의 굵은 글씨도 볼드 폰트로
+ * 바꾼다 ({@link TextTypography#boldFont}, 판매가 설정과 상관없음). 다른 패킷은 Core 의 BoldFontPackets 가 바꾼다.
  * <ul>
  *   <li>가격: {@link SellPrices} (shops.yml 을 불러올 때 만든 표).</li>
  *   <li>갱신: 시세표 다시 불러오기, 접속, 설정을 바꿀 때 {@code updateInventory()} 로 다시 보낸다.</li>
@@ -282,7 +284,6 @@ public final class SellPriceLore implements Listener {
         Class<?> type = msg.getClass();
         if (type != contentType && type != slotType && type != cursorType && type != inventoryType) return msg;
         if (debugOwner(channel) != null) debugOut(msg);
-        if (SellPrices.isEmpty()) return msg;
         Viewer viewer = viewer(channel);
         if (viewer == null) return msg;
         if (type == contentType) {
@@ -330,13 +331,15 @@ public final class SellPriceLore implements Listener {
         UUID debug = debugOwner(channel);
         if (debug != null) debugClick(debug, msg, hashes);
         if (hashes == null) hashes = Map.of();
-        if (!seesLore(channel)) return msg;
+        Player player = changedItems(channel);
+        if (player == null) return msg;
+        boolean prices = PlayerSettings.on(player.getUniqueId(), Setting.SELL_PRICE);
         Map<Integer, Object> changed = (Map<Integer, Object>) clickChanged.invoke(msg);
-        Object carried = clickCarried.invoke(msg), carriedOut = original(hashes, carried);
+        Object carried = clickCarried.invoke(msg), carriedOut = original(hashes, carried, prices);
         boolean any = carriedOut != carried;
         Map<Integer, Object> out = (Map<Integer, Object>) fastIntMap.getConstructor().newInstance();
         for (Map.Entry<Integer, Object> e : changed.entrySet()) {
-            Object fixed = original(hashes, e.getValue());
+            Object fixed = original(hashes, e.getValue(), prices);
             any |= fixed != e.getValue();
             out.put(e.getKey(), fixed);
         }
@@ -416,23 +419,23 @@ public final class SellPriceLore implements Listener {
      * 로어를 붙인 아이템의 해시면 원래 아이템의 해시로 바꾼 HashedStack. 대응표에 없으면 (다른 플러그인이 우리 다음에
      * 아이템을 또 바꿔 보내면 클라이언트 해시를 미리 알 수 없다) {@link #lenient} 로 감싼다.
      */
-    private static Object original(Map<Object, Object> hashes, Object hashed) throws Throwable {
+    private static Object original(Map<Object, Object> hashes, Object hashed, boolean prices) throws Throwable {
         if (hashed == null || hashed.getClass() != actualItemType) return hashed;
         Object plain = hashes.get(actualComponents.invoke(hashed));
-        return plain == null ? lenient(hashed) : actualNew.invoke(actualItem.invoke(hashed), (int) actualCount.invoke(hashed), plain);
+        return plain == null ? lenient(hashed, prices) : actualNew.invoke(actualItem.invoke(hashed), (int) actualCount.invoke(hashed), plain);
     }
 
     /**
      * 서버가 클라이언트 칸과 자기 아이템을 비교할 때 ({@code RemoteSlot.matches}, 메인 스레드) 쓰는 HashedStack.
-     * 서버 아이템이 판매가 로어가 붙는 아이템이면 아이템 종류와 개수만 비교한다 (클라이언트는 로어·테두리가 붙은 모양을
-     * 보고 있으니 부품 해시는 어차피 다르다). 그 밖의 아이템은 원래 해시로 그대로 비교한다.
+     * 서버 아이템이 판매가 로어가 붙거나 굵은 글씨가 바뀌는 아이템이면 아이템 종류와 개수만 비교한다 (클라이언트는 바뀐
+     * 모양을 보고 있으니 부품 해시는 어차피 다르다). 그 밖의 아이템은 원래 해시로 그대로 비교한다.
      */
-    private static Object lenient(Object hashed) {
+    private static Object lenient(Object hashed, boolean prices) {
         return java.lang.reflect.Proxy.newProxyInstance(hashedType.getClassLoader(), new Class<?>[]{hashedType}, (proxy, method, args) -> {
             switch (method.getName()) {
                 case "matches" -> {
                     Object server = args[0];
-                    if (decorated(server)) {
+                    if (decorated(server, prices)) {
                         return stackIs.invoke(server) == holderValue.invoke(actualItem.invoke(hashed))
                                 && (int) stackCount.invoke(server) == (int) actualCount.invoke(hashed);
                     }
@@ -446,22 +449,21 @@ public final class SellPriceLore implements Listener {
         });
     }
 
-    /** 이 서버 아이템에 판매가 로어가 붙는지 (메인 스레드). */
-    private static boolean decorated(Object nms) {
+    /** 이 서버 아이템이 다르게 보이는지: 판매가 로어가 붙거나 굵은 글씨가 바뀐다 (메인 스레드). */
+    private static boolean decorated(Object nms, boolean prices) {
         try {
             ItemStack item = (ItemStack) toBukkit.invoke(nms);
-            return !item.getType().isAir() && SellPrices.find(item) != null;
+            return !item.getType().isAir() && (prices && SellPrices.find(item) != null || boldFont(item));
         } catch (Throwable failure) {
             return false;
         }
     }
 
-    /** 이 연결의 플레이어가 지금 판매가 로어를 보는지 (설정 켜짐 · 크리에이티브 아님). */
-    private static boolean seesLore(Channel channel) {
+    /** 바뀐 아이템을 보는 이 연결의 플레이어, 크리에이티브이거나 아직 모르면 null. */
+    private static @Nullable Player changedItems(Channel channel) {
         UUID id = channel.attr(OWNER).get();
-        if (id == null || !PlayerSettings.on(id, Setting.SELL_PRICE) || SellPrices.isEmpty()) return false;
-        Player player = Bukkit.getPlayer(id);
-        return player != null && player.getGameMode() != GameMode.CREATIVE;
+        Player player = id == null ? null : Bukkit.getPlayer(id);
+        return player == null || player.getGameMode() == GameMode.CREATIVE ? null : player;
     }
 
     /** 이 연결의 해시 생성기와 레지스트리 (처음 한 번 플레이어에게서 꺼내 둔다), 못 꺼내면 null. */
@@ -534,9 +536,10 @@ public final class SellPriceLore implements Listener {
         return hashes;
     }
 
-    private record Viewer(@Nullable Hashing hashing, Map<Object, Object> hashes) {}
+    /** {@code prices}: 판매가를 보는 설정인지. */
+    private record Viewer(@Nullable Hashing hashing, Map<Object, Object> hashes, boolean prices) {}
 
-    /** 판매가를 붙여 보여줄 플레이어 (설정 켜짐 · 크리에이티브 아님), 아니면 null. */
+    /** 바뀐 아이템을 보여줄 플레이어, 크리에이티브이면 null. */
     private static @Nullable Viewer viewer(Channel channel) throws ReflectiveOperationException {
         UUID id = channel.attr(OWNER).get();
         if (id == null) {
@@ -544,18 +547,47 @@ public final class SellPriceLore implements Listener {
             if (id == null) return null;
             channel.attr(OWNER).set(id);
         }
-        if (!PlayerSettings.on(id, Setting.SELL_PRICE)) return null;
-        Player player = Bukkit.getPlayer(id);
-        if (player == null || player.getGameMode() == GameMode.CREATIVE) return null;
-        return new Viewer(hasher(channel, player), hashes(channel));
+        Player player = changedItems(channel);
+        return player == null ? null : new Viewer(hasher(channel, player), hashes(channel), PlayerSettings.on(id, Setting.SELL_PRICE));
     }
 
-    /** 판매가 줄을 붙인 NMS 아이템 복사본, 붙일 것이 없으면 {@code nms} 그대로. */
+    /** 판매가 줄을 붙이고 굵은 글씨를 볼드 폰트로 바꾼 NMS 아이템 복사본, 바꿀 것이 없으면 {@code nms} 그대로. */
     private static Object decorate(Object nms, Viewer viewer) throws Throwable {
         ItemStack item = (ItemStack) toBukkit.invoke(nms);
         if (item.getType().isAir()) return nms;
+        boolean priced = viewer.prices() && addPrice(item);
+        if (!boldFont(item) && !priced) return nms;
+        Object shown = toNms.invoke(item);
+        remember(viewer, nms, shown);
+        return shown;
+    }
+
+    /** 이름과 설명의 굵은 글씨를 볼드 폰트로 바꾼다. 바꾼 것이 있으면 true. */
+    private static boolean boldFont(ItemStack item) {
+        boolean changed = false;
+        for (var type : List.of(DataComponentTypes.CUSTOM_NAME, DataComponentTypes.ITEM_NAME)) {
+            Component name = item.getData(type), shown = name == null ? null : TextTypography.boldFont(name);
+            if (shown == name) continue;
+            item.setData(type, shown);
+            changed = true;
+        }
+        ItemLore lore = item.getData(DataComponentTypes.LORE);
+        if (lore == null || lore.lines().isEmpty()) return changed;
+        List<Component> lines = new ArrayList<>(lore.lines());
+        boolean bold = false;
+        for (int i = 0; i < lines.size(); i++) {
+            Component shown = TextTypography.boldFont(lines.get(i));
+            bold |= shown != lines.get(i);
+            lines.set(i, shown);
+        }
+        if (bold) item.setData(DataComponentTypes.LORE, ItemLore.lore(lines));
+        return changed || bold;
+    }
+
+    /** 판매가 줄을 붙인다. 팔 수 없는 아이템이면 그대로 두고 false. */
+    private static boolean addPrice(ItemStack item) {
         SellPrices.Price price = SellPrices.find(item);
-        if (price == null || price.product().price() <= 0) return nms;
+        if (price == null || price.product().price() <= 0) return false;
         List<Component> lore = new ArrayList<>();
         ItemLore old = item.getData(DataComponentTypes.LORE);
         if (old != null) lore.addAll(old.lines());
@@ -573,9 +605,7 @@ public final class SellPriceLore implements Listener {
             pdc.set(MARK, PersistentDataType.INTEGER, lines);
             if (style) pdc.set(MARK_STYLE, PersistentDataType.BOOLEAN, true);
         });
-        Object shown = toNms.invoke(item);
-        remember(viewer, nms, shown);
-        return shown;
+        return true;
     }
 
     /**

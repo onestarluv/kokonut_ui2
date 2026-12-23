@@ -34,7 +34,7 @@ OUT_TSV = os.path.join(ROOT, "src", "main", "resources", "dex", "fish.tsv")
 SIZES = (("item", 16), ("portrait", 64))
 NL, TAB = chr(10), chr(9)
 NAMES = os.path.join(ROOT, "src", "main", "resources", "resource-pack", "assets", "coreui", "textures", "dex", "name")
-BOLD = os.path.join(ROOT, "tools", "fonts", "galmuri11_bold.ttf")
+BOLD = os.path.join(ROOT, "src", "main", "resources", "resource-pack", "assets", "coreui", "font", "galmuri11_bold.ttf")
 NAME_SIZE = 12
 FRAME = os.path.join(ROOT, "src", "main", "resources", "resource-pack", "assets", "coreui", "textures", "dex",
                      "portrait_frame.png")
@@ -56,8 +56,11 @@ def portrait_frame():
 
 
 def rule():
-    """200x2 divider for the detail page: the slot's dark edge over its light edge, like a line pressed into paper."""
-    img = Image.new("RGBA", (200, 2), (0, 0, 0, 0))
+    """200x8 divider for the detail page: the slot's dark edge over its light edge, like a line pressed into paper.
+
+    Only the top two rows are drawn; the six clear rows below keep the glyph's ascent (8) within its height, which
+    the pack generator and Minecraft's bitmap font both require, so the line still sits 8 px above the baseline."""
+    img = Image.new("RGBA", (200, 8), (0, 0, 0, 0))
     for x in range(200):
         img.putpixel((x, 0), (168, 148, 106, 255))
         img.putpixel((x, 1), (246, 235, 207, 255))

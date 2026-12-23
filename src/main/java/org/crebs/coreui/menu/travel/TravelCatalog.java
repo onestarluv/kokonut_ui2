@@ -39,7 +39,7 @@ public record TravelCatalog(List<Category> categories, String current) {
 
         /** The coloured dot beside the label: green, yellow, red, grey. */
         public String dot() {
-            return "travel/ui/dot_" + dot;
+            return "skin/dot_" + dot;
         }
     }
 

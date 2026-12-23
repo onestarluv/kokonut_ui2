@@ -589,12 +589,11 @@ public final class SmithyMenu {
             destroyedRing(c, s, act);
             int y = paragraph(c, "파괴된 장비는 인벤토리에 남아 있습니다.", 36, SmithyCanvas.TEXT);
             paragraph(c, "복원 주문서를 쓰면 강화 직전 상태로 돌아옵니다.", y + 6, SmithyCanvas.TEXT);
-            if (!empty) rightParagraph(c, "이어서 하려면 아래에서 장비를 고르십시오.", 36);
         } else {
             ringImage(c, "ring");
             c.centered(empty ? "강화할 수 있는" : "아래 칸에서", CX, 93, SmithyCanvas.TEXT);
             c.centered(empty ? "장비가 없습니다" : "장비를 고르십시오", CX, 105, SmithyCanvas.TEXT);
-            paragraph(c, "다이아몬드·네더라이트 도구와 방어구, 네더라이트 낚싯대, 삼지창·철퇴·쇠뇌·활을 강화할 수 있습니다.", 36, SmithyCanvas.DIM);
+            if (empty) paragraph(c, "다이아몬드·네더라이트 도구와 방어구, 네더라이트 낚싯대, 삼지창·철퇴·쇠뇌·활을 강화할 수 있습니다.", 36, SmithyCanvas.DIM);
         }
         line(c, s, null, SmithyCanvas.TEXT);
     }
@@ -640,9 +639,8 @@ public final class SmithyMenu {
 
         if (!v.ready()) {
             c.text(done ? "강화 완료" : "+" + v.level() + " 달성", LEFT, 36, done ? SmithyCanvas.GREEN : SmithyCanvas.GOLD);
-            int y = paragraph(c, v.message(), 54, SmithyCanvas.TEXT);
+            paragraph(c, v.message(), 54, SmithyCanvas.TEXT);
             if (canBreak) {
-                paragraph(c, "돌파하면 +" + (v.cap() + 1) + "부터 이어서 강화합니다.", y + 6, SmithyCanvas.BLUE);
                 c.right(next.to() + " 돌파 비용", RIGHT, 18, techColor(next.to()));
                 costs(c, view, next.needs(), next.silver(), 0, act);
                 button(c, "돌파하러 가기", BUTTON_Y, p -> act.mode(p, Mode.BREAK));
@@ -662,8 +660,7 @@ public final class SmithyMenu {
         if (v.guaranteed()) {
             c.bigNumber("100%", "green", LEFT, 30);
             c.text("확정 성공", LEFT, 49, SmithyCanvas.GREEN);
-            paragraph(c, "장인의 기운이 가득 차서 반드시 성공합니다.", 72, SmithyCanvas.GOLD);
-            c.text("성공하면 각인 슬롯 +1", LEFT, 102, SmithyCanvas.TEXT);
+            c.text("각인 슬롯 +1", LEFT, 72, SmithyCanvas.TEXT);
             return;
         }
         c.bigNumber(v.success() + "%", "green", LEFT, 30);
@@ -679,8 +676,8 @@ public final class SmithyMenu {
         }
         if (fail > 0) {
             c.text("실패 " + fail + "%", LEFT, y, SmithyCanvas.TEXT);
-            c.text("단계는 그대로", LEFT, y + 12, SmithyCanvas.DIM);
-            y += 30;
+            c.click(LEFT - 2, y - 2, 60, 13, p -> { }, HoverEvent.showText(Component.text("실패해도 단계는 그대로입니다")));
+            y += 18;
         }
         c.text("성공하면 각인 슬롯 +1", LEFT, y, SmithyCanvas.TEXT);
     }
@@ -857,8 +854,7 @@ public final class SmithyMenu {
         } else {
             orbRing(c, s, selected, v, can, act);
             name(c, selected.name(), " +" + v.level(), techColor(v.from()));
-            line(c, s, s.busy ? "빛이 모이는 중…" : can ? "구슬 5개를 모두 누르면 돌파합니다"
-                    : v.ready() ? "비용이 모이면 구슬에 불이 들어옵니다" : null, can || s.busy ? SmithyCanvas.BLUE : SmithyCanvas.DIM);
+            line(c, s, s.busy ? "빛이 모이는 중…" : can ? "구슬 5개를 모두 누르면 돌파합니다" : null, SmithyCanvas.BLUE);
         }
         if (v.ready()) c.image("smithy/hud/light_" + s.litCount(), HOTBAR_X, BAR_Y);
 
@@ -872,12 +868,10 @@ public final class SmithyMenu {
         if (v.ready()) {
             c.bigNumber("100%", "green", LEFT, y - 2);
             c.text("성공", LEFT, y + 18, SmithyCanvas.GREEN);
-            c.text("단계와 각인은 그대로", LEFT, y + 36, SmithyCanvas.TEXT);
-            c.text("돌파 후 +" + (v.cap() + 1) + "부터 강화", LEFT, y + 48, SmithyCanvas.TEXT);
-            if (can) paragraph(c, "도중에 닫으면 아무것도 쓰지 않습니다.", y + 66, SmithyCanvas.DIM);
+            c.click(LEFT - 2, y - 4, 60, 34, p -> { }, HoverEvent.showText(Component.text("돌파해도 단계와 각인은 그대로입니다")));
+            c.text("돌파 후 +" + (v.cap() + 1) + "부터 강화", LEFT, y + 36, SmithyCanvas.TEXT);
         } else if (below) {
-            y = paragraph(c, "+" + v.cap() + "까지 강화하면 돌파할 수 있습니다.", y, SmithyCanvas.GOLD);
-            c.text("지금 +" + v.level(), LEFT, clear(y + 6), SmithyCanvas.TEXT);
+            paragraph(c, "+" + v.cap() + "까지 강화하면 돌파할 수 있습니다.", y, SmithyCanvas.GOLD);
         } else paragraph(c, v.message(), y, SmithyCanvas.GOLD);
 
         if (v.to() != null) costs(c, view, v.needs(), v.silver(), 0, act);
@@ -929,11 +923,11 @@ public final class SmithyMenu {
                 c.image("smithy/hud/socket", x - 13, y - 13);
                 c.item(need.icon(), x - 8, y - 8);
             }));
-            c.click(x - 13, y - 13, 27, 27, p -> { }, HoverEvent.showText(Component.text(need.name() + " " + NUMBER.format(need.have()) + "개 보유")));
+            c.click(x - 13, y - 13, 27, 27, p -> { }, HoverEvent.showText(Component.text(need.name() + " " + need.amount() + "개 필요 · 보유 " + NUMBER.format(need.have()) + "개")));
         }
         paint(pieces);
         name(c, made ? s.effect.name() : "마력 핵", "", SmithyCanvas.VIOLET);
-        line(c, s, "각 1개씩 모아 마력 핵 1개를 만듭니다", SmithyCanvas.DIM);
+        line(c, s, null, SmithyCanvas.DIM);
         c.bigNumber(String.valueOf(possible), "violet", LEFT, 30);
         c.text("만들 수 있는 개수", LEFT, 49, SmithyCanvas.VIOLET);
         int y = 72;
@@ -942,7 +936,6 @@ public final class SmithyMenu {
             c.right(NUMBER.format(need.have()) + "개", LEFT + COLUMN, y, need.have() > 0 ? SmithyCanvas.GREEN : SmithyCanvas.RED);
             y += 12;
         }
-        c.text("실버는 들지 않습니다", LEFT, 114, SmithyCanvas.DIM);
 
         // What the picked gear's next upgrade asks for, so nobody has to remember the number.
         UpgradeView up = view.upgrade();
@@ -957,7 +950,6 @@ public final class SmithyMenu {
             int lack = need.amount() - need.have();
             if (lack <= 0) button(c, "강화하러 가기", 120, p -> act.mode(p, Mode.UPGRADE));
             else if (lack <= batch && !s.busy) button(c, "부족한 " + lack + "개 만들기", 120, p -> act.craft(p, lack));
-            else if (lack > batch) rightParagraph(c, "재료를 더 모아야 합니다.", 63);
         }
         boolean can = possible > 0 && !s.busy;
         small(c, "1개", RIGHT - COLUMN, can ? p -> act.craft(p, 1) : null);

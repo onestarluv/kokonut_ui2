@@ -10,6 +10,7 @@ import org.crebs.coreui.menu.quest.QuestCatalog.Giver;
 import org.crebs.coreui.menu.quest.QuestCatalog.Objective;
 import org.crebs.coreui.menu.quest.QuestCatalog.Quest;
 import org.crebs.coreui.menu.quest.QuestCatalog.Status;
+import org.crebs.coreui.menu.style.Skin;
 
 import java.util.List;
 import java.util.Map;
@@ -83,7 +84,7 @@ public final class QuestOfferMenu {
                 .or(() -> quests.stream().filter(q -> progress.status(q) == Status.OFFERED).findFirst())
                 .orElse(quests.isEmpty() ? null : quests.getFirst());
 
-        c.chrome("의뢰", null, "writable_book", act::close);
+        c.chrome(act::close, Skin.Tab.open("의뢰"));
 
         // Left page: the NPC, then their quests.
         c.image("menu/ui/well", LEFT, 36);
@@ -102,11 +103,12 @@ public final class QuestOfferMenu {
             int y = ROW_Y[i];
             Status s = progress.status(q);
             boolean picked = selected != null && selected.id().equals(q.id());
+            if (picked) c.picked(LEFT, y);
             c.image(picked ? "dex/ui/slot_selected" : "dex/ui/slot_normal", LEFT, y);
             c.item(q.icon(), LEFT + 2, y + 2);
             int w = s == Status.OFFERED && !q.rewards().isEmpty() && q.rewards().getFirst().kind() == QuestCatalog.Reward.Kind.GOLD
                     ? c.goldRight(q.rewards().getFirst().amount(), LEFT + PAGE, y + 2, INK) : 0;
-            c.fitted(q.name(), LEFT + 25, y + 1, PAGE - 29 - w, picked ? GREEN : s == Status.OFFERED ? INK : DIM);
+            c.fitted(q.name(), LEFT + 25, y + 1, PAGE - 29 - w, picked || s == Status.OFFERED ? INK : DIM);
             String sub = switch (s) {
                 case OFFERED -> "수락 가능";
                 case ACTIVE -> q.complete() ? "완료 보고 가능" : "진행 중 · " + q.done() + " / " + q.total();
@@ -117,10 +119,7 @@ public final class QuestOfferMenu {
         }
 
         // Right page: the NPC tells the quest.
-        if (selected == null) {
-            c.centered("지금은 부탁할 일이 없대요", RIGHT, PAGE, 140, DIM);
-            return c.build();
-        }
+        if (selected == null) return c.build();
         Quest q = selected;
         Status s = progress.status(q);
         c.fitted(q.name(), RIGHT, TOP, PAGE, INK);
@@ -141,13 +140,8 @@ public final class QuestOfferMenu {
         c.text("보상", RIGHT, 157, DIM);
         c.rewards(q.rewards(), RIGHT, 171, RIGHT + PAGE);
 
-        String hint = switch (s) {
-            case OFFERED -> active >= QuestCatalog.MAX_ACTIVE ? "진행 중인 퀘스트가 가득 찼습니다 (최대 " + QuestCatalog.MAX_ACTIVE + "개)"
-                    : "수락하면 퀘스트 일지에 추가됩니다";
-            case ACTIVE -> q.complete() ? "목표를 모두 채웠습니다! 보고해 주십시오" : "진행 중인 의뢰입니다";
-            case DONE -> "이미 완료한 의뢰입니다";
-        };
-        c.centered(hint, RIGHT, PAGE, 238, s == Status.OFFERED && active >= QuestCatalog.MAX_ACTIVE ? RED : DIM);
+        if (s == Status.OFFERED && active >= QuestCatalog.MAX_ACTIVE)
+            c.centered("진행 중인 퀘스트가 가득 찼습니다 (최대 " + QuestCatalog.MAX_ACTIVE + "개)", RIGHT, PAGE, 238, RED);
 
         int left = RIGHT, rightX = RIGHT + PAGE - 98;
         switch (s) {

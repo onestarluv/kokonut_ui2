@@ -17,37 +17,32 @@ import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.CoreMenuBuilder;
 import org.crebs.coreui.menu.NativeControls;
 import org.crebs.coreui.menu.render.TextWidths;
+import org.crebs.coreui.menu.style.Skin;
 import org.crebs.coreui.menu.style.ThemeColour;
 
 import java.util.*;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+import static org.crebs.coreui.menu.style.Skin.*;
+
 /**
- * 이름 변경 신청서: {@code /닉네임} through Core's {@link kr.gomsv.kokonutCore.api.nickname.NicknameView}. In the main menu's style
- * (red title tab, leather panel, paper and green buttons; art from tools/nickname_art.py, 360 x 206 GUI px) with the
- * rules as chips that turn green or red, the name field, 취소 and 중복 확인하기 (which becomes 이 이름으로 변경 once Core
+ * 이름 변경 신청서: {@code /닉네임} through Core's {@link kr.gomsv.kokonutCore.api.nickname.NicknameView}. In the shared look
+ * ({@link Skin}; art from tools/skin_art.py nickname) with the rules as chips that turn green or red, the name field, 취소 and 중복 확인하기 (which becomes 이 이름으로 변경 once Core
  * says the name is free).
  *
  * The field and the two buttons are vanilla dialog widgets under the canvas ({@link NativeControls}), so the name is
  * typed on the card itself. The client sends the text only with a button, so the chips and the hint show the text of
  * the last click; 중복 확인하기 always reads the field, and 이 이름으로 변경 checks again when the text changed since.
- * The client clips everything below the last widget, so two rows of blank buttons follow and carry the panel's
- * bottom edge and footer text as label art.
+ * The client clips everything below the last widget, so the field's art fades out behind the buttons.
  * The checks and the change run in Core ({@link NicknameEditor}); the rules ({@link NicknameRules}) are only mirrored
  * here for the chips. Every click rebuilds the frame from an immutable {@link State}.
  */
 public final class NicknameMenu {
     static final String ID = "kokonut-nickname";
-    /** Canvas height: everything below it (field, buttons, footer) is native widgets over the panel art. */
-    static final int WIDTH = 360, HEIGHT = 90;
-    private static final int PANEL_Y = 20, PAD = 14, FIELD_W = 332, BUTTON_W = 165;
+    /** Canvas height ({@code tools/skin_art.py nickname}): everything below it (field, buttons) is native widgets over the art. */
+    static final int WIDTH = 360, HEIGHT = 117;
+    private static final int PAD = 14, FIELD_W = 332, BUTTON_W = 165;
     private static final String FIELD = "name";
-    /** The main menu's (and shop's) parchment palette. */
-    static final TextColor INK = TextColor.color(0x3B2A1A), DIM = TextColor.color(0x7A6446),
-            BODY = TextColor.color(0x5A4630), RED = TextColor.color(0xA83A2A), GREEN = TextColor.color(0x3E7A22),
-            WHITE = TextColor.color(0xFFFFFF), ACCENT = TextColor.color(0x8A4B22);
-
     enum Status { EDITING, CHECKING, AVAILABLE, TAKEN, SAVING }
 
     /** {@code message} is shown above the field (Core's answer); {@code current} is "" when the player has no nickname. */
@@ -61,8 +56,6 @@ public final class NicknameMenu {
     /** {@code submit} gets the field's text as the client sent it with the button. */
     interface Actions {
         void submit(Player p, String text);
-        /** A click on the blank rows under the buttons: shows the card again with the typed text. */
-        void keep(Player p, String text);
         void close(Player p);
     }
 
@@ -75,7 +68,7 @@ public final class NicknameMenu {
     static boolean ready(CoreUi coreUi) {
         var g = coreUi.getGlyphs().all();
         for (String id : List.of("nickname/ui/panel_0", "nickname/ui/panel_1", "nickname/ui/btn_green", "nickname/ui/btn_paper",
-                "nickname/ui/btn_off", "nickname/ui/foot_0", "nickname/ui/foot_1", "nickname/chip/idle_l", "nickname/chip/ok_64", "menu/ui/tab", "menu/ui/tab_join", "dex/ui/close"))
+                "nickname/ui/btn_off", "nickname/chip/idle_l", "nickname/chip/ok_64", "menu/bar/close"))
             if (!g.containsKey(id)) return false;
         return true;
     }
@@ -97,11 +90,6 @@ public final class NicknameMenu {
         SHOWN.put(player, state);
         coreUi.open(player, build(coreUi.getGlyphs().all(), state, new Actions() {
             public void submit(Player p, String text) { NicknameMenu.submit(coreUi, editor, p, state, text); }
-            public void keep(Player p, String text) {
-                if (!stillShowing(coreUi, p, state)) return;
-                String name = text.strip();
-                show(coreUi, editor, p, state.busy() || name.equals(state.input()) ? state : state.typed(name));
-            }
             public void close(Player p) { coreUi.close(p); }
         }));
     }
@@ -167,30 +155,28 @@ public final class NicknameMenu {
         String input = s.input();
         boolean empty = input.isEmpty();
 
-        // Title tab and close button above the panel, as in the main menu (the tab join is painted after the panel).
-        // The panel reaches below the canvas, behind the native field and buttons (the client clips the rest).
-        c.image("menu/ui/tab", 12, 0);
-        c.item("name_tag", 16, 2);
-        c.text("이름 변경", 34, 6, WHITE);
-        c.image("dex/ui/close", WIDTH - 24, 0);
-        c.click(WIDTH - 24, 0, 20, 20, act::close, HoverEvent.showText(Component.text("닫기")));
-        c.image("nickname/ui/panel_0", 0, PANEL_Y);
-        c.image("nickname/ui/panel_1", WIDTH / 2, PANEL_Y);
-        c.image("menu/ui/tab_join", 13, PANEL_Y);
+        // The field reaches below the canvas, behind the native field and buttons (the client clips the rest).
+        c.image("nickname/ui/panel_0", 0, 0);
+        c.image("nickname/ui/panel_1", WIDTH / 2, 0);
+        Skin.tabs(c.b, PAD, List.of(Tab.open("이름 변경")));
+        Skin.close(c.b, g, PAD + FIELD_W, act::close);
 
         c.text("다른 플레이어에게도 보이는 이름이니 신중하게 골라 주십시오", PAD, 32, BODY);
-        c.text(s.current().isEmpty() ? "아직 정한 이름이 없습니다" : "지금 이름: " + s.current(), PAD, 44, ACCENT);
+        c.text(s.current().isEmpty() ? "아직 정한 이름이 없습니다" : "지금 이름: " + s.current(), PAD, 45, ACCENT);
         long cost = NicknameRules.renameCost(s.current());
-        c.right(cost > 0 ? "변경 비용: 코코넛 " + cost + "개" : "첫 설정은 무료", PAD + FIELD_W, 44, cost > 0 ? ACCENT : GREEN);
+        c.right(cost > 0 ? "변경 비용: 코코넛 " + cost + "개" : "첫 설정은 무료", PAD + FIELD_W, 45, cost > 0 ? ACCENT : GREEN);
 
-        // Rule chips: parchment until a name is sent, then green (kept) or red (broken).
-        int x = PAD, chipY = 57;
+        // Rule chips: grey until a name is sent, then green (kept) or red (broken).
+        int x = PAD, chipY = 59;
         x = c.chip(x, chipY, "한글 2~8자 · 영어 4~16자", empty ? "idle" : NicknameRules.lengthOk(input) ? "ok" : "bad",
                 HoverEvent.showText(Component.text("한글 1자는 영어 2자로 셉니다. 섞어서 최대 16칸 (지금 "
                         + NicknameRules.columns(input) + "칸)")));
         x = c.chip(x + 4, chipY, "띄어쓰기 없이", empty ? "idle" : NicknameRules.hasSpace(input) ? "bad" : "ok", null);
         c.chip(x + 4, chipY, "특수문자 없이", empty ? "idle" : NicknameRules.hasSymbol(input) ? "bad" : "ok",
                 HoverEvent.showText(Component.text("한글(완성형), 영어, 숫자만 쓸 수 있습니다")));
+
+        c.text("문제 소지가 있거나 질서에 어긋나는 이름은 경고 없이 바뀌거나", PAD, 78, DIM);
+        c.text("서버 이용이 제한될 수 있어요", PAD, 90, DIM);
 
         // Hint above the field (canvas text cannot reach below the canvas), with the length of the last sent name.
         String problem = empty ? null : NicknameRules.problem(input);
@@ -208,28 +194,20 @@ public final class NicknameMenu {
             }
         }
         String count = empty ? "" : NicknameRules.columns(input) + "/" + NicknameRules.MAX_COLUMNS;
-        c.text(c.fit(hint, FIELD_W - c.width(count) - 8), PAD, 78, hintColor);
-        if (!empty) c.right(count, PAD + FIELD_W, 78, NicknameRules.columns(input) > NicknameRules.MAX_COLUMNS ? RED : DIM);
+        c.text(c.fit(hint, FIELD_W - c.width(count) - 8), PAD, 105, hintColor);
+        if (!empty) c.right(count, PAD + FIELD_W, 105, NicknameRules.columns(input) > NicknameRules.MAX_COLUMNS ? RED : DIM);
 
-        // Native field and buttons; the main menu's paper and green buttons are drawn as their labels.
+        // Native field and buttons; the shared buttons are drawn (opaque) as their labels.
         String right = switch (s.status()) {
             case CHECKING -> "확인 중…";
             case SAVING -> "변경 중…";
             case AVAILABLE -> "이 이름으로 변경";
             default -> "중복 확인하기";
         };
-        // Below them two rows of blank buttons, only so the client does not clip the panel: the last one's label is
-        // the panel's bottom edge with the footer text (nickname/ui/foot_*, from the buttons' bottom down), drawn
-        // over all four. A click on them just takes the typed text (the client rebuilds the screen on every click).
-        BiConsumer<Player, Map<String, String>> keep = (p, typed) -> act.keep(p, typed.getOrDefault(FIELD, ""));
-        List<NativeControls.Button> buttons = new ArrayList<>(List.of(
+        List<NativeControls.Button> buttons = List.of(
                 new NativeControls.Button("취소", INK, g.get("nickname/ui/btn_paper"), BUTTON_W, (p, typed) -> act.close(p)),
-                new NativeControls.Button(right, s.busy() ? DIM : WHITE, g.get(s.busy() ? "nickname/ui/btn_off" : "nickname/ui/btn_green"),
-                        BUTTON_W, (p, typed) -> act.submit(p, typed.getOrDefault(FIELD, "")))));
-        for (int i = 0; i < 3; i++) buttons.add(new NativeControls.Button("", INK, null, BUTTON_W, keep));
-        int lastX = NativeControls.menuX(WIDTH, 2 * BUTTON_W + NativeControls.BUTTON_GAP) + BUTTON_W + NativeControls.BUTTON_GAP;
-        buttons.add(new NativeControls.Button("", INK, List.of(g.get("nickname/ui/foot_0"), g.get("nickname/ui/foot_1")),
-                -lastX, BUTTON_W, keep));
+                new NativeControls.Button(right, s.busy() ? DIM : DARK, g.get(s.busy() ? "nickname/ui/btn_off" : "nickname/ui/btn_green"),
+                        BUTTON_W, (p, typed) -> act.submit(p, typed.getOrDefault(FIELD, ""))));
         c.b.nativeControls(new NativeControls(
                 List.of(new NativeControls.TextField(FIELD, input, NicknameRules.MAX_COLUMNS, FIELD_W)), buttons, 2));
         return c.build();
@@ -243,7 +221,7 @@ public final class NicknameMenu {
 
         Canvas(Map<String, Glyph> g) {
             this.g = g;
-            this.b = CoreMenu.builder(ID).title(Component.text("이름 변경 신청서")).theme(ThemeColour.LIGHT).noBackground()
+            this.b = CoreMenu.builder(ID).title(Component.text("이름 변경 신청서")).theme(ThemeColour.DARK).noBackground()
                     .size(WIDTH, HEIGHT);
         }
 
@@ -258,18 +236,9 @@ public final class NicknameMenu {
             b.label("txt" + ids++, text).position(x, y).size(Math.max(1, Math.min(TextWidths.width(text), WIDTH - x)), 9).add();
         }
 
-        void centered(String value, int centerX, int y, TextColor color) { text(value, centerX - width(value) / 2, y, color); }
-
         void right(String value, int rightX, int y, TextColor color) { text(value, rightX - width(value), y, color); }
 
         int width(String value) { return TextWidths.width(Component.text(value)); }
-
-        /** 16 px vanilla item icon; it only exists for y % 9 == 2 (callers place it there), else the Kokonut icon. */
-        void item(String key, int x, int y) {
-            Glyph icon = g.get("item/" + key);
-            if (icon == null || !icon.supportsOffset(Math.floorMod(y, 9))) icon = g.get("menu/icon/ego");
-            if (icon != null) b.glyph("img" + ids++, icon).position(x, y).add();
-        }
 
         /** The text cut with "…" so it fits {@code max} px. */
         String fit(String value, int max) {

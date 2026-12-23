@@ -86,6 +86,14 @@ bool coreGlyphCorner(out vec2 corner, out float layerOffset, out int kind, out i
             skinOrigin = texel - ivec2(corner) * (coreMarkerSize - 1);
             return true;
         }
+        if (marker.r == 248 && marker.a == 1) {
+            // Dressing room pictures (wear/*, damage/pop/*): same corner marks as kind 4.
+            kind = 6;
+            corner = vec2(candidate >= 2 ? 1.0 : 0.0, candidate == 1 || candidate == 2 ? 1.0 : 0.0);
+            coreMarkerSize = ivec2(marker.g + 1, marker.b + 1);
+            skinOrigin = texel - ivec2(corner) * (coreMarkerSize - 1);
+            return true;
+        }
         if (marker.r == 252 && marker.g == 239 && marker.a == 1
                 && (marker.b == 1 || marker.b == 2 || marker.b == 4 || marker.b == 8)) {
             kind = 2;
@@ -156,7 +164,8 @@ vec2 coreScreenWarning(ivec4 data, vec2 corner) {
  * canvas rows (b bits 1-6). MenuRenderer also frames every click area this way (render/HoverFrame). The canvas origin follows the vanilla dialog layout for MenuRenderer's 480 px canvas (plain message
  * 511 wide, dialog list without buttons): body column = text (rows * 9 + 8) + 10, scroll area 20 px wider than the
  * text, placed at y = min(header 33 + 30, height - footer 5 - its height), centred; the text line starts 15 px into
- * the widget, 4 px down, and glyphs with ascent 8 draw 1 px above their line.
+ * the widget, 4 px down, and glyphs with ascent 8 draw 1 px above their line. A menu higher than the scroll area can be
+ * scrolled, which the shader cannot know: then nothing is drawn rather than something in the wrong place.
  */
 const int CORE_HOVER_ALPHA = 247;
 
@@ -164,7 +173,8 @@ vec2 coreHoverGlyph(ivec4 data, vec2 corner) {
     if (data.a != CORE_HOVER_ALPHA) return vec2(0.0);
     vec2 screen = floor(2.0 / abs(vec2(ProjMat[0][0], ProjMat[1][1])) + 0.5);
     float rows = float((data.b >> 1) & 63);
-    float scrollHeight = min(rows * 9.0 + 18.0, screen.y - 38.0);
+    float scrollHeight = rows * 9.0 + 18.0;
+    if (scrollHeight > screen.y - 38.0) return vec2(0.0);
     float textTop = min(63.0, screen.y - 5.0 - scrollHeight) + 4.0;
     float left = float(int((screen.x - 531.0) * 0.5)) + 25.0;
     vec2 target = vec2(left + float(data.r | ((data.b & 1) << 8)), textTop - 1.0 + float(data.g | ((data.b & 128) << 1)));
@@ -234,8 +244,100 @@ vec2 coreSmithy(ivec4 data, vec2 corner, ivec2 origin) {
     return topLeft - vec2(0.0, part == 2 ? CORE_SMITHY_LIFT : 0.0) + coreStretchPos - Position.xy;
 }
 
+/*
+ * The dressing room (menu/kokonut/DressingRoom): a player's whole body in 3D, drawn from the skin the client already has.
+ * The client binds the full 64 x 64 skin for a player head in text, so the head's quad is made large and quad_paint.glsl
+ * coreDollPaint casts a ray per pixel at the body's boxes. Only the shadow copy draws (alpha 245); the head itself has
+ * the text colour CORE_DOLL_HIDDEN and is dropped. Glyphs marked 248 are used the same way: a mob's skin, the trail of a
+ * move effect, a damage number, a pet's boxes (pack/PetGlyphs, coreDollPaint reads them from the glyph's pixels). Colour
+ * bits: 0-2 part (0 body, 1 trail, 2 number, 3 pet), 3-5 its kind, 6-7 a size or variant (a pet: 0 stage, 1 icon),
+ * 8-15 how far above its own text line it is drawn. Everything loops on the game clock, so a redrawn menu does not jump.
+ */
+const int CORE_DOLL_ALPHA = 245;
+const ivec3 CORE_DOLL_HIDDEN = ivec3(1, 2, 3);
+const int CORE_DOLL_INDEX = 1 << 25;
+const vec2 CORE_DOLL_SIZE = vec2(150.0, 170.0);
+const vec2 CORE_TRAIL_SIZE = vec2(140.0, 150.0);
+/** Room under the feet in both. */
+const float CORE_DOLL_GROUND = 14.0;
+/** A pet on the stage, with the ground 14 px over the lower edge, and one in a list. */
+const vec2 CORE_PET_SIZE = vec2(200.0, 124.0);
+const float CORE_PET_ICON = 24.0;
+/** Length of one blow; the number it leaves shows from CORE_BLOW_HIT for CORE_NUMBER_TICKS (as kokonut_damage does). */
+const float CORE_BLOW_TICKS = 40.0;
+const float CORE_BLOW_HIT = 8.0;
+const float CORE_NUMBER_TICKS = 20.0;
+
+/** Whether this is the face (or hat) quad of a player head: exactly that part of a 64 x 64 texture. */
+bool coreSkinQuad(out vec2 corner, out bool hat) {
+    vec2 at = UV0 * 64.0;
+    hat = at.x > 24.0;
+    corner = step(vec2(hat ? 44.0 : 12.0, 12.0), at);
+    return all(equal(textureSize(Sampler0, 0), ivec2(64)))
+            && abs(abs(at.x - (hat ? 44.0 : 12.0)) - 4.0) < 0.1 && abs(abs(at.y - 12.0) - 4.0) < 0.1;
+}
+
+vec2 coreDoll(ivec4 data, vec2 corner, vec2 size, ivec2 origin) {
+    if (data.a != CORE_DOLL_ALPHA) return vec2(0.0);
+    int bits = (data.r << 16) | (data.g << 8) | data.b;
+    int part = bits & 7;
+    float time = GameTime * CORE_CLOCK_TICKS;
+    vec2 topLeft = Position.xy - corner * size - vec2(1.0, 1.0 + float((bits >> 8) & 255));  // without the shadow's offset
+    coreStretchIndex = CORE_DOLL_INDEX | bits;
+    coreSkinOrigin = part == 0 && size.x > 8.0 || part == 3 ? origin + 1 : origin;  // a marked skin lies inside its border
+    corePopupOpacity = time;
+    if (part == 3) {
+        // The glyph is drawn as high as its box; on the stage the box is wider and centred on it.
+        bool icon = ((bits >> 6) & 3) == 1;
+        vec2 box = icon ? vec2(CORE_PET_ICON) : CORE_PET_SIZE, drawn = size * (box.y / size.y);
+        topLeft = Position.xy - corner * drawn - vec2(1.0, 1.0 + float((bits >> 8) & 255));
+        coreStretchPos = corner * box;
+        return topLeft + vec2((drawn.x - box.x) * 0.5, 0.0) + coreStretchPos - Position.xy;
+    }
+    if (part == 2) {
+        // One of three numbers in turn; it rises half a block and is gone.
+        float shown = mod(time, CORE_BLOW_TICKS) - CORE_BLOW_HIT;
+        if (shown < 0.0 || shown >= CORE_NUMBER_TICKS || int(mod(time, CORE_BLOW_TICKS * 3.0) / CORE_BLOW_TICKS) != ((bits >> 3) & 7)) {
+            coreStretchIndex = -2;
+            return vec2(0.0);
+        }
+        coreStretchPos = corner * size;
+        return topLeft + coreStretchPos - vec2(0.0, shown * 1.3) - Position.xy;
+    }
+    // Both stand on the glyph's bottom edge: the body centred on it, the trail to its right.
+    vec2 box = part == 0 ? CORE_DOLL_SIZE : CORE_TRAIL_SIZE;
+    coreStretchPos = corner * box;
+    vec2 at = topLeft + vec2(part == 0 ? (size.x - box.x) * 0.5 : 0.0, size.y - box.y + CORE_DOLL_GROUND);
+    return at + coreStretchPos - Position.xy;
+}
+
+/**
+ * The rim round a name too dark for the screen (menu/kokonut/TitleMenu.Canvas.rimmed): its letters eight times in this light
+ * grey, whose blue says which way each copy moves. Large letters move one pixel, ordinary ones half of one, in whole screen
+ * pixels.
+ */
+const ivec2 CORE_RIM = ivec2(180, 192);
+
+vec2 coreRim(int code) {
+    int way = code & 7;
+    if (way > 3) way++;
+    float zoom = max(1.0, abs(ProjMat[0][0]) * ScreenSize.x * 0.5);
+    float reach = (code & 8) != 0 ? 1.0 : max(1.0, floor(zoom * 0.5 + 0.01)) / zoom;
+    return vec2(float(way % 3 - 1), float(way / 3 - 1)) * reach;
+}
+
 vec2 coreOffset(ivec4 data) {
+    if (data.a == 255 && all(equal(data.rg, CORE_RIM)) && data.b >= 192 && data.b < 208) return coreRim(data.b - 192);
     vec2 corner;
+    bool hat;
+    if (coreSkinQuad(corner, hat)) {
+        bool hidden = data.a == 255 && all(equal(data.rgb, CORE_DOLL_HIDDEN));
+        if (hidden || hat && data.a == CORE_DOLL_ALPHA) {
+            coreStretchIndex = -2;
+            return vec2(0.0);
+        }
+        if (data.a == CORE_DOLL_ALPHA) return coreDoll(data, corner, vec2(8.0), ivec2(0));
+    }
     float layerOffset;
     int kind;
     ivec2 skinOrigin;
@@ -244,6 +346,7 @@ vec2 coreOffset(ivec4 data) {
     if (marked && kind == 3) return coreScreenWarning(data, corner);
     if (marked && kind == 4) return coreHoverGlyph(data, corner);
     if (marked && kind == 5) return coreSmithy(data, corner, skinOrigin);
+    if (marked && kind == 6) return coreDoll(data, corner, vec2(coreMarkerSize), skinOrigin);
     if (marked && kind == 0 && data.a >= CORE_STRETCH_FIRST && data.a <= CORE_STRETCH_LAST) {
         int width = data.r | ((data.g & 1) << 8);
         int height = ((data.g >> 1) & 127) | ((data.b & 3) << 7);

@@ -19,12 +19,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Transformation;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
 import org.crebs.coreui.menu.kokonut.VisualEffects;
 import org.crebs.coreui.menu.shop.SellPrices;
 import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
 import org.jspecify.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -378,6 +381,7 @@ public final class ShippingBins {
             Location at = block.getLocation().add(0.5, 1.3, 0.5);
             display = block.getWorld().spawn(at, TextDisplay.class, d -> {
                 d.setPersistent(false);
+                d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(.75f), new Quaternionf()));
                 d.setBillboard(Display.Billboard.CENTER);
                 d.setAlignment(TextDisplay.TextAlignment.CENTER);
                 d.setShadowed(true);

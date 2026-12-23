@@ -5,18 +5,18 @@ import java.util.Objects;
 
 /**
  * Quest data for the quest screens: NPC quest givers and their quests. Quests are accepted from an NPC
- * ({@link QuestOfferMenu}); the journal ({@link QuestMenu}) only lists quests in progress and finished ones.
+ * ({@link QuestOfferMenu}); the journal ({@link QuestMenu}) lists quests in progress, available and finished.
  * The server has no player levels, so quests have none. {@link #SAMPLE} is placeholder content for the prototype.
  */
 public record QuestCatalog(List<Giver> givers, List<Quest> quests) {
     /**
-     * Where a quest stands for the player. {@code OFFERED} quests only appear at their NPC; the journal's
-     * filters are {@link #JOURNAL}.
+     * Where a quest stands for the player. {@code OFFERED} quests are accepted at their NPC; the journal
+     * only lists them. The journal's filters are {@link #JOURNAL}.
      */
     public enum Status {
         OFFERED("수락 가능"), ACTIVE("진행"), DONE("완료");
 
-        public static final List<Status> JOURNAL = List.of(ACTIVE, DONE);
+        public static final List<Status> JOURNAL = List.of(ACTIVE, OFFERED, DONE);
         public final String label;
 
         Status(String label) {

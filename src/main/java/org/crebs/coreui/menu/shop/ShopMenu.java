@@ -21,37 +21,40 @@ import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
 import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
-import org.crebs.coreui.menu.CoreMenuBuilder;
+import org.crebs.coreui.menu.book.BookCanvas;
 import org.crebs.coreui.menu.kokonut.TitleSearch;
 import org.crebs.coreui.menu.render.TextWidths;
 import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
 import org.crebs.coreui.menu.shop.ShopCatalog.Product;
 import org.crebs.coreui.menu.shop.ShopCatalog.Wallet;
-import org.crebs.coreui.menu.style.ThemeColour;
+import org.crebs.coreui.menu.style.Skin;
 
 import java.time.Duration;
 import java.util.*;
 import java.util.function.Consumer;
 
+import static org.crebs.coreui.menu.style.Skin.*;
+
 /**
- * Shop prototype laid out like the title screen ({@code TitleMenu}): book, title tab joined to the book, close
- * button; left page = search field + 7 product rows + pager, right page = the selected product with quantity,
- * total, wallet and the buy button. Shops only sell to players; players sell through the shipping bin. There are no
- * categories, search narrows the one list (name, Hangul initials, description; see {@link TitleSearch}).
- * Every click rebuilds the frame from an immutable {@link State}.
+ * The shop in the shared look ({@link Skin}, layout picked by the user): shop name and balances on top; left column =
+ * search and 8 product rows with their price, pager; right = the chosen product large, its price and description,
+ * quantity, total, balance afterwards and the buy button. Shops only sell to players; players sell through the shipping
+ * bin. There are no categories, search narrows the one list (name, Hangul initials, description; see
+ * {@link TitleSearch}). Every click rebuilds the frame from an immutable {@link State}.
  *
  * Trades run through Kokonut-Core ({@code ShopTrades}: async currency calls, Core re-checks the balance). The
- * balances shown come from Core's non-blocking {@code CurrencyUtil.snapshot}, which is for display only. Vanilla item
- * icons only exist at text-line offset 2, so every icon sits 2 px below a 9 px line.
+ * balances shown come from Core's non-blocking {@code CurrencyUtil.snapshot}, which is for display only. The pack holds
+ * a large picture ({@code big/<icon>}) and icons for any row position only for products that are on sale
+ * ({@link ShopRegistry#pictures}).
  */
 public final class ShopMenu {
     static final String ID = "kokonut-shop";
-    static final int WIDTH = 480, HEIGHT = 292, ROWS = 7, MAX_QUANTITY = 64;
-    private static final int LEFT = 15, RIGHT = 240, PAGE = 200, TOP = 31, BUTTON_Y = 258, SEARCH_W = 176;
-    private static final int[] ROW_Y = {72, 99, 126, 153, 180, 207, 234};
-    private static final TextColor INK = TextColor.color(0x3B2A1A), DIM = TextColor.color(0x7A6446),
-            BODY = TextColor.color(0x5A4630), RED = TextColor.color(0xA83A2A), GREEN = TextColor.color(0x3E7A22),
-            WHITE = TextColor.color(0xFFFFFF), PAPER = TextColor.color(0xF6ECD0), HINT = TextColor.color(0xA8946A);
+    static final int ROWS = 8, MAX_QUANTITY = 64;
+    /** Rows: 22 px every 24 from y 62; the last one ends above the field's seam (256). */
+    private static final int LEFT = 14, ROW_X = 8, ROW_W = 190, ROW_Y = 62, ROW_STEP = 24, ROW_H = 22;
+    /** Right side: the picture (80 px), the name column, the end of the numbers, the buy button. */
+    private static final int PICTURE_X = 225, NAME_X = 320, NAME_W = 146, RIGHT = 224, NUMBERS_END = 379, BUY_X = 394, BUY_Y = 214;
+    public static final int PICTURE_Y = 68;
 
     record State(String query, int page, String selected, int quantity) {
         static final State START = new State("", 0, null, 1);
@@ -75,8 +78,7 @@ public final class ShopMenu {
     /** Returns false while the shop glyphs are not loaded (pack still generating or an older pack on the server). */
     public static boolean open(CoreUi coreUi, Player player, ShopCatalog shop) {
         var g = coreUi.getGlyphs().all();
-        if (!g.containsKey("dex/ui/page_0_0") || !g.containsKey("menu/ui/field_176") || !g.containsKey("shop/ui/chip_64")
-                || !g.containsKey("menu/icon/gold") || !g.containsKey("dex/ui/btn_green_98")) return false;
+        if (!Skin.ready(g, Skin.Field.SHOP) || !g.containsKey("skin/row_190") || !g.containsKey("menu/bar/coin_gold")) return false;
         player.playSound(player, Sound.BLOCK_BARREL_OPEN, SoundCategory.BLOCKS, 0.5f, 1f);
         show(coreUi, player, shop, State.START);
         return true;
@@ -118,7 +120,7 @@ public final class ShopMenu {
                         .canCloseWithEscape(true).pause(false)
                         .afterAction(DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
                         .body(List.of(DialogBody.plainMessage(Component.text(
-                                "상품 이름이나 초성, 설명으로 찾을 수 있습니다.\n예) 벽돌 · ㅂㄷ — 비우고 검색하면 전체 목록"), 240)))
+                                "이름 · 초성 · 설명"), 240)))
                         .inputs(List.of(DialogInput.text("query", Component.text("검색어"))
                                 .initial(state.query()).maxLength(32).width(200).build()))
                         .build())
@@ -154,188 +156,122 @@ public final class ShopMenu {
      * {@code wallet} is null while Core's snapshot is loading (or Core is off).
      */
     static CoreMenu build(Map<String, Glyph> g, ShopCatalog shop, State state, Wallet wallet, Actions act) {
-        Canvas c = new Canvas(g);
+        BookCanvas c = new BookCanvas(g, ID, "상점", 480, Skin.HEIGHT);
         List<Product> all = shop.products();
         List<Product> shown = TitleSearch.filter(all, state.query(),
-                p -> new TitleSearch.Target(-1, p.name(), String.join(" ", p.description())));
+                p -> new TitleSearch.Target(p.name(), String.join(" ", p.description())));
         int pages = Math.max(1, (shown.size() + ROWS - 1) / ROWS), page = Math.clamp(state.page(), 0, pages - 1);
         List<Product> rows = shown.subList(Math.min(shown.size(), page * ROWS), Math.min(shown.size(), (page + 1) * ROWS));
         Product selected = shown.stream().filter(p -> p.id().equals(state.selected())).findFirst()
                 .orElse(rows.isEmpty() ? null : rows.getFirst());
 
-        // Chrome: book, title tab (joined to the book), close — as on the mailbox and title screens.
-        for (int col = 0; col < 2; col++) {
-            c.image("dex/ui/page_0_" + col, col * 228, 20);
-            c.image("dex/ui/page_1_" + col, col * 228, 153);
+        // Shop name, balances, close.
+        Skin.field(c.b, g, Skin.Field.SHOP);
+        Skin.tabs(c.b, LEFT, List.of(Skin.Tab.open(shop.name())));
+        Skin.close(c.b, g, 472, act::close);
+        if (wallet != null) {
+            int x = 450;
+            for (Currency currency : List.of(Currency.KOKONUT, Currency.GOLD, Currency.SILVER))
+                x -= money(c, currency, wallet.of(currency), x, Skin.CLOSE_Y, INK) + 10;
         }
-        c.image("menu/ui/tab", 16, 0);
-        c.item("emerald", 20, 2);
-        c.text("구매 상점", 38, 6, WHITE);
-        c.image("menu/ui/tab_join", 17, 20);
-        c.image("dex/ui/close", 432, 0);
-        c.click(432, 0, 20, 20, act::close, null);
 
-        // Left page: shop name, search field, list, pager.
+        // Left column: search, products, pager.
         boolean searching = !state.query().isEmpty();
-        c.fitted(shop.name(), LEFT, TOP, PAGE - 60, INK);
-        c.right(searching ? shown.size() + " / " + all.size() + "개" : all.size() + "개", LEFT + PAGE, TOP, DIM);
-        c.image("menu/ui/field_176", LEFT, 44);
-        if (searching) c.fitted(state.query(), LEFT + 5, 49, SEARCH_W - 10, PAPER);
-        else c.text("이름 · 초성으로 검색", LEFT + 5, 49, HINT);
-        c.click(LEFT, 44, SEARCH_W, 18, act::search, null);
-        if (searching) c.button("paper", 20, "x", LEFT + PAGE - 20, 43, INK, p -> act.go(p, state.search("")));
-
-        if (all.isEmpty()) c.centered("준비된 상품이 없습니다", LEFT, PAGE, 140, DIM);
-        else if (shown.isEmpty()) {
-            c.centered("검색 결과가 없습니다", LEFT, PAGE, 137, DIM);
-            c.centered("다른 이름이나 초성으로 찾아보십시오", LEFT, PAGE, 160, DIM);
+        c.image("skin/lens", LEFT, 43);
+        c.fitted(searching ? state.query() : "이름 · 초성으로 검색", 27, 42, 148, searching ? INK : DIM);
+        c.image("skin/line_180", 12, 55);
+        c.click(12, 38, searching ? 164 : 180, 17, act::search, null);
+        if (searching) {
+            c.image("menu/bar/close", 180, 43);
+            c.click(177, 38, 15, 17, p -> act.go(p, state.search("")), null, true);
         }
+        if (shown.isEmpty()) c.text(all.isEmpty() ? "준비된 상품이 없습니다" : "검색 결과가 없습니다", LEFT, 69, DIM);
         for (int i = 0; i < rows.size(); i++) {
             Product p = rows.get(i);
-            int y = ROW_Y[i];
-            boolean picked = selected != null && selected.id().equals(p.id());
-            c.image(picked ? "dex/ui/slot_selected" : "dex/ui/slot_normal", LEFT, y);
-            c.product(p, LEFT + 2, y + 2);
-            // Price on the right with the 16 px currency icon (on the row's own text line), the name alone, centred.
-            boolean shortOf = wallet != null && wallet.of(p.currency()) < p.price();
-            int priceW = c.priceRight(p.currency(), p.price(), LEFT + PAGE, y + 2, shortOf ? RED : INK);
-            c.fitted(p.name(), LEFT + 25, y + 6, PAGE - 29 - priceW, picked ? GREEN : INK);
-            c.click(LEFT, y, PAGE, 20, pl -> act.go(pl, state.select(p)),
+            int y = ROW_Y + i * ROW_STEP;
+            boolean picked = p == selected, shortOf = wallet != null && wallet.of(p.currency()) < p.price();
+            if (picked) c.image("skin/row_190", ROW_X, y);
+            icon(c, p, ROW_X + 10, y + 3);
+            int priceW = money(c, p.currency(), p.price(), 184, y + 7, shortOf ? RED : picked ? INK : BODY);
+            c.fitted(p.name(), ROW_X + 33, y + 7, 184 - priceW - 6 - (ROW_X + 33), picked ? INK : BODY);
+            c.click(ROW_X, y, ROW_W, ROW_H, pl -> act.go(pl, state.select(p)),
                     HoverEvent.showText(Component.text(p.name() + " · 1개 " + p.currency().format(p.price()) + " " + p.currency().label)));
         }
-        // Pager where the title screen has it.
-        c.button("paper", 20, "<", LEFT + 132, BUTTON_Y, INK, page > 0 ? pl -> act.go(pl, state.page(page - 1)) : null);
-        c.centered((page + 1) + "/" + pages, LEFT + 152, 28, BUTTON_Y + 6, INK);
-        c.button("paper", 20, ">", LEFT + 180, BUTTON_Y, INK, page + 1 < pages ? pl -> act.go(pl, state.page(page + 1)) : null);
-
-        // Right page: the selected product.
-        if (selected == null) {
-            c.centered("상품을 고르면 내용이 보여요", RIGHT, PAGE, 140, DIM);
-            return c.b.build();
+        if (pages > 1) {
+            c.centered((page + 1) + " / " + pages, 78, 40, 259, BODY);
+            if (page > 0) {
+                c.image("skin/prev", 73, 259);
+                c.click(66, 254, 18, 18, pl -> act.go(pl, state.page(page - 1)), null, true);
+            }
+            if (page + 1 < pages) {
+                c.image("skin/next", 119, 259);
+                c.click(112, 254, 18, 18, pl -> act.go(pl, state.page(page + 1)), null, true);
+            }
         }
-        c.fitted(selected.name(), RIGHT, TOP, PAGE - 50, INK);
-        c.right(selected.currency().label + " 구매", RIGHT + PAGE, TOP, DIM);
-        // Label text stays off a line's last pixel row (y % 9 == 8): the client clips labels placed there.
-        c.image("menu/ui/well", RIGHT, 45);
-        c.product(selected, RIGHT + 10, 56);
-        c.text("1개 가격", RIGHT + 44, 49, DIM);
-        c.priceRight(selected.currency(), selected.price(), RIGHT + PAGE, 45, INK);
-        c.text("재고", RIGHT + 44, 67, DIM);
-        c.right("제한 없음", RIGHT + PAGE, 67, INK);
-        for (int i = 0; i < selected.description().size() && i < 2; i++)
-            c.fitted(selected.description().get(i), RIGHT, 92 + i * 11, PAGE, BODY);
+        if (selected == null) return c.build();
 
-        // Quantity = item count: -10 · -1 · [n] · +1 · +10.
-        int max = MAX_QUANTITY, q = Math.min(state.quantity(), max), y = 126;
-        c.image("shop/ui/divider_200", RIGHT, 121);
+        // The chosen product.
+        Glyph picture = g.get("big/" + ShopRegistry.picture(selected));
+        c.image("skin/stage", 199, 50);
+        if (picture != null) c.image(picture.id(), PICTURE_X, PICTURE_Y);
+        else icon(c, selected, PICTURE_X + 32, 101);
+        c.big(selected.name(), NAME_X, 64, NAME_W, INK);
+        double balance = wallet == null ? Double.NaN : wallet.of(selected.currency());
+        c.image(coin(selected.currency()), NAME_X, 86);
+        c.text(selected.currency().format(selected.price()), NAME_X + 11, 86, wallet != null && balance < selected.price() ? RED : BODY);
+        List<String> lines = selected.description().stream().flatMap(line -> c.wrap(line, NAME_W).stream()).toList();
+        for (int i = 0; i < lines.size() && i < 5; i++) c.text(lines.get(i), NAME_X, 105 + i * 12, BODY);
+
+        // Quantity (item count), total, balance afterwards, buy.
+        int q = Math.min(state.quantity(), MAX_QUANTITY), y = 181;
+        c.image("skin/line_248", RIGHT, 170);
         c.text("수량", RIGHT, y + 6, DIM);
-        int x = RIGHT + PAGE - 140;
-        c.button("paper", 24, "-10", x, y, INK, q > 1 ? pl -> act.go(pl, state.quantity(q - 10)) : null);
-        c.button("paper", 20, "-", x + 28, y, INK, q > 1 ? pl -> act.go(pl, state.quantity(q - 1)) : null);
-        c.image("shop/ui/qty_36", x + 52, y);
-        c.centered(String.valueOf(q), x + 52, 36, y + 6, INK);
-        c.button("paper", 20, "+", x + 92, y, INK, q < max ? pl -> act.go(pl, state.quantity(Math.min(max, q + 1))) : null);
-        c.button("paper", 24, "+10", x + 116, y, INK, q < max ? pl -> act.go(pl, state.quantity(Math.min(max, q + 10))) : null);
+        step(c, "-10", 252, 26, y, q > 1 ? pl -> act.go(pl, state.quantity(q - 10)) : null);
+        step(c, "-", 281, 20, y, q > 1 ? pl -> act.go(pl, state.quantity(q - 1)) : null);
+        Component number = TextWidths.big(String.valueOf(q), ACCENT);
+        c.label(number, 316 - TextWidths.width(number) / 2, y + 3);
+        step(c, "+", 330, 20, y, q < MAX_QUANTITY ? pl -> act.go(pl, state.quantity(q + 1)) : null);
+        step(c, "+10", 353, 26, y, q < MAX_QUANTITY ? pl -> act.go(pl, state.quantity(q + 10)) : null);
 
         double total = selected.price() * q;
-        double balance = wallet == null ? Double.NaN : wallet.of(selected.currency());
         boolean ok = wallet != null && balance >= total;
-        c.text("합계", RIGHT, 158, DIM);
-        c.priceRight(selected.currency(), total, RIGHT + PAGE, 154, wallet != null && !ok ? RED : INK);
-        c.text("구매 후 잔액", RIGHT, 176, DIM);
-        if (wallet == null) c.right("확인 중", RIGHT + PAGE, 176, DIM);
-        else if (ok) c.priceRight(selected.currency(), balance - total, RIGHT + PAGE, 172, INK);
-        else c.right(selected.currency().format(total - balance) + " " + selected.currency().label + " 부족", RIGHT + PAGE, 176, RED);
-
-        // Wallet: the three balances on chips (the main menu's chip colour); the product's currency in INK.
-        c.image("shop/ui/divider_200", RIGHT, 197);
-        c.text("내 지갑", RIGHT, 203, DIM);
-        Currency[] currencies = Currency.values();
-        for (int i = 0; i < currencies.length; i++) {
-            int cx = RIGHT + i * 68;
-            c.image("shop/ui/chip_64", cx, 216);
-            c.image(currencies[i].icon, cx, 216);
-            String value = wallet == null ? "-" : currencies[i].format(wallet.of(currencies[i]));
-            c.fitted(value, cx + 18, 220, 44, currencies[i] == selected.currency() ? INK : DIM);
+        c.text("합계", RIGHT, 216, DIM);
+        money(c, selected.currency(), total, NUMBERS_END, 216, wallet != null && !ok ? RED : INK);
+        c.text("구매 후 잔액", RIGHT, 232, DIM);
+        if (ok) money(c, selected.currency(), balance - total, NUMBERS_END, 232, INK);
+        else if (wallet != null) {
+            c.right("부족", NUMBERS_END, 232, RED);
+            money(c, selected.currency(), total - balance, NUMBERS_END - c.width("부족") - 4, 232, RED);
         }
-
-        int bw = 100, bx = RIGHT + PAGE - bw;
-        if (wallet == null) c.button("off", bw, "잔액 확인 중", bx, BUTTON_Y, DIM, null);
-        else if (!ok) c.button("off", bw, "잔액 부족", bx, BUTTON_Y, RED, null);
-        else c.button("green", bw, "구매하기", bx, BUTTON_Y, WHITE, pl -> act.trade(pl, selected, q));
-        return c.b.build();
+        c.image(ok ? "skin/go_78" : "skin/go_78_off", BUY_X, BUY_Y);
+        c.centered(wallet == null ? "잔액 확인 중" : ok ? "구매하기" : "잔액 부족", BUY_X, 78, BUY_Y + 9, ok ? Skin.DARK : wallet == null ? DIM : RED);
+        if (ok) c.click(BUY_X, BUY_Y, 78, 26, pl -> act.trade(pl, selected, q), null, true);
+        return c.build();
     }
 
-    /** One frame under construction; the mailbox canvas helpers plus prices with a 16 px currency icon. */
-    private static final class Canvas {
-        final Map<String, Glyph> g;
-        final CoreMenuBuilder b = CoreMenu.builder(ID).title(Component.text("상점"))
-                .theme(ThemeColour.DARK).noBackground().size(WIDTH, HEIGHT);
-        int ids;
+    private static String coin(Currency currency) {
+        return "menu/bar/coin_" + currency.name().toLowerCase(Locale.ROOT);
+    }
 
-        Canvas(Map<String, Glyph> g) {
-            this.g = g;
-        }
+    /** The currency's coin and the amount, ending at {@code right}; returns the width. */
+    private static int money(BookCanvas c, Currency currency, double amount, int right, int y, TextColor color) {
+        String value = currency.format(amount);
+        int width = 11 + c.width(value);
+        c.image(coin(currency), right - width, y);
+        c.text(value, right - width + 11, y, color);
+        return width;
+    }
 
-        void image(String id, int x, int y) {
-            b.glyph("img" + ids++, Objects.requireNonNull(g.get(id), "missing glyph " + id)).position(x, y).add();
-        }
+    /** A quantity button; pale and dead when {@code onClick} is null. */
+    private static void step(BookCanvas c, String label, int x, int width, int y, Consumer<Player> onClick) {
+        c.image("skin/btn_" + width + (onClick == null ? "_off" : ""), x, y);
+        c.centered(label, x, width, y + 6, onClick == null ? DIM : INK);
+        if (onClick != null) c.click(x, y, width, 20, onClick, null, true);
+    }
 
-        /** The product's vanilla icon; a Nexo product without one shows its own flat icon ({@code nexo/<id>}). */
-        void product(Product p, int x, int y) {
-            Glyph own = p.item() == null && p.goods().kind() == ShopCatalog.Goods.Kind.NEXO ? g.get("nexo/" + p.goods().key()) : null;
-            if (own != null && own.supportsOffset(Math.floorMod(y, 9))) image(own.id(), x, y);
-            else item(p.item(), x, y);
-        }
-
-        /** Vanilla item icon at offset-2 position, or the "?" icon when there is none. */
-        void item(String key, int x, int y) {
-            Glyph icon = key == null ? null : g.get("item/" + key);
-            if (icon != null && !icon.supportsOffset(Math.floorMod(y, 9))) icon = null;
-            image(icon == null ? "menu/ui/unknown_item" : icon.id(), x, y);
-        }
-
-        /** 16 px currency icon with its top at {@code iconY}, the amount beside it (text 4 px lower); returns the width. */
-        int priceRight(Currency currency, double amount, int rightX, int iconY, TextColor color) {
-            String value = currency.format(amount);
-            int width = 18 + TextWidths.width(Component.text(value));
-            image(currency.icon, rightX - width, iconY);
-            text(value, rightX - width + 18, iconY + 4, color);
-            return width;
-        }
-
-        void click(int x, int y, int w, int h, Consumer<Player> onClick, net.kyori.adventure.text.event.HoverEventSource<?> hover) {
-            var spot = b.hotspot("hit" + ids++).position(x, y).size(w, h).onClick(onClick);
-            if (hover != null) spot.hover(hover);
-            spot.add();
-        }
-
-        void text(String value, int x, int y, TextColor color) {
-            Component text = Component.text(value, color);
-            b.label("txt" + ids++, text).position(x, y).size(Math.max(1, Math.min(TextWidths.width(text), WIDTH - x)), 9).add();
-        }
-
-        void fitted(String value, int x, int y, int max, TextColor color) {
-            String shown = value == null ? "" : value;
-            if (TextWidths.width(Component.text(shown)) > max) {
-                while (!shown.isEmpty() && TextWidths.width(Component.text(shown + "…")) > max) shown = shown.substring(0, shown.length() - 1);
-                shown += "…";
-            }
-            text(shown, x, y, color);
-        }
-
-        void right(String value, int rightX, int y, TextColor color) {
-            text(value, rightX - TextWidths.width(Component.text(value)), y, color);
-        }
-
-        void centered(String value, int x, int width, int y, TextColor color) {
-            text(value, x + (width - TextWidths.width(Component.text(value))) / 2, y, color);
-        }
-
-        void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick) {
-            image("dex/ui/btn_" + kind + "_" + width, x, y);
-            centered(label, x, width, y + 6, color);
-            if (onClick != null) b.hotspot("hit" + ids++).position(x, y).size(width, 20).onClick(onClick).framed().add();
-        }
+    /** The product's 16 px icon, or "?" when the pack does not have it for this place. */
+    private static void icon(BookCanvas c, Product p, int x, int y) {
+        Glyph icon = c.g.get(String.valueOf(ShopRegistry.picture(p)));
+        c.image(icon != null && icon.supportsOffset(Math.floorMod(y, 9)) ? icon.id() : "menu/ui/unknown_item", x, y);
     }
 }

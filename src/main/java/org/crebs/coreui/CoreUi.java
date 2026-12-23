@@ -49,13 +49,13 @@ public final class CoreUi extends JavaPlugin {
         applyTextConfig();
         boolean betterHud = hookBetterHud();
         glyphs = new GlyphManager(getDataFolder().toPath(), getFile().toPath(), betterHud);
+        org.crebs.coreui.menu.shop.ShopRegistry.load(this);  // before the pack: it draws the products large
         reloadPack().whenComplete((path, error) -> {
             if (error == null) {
                 getLogger().info("Resource pack generated: " + path);
                 getServer().getScheduler().runTask(this, () -> org.crebs.coreui.menu.emote.EmoteQuickAction.write(this));
             } else getLogger().log(java.util.logging.Level.SEVERE, "Resource pack generation failed", error);
         });
-        org.crebs.coreui.menu.shop.ShopRegistry.load(this);
         // 감정표현 휠 칸 (DB) 과 G 키 휠 플레이어별 교체. 이미 접속 중인 플레이어(리로드)는 뒤에서 칸을 읽는다.
         org.crebs.coreui.menu.emote.EmoteSlots.enable(this);
         org.crebs.coreui.menu.emote.EmoteDialogSwap.enable(this);
@@ -309,13 +309,17 @@ public final class CoreUi extends JavaPlugin {
                 return true;
             }
             if (args.length == 1 && args[0].equalsIgnoreCase("skill")) {
-                // /coreui skill : skill tree (prototype, coreui.demo)
+                // /coreui skill : 숙련도 (coreui.demo)
                 if (!sender.hasPermission("coreui.demo")) {
                     Messages.send(sender, "You do not have permission to open the skill prototype");
                     return true;
                 }
                 if (!(sender instanceof Player self)) {
                     Messages.send(sender, "Open the skill prototype in-game: /coreui skill");
+                    return true;
+                }
+                if (!getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
+                    Messages.send(sender, "Kokonut-Core가 켜져 있지 않아 숙련도를 볼 수 없습니다.");
                     return true;
                 }
                 if (!org.crebs.coreui.menu.skill.SkillMenu.open(this, self)) {
@@ -331,12 +335,12 @@ public final class CoreUi extends JavaPlugin {
                     return true;
                 }
                 var shop = org.crebs.coreui.menu.shop.ShopRegistry.get(args[1]).orElse(null);
-                if (shop == null) {
-                    Messages.send(sender, "상점 '" + args[1] + "'이(가) shops.yml에 없습니다.");
-                    return true;
-                }
                 if (org.crebs.coreui.menu.shop.ShopRegistry.isPriceList(args[1])) {
                     Messages.send(sender, "'" + args[1] + "'은(는) 상점이 아니라 판매 상자 시세표입니다. 판매는 판매 상자로만 할 수 있습니다.");
+                    return true;
+                }
+                if (shop == null) {
+                    Messages.send(sender, "상점 '" + args[1] + "'이(가) shops.yml에 없습니다.");
                     return true;
                 }
                 Player target;

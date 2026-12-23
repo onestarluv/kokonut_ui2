@@ -18,12 +18,23 @@ import java.util.*;
  * index to place labels at any pixel inside a 9px text line.
  *
  * Vanilla bitmap advances are whole pixels. Galmuri advances are multiples of 1/16 px.
+ *
+ * Bold text is drawn in Galmuri's own bold letters ({@code bold_<offset>}, {@code big_bold_<offset>}): the client's bold
+ * draws every letter twice, one pixel apart, which closes the gaps of a pixel font. Menus only write the decoration.
  */
 public final class TextWidths {
-    /** Smallest step of a Galmuri advance at size 8 / oversample 16. */
+    /** Smallest step of an advance at oversample 16. */
     static final int SUBPIXELS = 16;
+    /** Same size as the chat font (tools/server_world_fonts); 7.5 x 16 = 12 rasterised px per font pixel, so strokes stay even. */
+    static final float SIZE = 7.5f;
+    /**
+     * Marks text (a label or part of one) drawn at twice the size: screen titles and the name of the chosen thing. The
+     * top of its letters is the label's y and they are 13.5 px high. The renderer swaps it for {@code big_<offset>}.
+     */
+    private static final Key BIG = Key.key("coreui", "big");
     public static final String DEFAULT_VANILLA_CHARS = "";
     private static final Map<Integer, Float> GALMURI = load("/coreui-widths.properties");
+    private static final Map<Integer, Float> BOLD = load("/coreui-widths-bold.properties");
     private static final Map<Integer, Float> VANILLA = load("/vanilla-ascii-widths.properties");
     private static volatile Set<Integer> vanillaChars = parse(DEFAULT_VANILLA_CHARS);
     /**
@@ -57,6 +68,52 @@ public final class TextWidths {
         return Key.key("coreui", "text_" + offset);
     }
 
+    /** Large text, see {@link #BIG}. */
+    public static Component big(String value, net.kyori.adventure.text.format.TextColor color) {
+        return Component.text(value, color).font(BIG);
+    }
+
+    /** {@code component} with its own colours as large text; no part of it may name a font. */
+    public static Component big(Component component) {
+        return component.font(BIG);
+    }
+
+    public static boolean isBig(Component component) {
+        return BIG.equals(component.font());
+    }
+
+    /** {@code component} with its large and its bold text in the fonts for {@code offset}; other fonts are left alone. */
+    static Component placed(Component component, int offset) {
+        return placed(component, offset, false, false, font(offset));
+    }
+
+    /** {@code around}: the font of the text around it, null inside a font that is not a menu's. */
+    private static Component placed(Component component, int offset, boolean inheritedBold, boolean inheritedBig, Key around) {
+        boolean bold = bold(component, inheritedBold), big = component.font() == null ? inheritedBig : isBig(component);
+        Key font = null;
+        Component out = component;
+        if (component.font() == null ? around != null : isBig(component)) {
+            font = Key.key("coreui", (big ? bold ? "big_bold_" : "big_" : bold ? "bold_" : "text_") + offset);
+            out = out.font(font.equals(around) ? null : font).decoration(TextDecoration.BOLD, TextDecoration.State.NOT_SET);
+        }
+        Key inside = font;
+        return out.children().isEmpty() ? out
+                : out.children(out.children().stream().map(child -> placed(child, offset, bold, big, inside)).toList());
+    }
+
+    private static boolean bold(Component component, boolean inherited) {
+        return switch (component.decoration(TextDecoration.BOLD)) {
+            case TRUE -> true;
+            case FALSE -> false;
+            case NOT_SET -> inherited;
+        };
+    }
+
+    private static float letter(int cp, boolean bold) {
+        Float width = bold ? BOLD.get(cp) : null;
+        return width != null ? width : GALMURI.getOrDefault(cp, 6f);
+    }
+
     /** Display width rounded to whole GUI pixels, for layout (centering, right alignment). */
     public static int width(Component component) {
         return Math.round(exactWidth(component));
@@ -64,27 +121,24 @@ public final class TextWidths {
 
     /** Exact display width in GUI pixels, as the client sums it. */
     public static float exactWidth(Component component) {
-        return exactWidth(component, vanillaChars, false);
+        return exactWidth(component, vanillaChars, false, false);
     }
 
-    private static float exactWidth(Component component, Set<Integer> vanilla, boolean inheritedBold) {
-        boolean bold = switch (component.decoration(TextDecoration.BOLD)) {
-            case TRUE -> true;
-            case FALSE -> false;
-            case NOT_SET -> inheritedBold;
-        };
+    private static float exactWidth(Component component, Set<Integer> vanilla, boolean inheritedBold, boolean inheritedBig) {
+        boolean big = component.font() == null ? inheritedBig : isBig(component);
+        boolean bold = bold(component, inheritedBold);
         String value = component instanceof TextComponent text ? text.content() : plain(component.children(List.of()));
         float width = 0;
         for (int cp : value.codePoints().toArray()) {
-            width += COINS.containsKey(cp) ? COIN_ADVANCE : vanilla.contains(cp) ? VANILLA.get(cp) : GALMURI.getOrDefault(cp, 6f);
-            if (bold) width += 1;
+            width += big ? 2 * letter(cp, bold)
+                    : COINS.containsKey(cp) ? COIN_ADVANCE : !bold && vanilla.contains(cp) ? VANILLA.get(cp) : letter(cp, bold);
         }
-        for (Component child : component.children()) width += exactWidth(child, vanilla, bold);
+        for (Component child : component.children()) width += exactWidth(child, vanilla, bold, big);
         return width;
     }
 
     /**
-     * Invisible Galmuri glyphs (no outline) that pad a label of {@code sixteenths}/16 px up to a whole pixel, so
+     * Invisible glyphs of coreui:pad.ttf (tools/pad_font.py) that pad a label of {@code sixteenths}/16 px up to a whole pixel, so
      * the renderer can step back with whole-pixel spaces. Fractional space-font advances cannot be used: Nexo
      * rewrites space providers with integer advances (−0.0625 becomes 0). TTF advances are computed by the client
      * from the font itself, so they survive any pack merge. U+00A0 = 51/16 and U+2800 = 77/16 px; both odd, so a
@@ -129,18 +183,22 @@ public final class TextWidths {
         return width;
     }
 
-    /** JSON of {@code coreui:text_<offset>}, with each provider shifted by the label offset. */
-    public static String fontJson(int offset) {
-        Set<Integer> vanilla = vanillaChars;
+    /** JSON of {@code coreui:text_<offset>} or {@code bold_<offset>}, with each provider shifted by the label offset. */
+    public static String fontJson(int offset, boolean bold) {
+        Set<Integer> vanilla = bold ? Set.of() : vanillaChars;
         Map<String, Object> ttf = new HashMap<>(Map.of(
                 "type", "ttf", "file", "coreui:galmuri11.ttf", "shift", List.of(0, offset - 0.5),
-                "size", 8, "oversample", 16));
+                "size", SIZE, "oversample", 16));
         Gson gson = new Gson();
-        // Coins first: an earlier provider wins, so "$" and "₩" never come from Galmuri. Same top as the ASCII cells.
+        // The pad glyphs (see wholePixelPad) win over Galmuri's own blanks.
         List<Map<String, Object>> providers = new ArrayList<>();
+        providers.add(Map.of("type", "ttf", "file", "coreui:pad.ttf", "size", 8, "oversample", 16));
+        // Coins first: an earlier provider wins, so "$" and "₩" never come from Galmuri. Same top as the ASCII cells.
         COINS.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(coin -> providers.add(Map.of(
                 "type", "bitmap", "file", coin.getValue(), "height", 8, "ascent", 8 - offset,
                 "chars", List.of(new String(Character.toChars(coin.getKey()))))));
+        if (bold) providers.add(Map.of("type", "ttf", "file", "coreui:galmuri11_bold.ttf", "shift", List.of(0, offset - 0.5),
+                "size", SIZE, "oversample", 16));  // what it does not have comes from the ordinary one
         if (vanilla.isEmpty()) {
             providers.add(ttf);
             return gson.toJson(Map.of("providers", providers));
@@ -162,6 +220,16 @@ public final class TextWidths {
         }
         providers.add(Map.of("type", "bitmap", "file", "minecraft:font/ascii.png", "ascent", 8 - offset, "chars", rows));
         return gson.toJson(Map.of("providers", providers));
+    }
+
+    /** JSON of {@code coreui:big_<offset>} or {@code big_bold_<offset>}: twice the text size (the same raster), letters starting {@code offset} px down. */
+    public static String bigFontJson(int offset, boolean bold) {
+        List<Map<String, Object>> providers = new ArrayList<>();
+        for (String file : bold ? List.of("galmuri11_bold", "galmuri11") : List.of("galmuri11")) {
+            providers.add(Map.of("type", "ttf", "file", "coreui:" + file + ".ttf",
+                    "shift", List.of(0, offset + 6.5), "size", 2 * SIZE, "oversample", 8));
+        }
+        return new Gson().toJson(Map.of("providers", providers));
     }
 
     private static String plain(Component component) {

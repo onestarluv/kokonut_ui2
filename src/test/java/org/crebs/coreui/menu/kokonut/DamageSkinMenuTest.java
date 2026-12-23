@@ -1,37 +1,27 @@
 package org.crebs.coreui.menu.kokonut;
 
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
-import org.crebs.coreui.menu.element.GlyphElement;
-import org.crebs.coreui.menu.element.HotspotElement;
-import org.crebs.coreui.menu.element.LabelElement;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Proxy;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
+import static org.crebs.coreui.menu.kokonut.Frames.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Frames of the 데미지 스킨 book screen, built offline with stand-in glyphs. */
+/** Frames of the 데미지 스킨 screen. */
 class DamageSkinMenuTest {
-    private static final Player PLAYER = (Player) Proxy.newProxyInstance(DamageSkinMenuTest.class.getClassLoader(),
-            new Class<?>[]{Player.class}, (proxy, method, args) -> null);
     private static final List<DamageSkinMenu.Skin> SKINS = List.of(new DamageSkinMenu.Skin("breeze", "브리즈"),
             new DamageSkinMenu.Skin("default", "기본"), new DamageSkinMenu.Skin("heart", "하트"));
 
-    /** Every UI glyph exists; damage digits are 10 px wide, and only the skins in {@code withDigits} have them. */
-    private static Map<String, Glyph> glyphs(Set<String> withDigits) {
-        return new HashMap<>() {
-            @Override public Glyph get(Object key) {
-                String id = (String) key;
-                if (id.startsWith("damage/digit/")) return withDigits.contains(id.split("/")[2]) ? new Glyph(id, 10, 16, 8, 11) : null;
-                if (id.startsWith("damage/icon/")) return null;
-                return new Glyph(id, 16, 16, 8, 16);
-            }
-            @Override public boolean containsKey(Object key) { return get(key) != null; }
-        };
+    /** Every UI glyph exists; the digits only for the skins in {@code withDigits}. */
+    private static Map<String, Glyph> pack(Set<String> withDigits) {
+        return glyphs(id -> id.startsWith("damage/") && !withDigits.contains(id.split("/")[2]) ? null
+                : id.startsWith("damage/pop/") ? new Glyph(id, 22, 34, 8, 23) : new Glyph(id, 16, 16, 8, 16));
     }
 
     private static final class Log implements DamageSkinMenu.Actions {
@@ -45,96 +35,61 @@ class DamageSkinMenuTest {
         public void close(Player p) { calls.add("close"); }
     }
 
-    private static List<String> texts(CoreMenu menu) {
-        return menu.getElements().stream().filter(LabelElement.class::isInstance)
-                .map(e -> PlainTextComponentSerializer.plainText().serialize(e.properties().label())).toList();
-    }
-
-    private static List<GlyphElement> images(CoreMenu menu) {
-        return menu.getElements().stream().filter(GlyphElement.class::isInstance).map(e -> (GlyphElement) e).toList();
-    }
-
-    private static void click(CoreMenu menu, int x, int y) {
-        for (var element : menu.getElements()) {
-            if (!(element instanceof HotspotElement spot)) continue;
-            var b = spot.properties().bounds();
-            if (x >= b.x() && x < b.x() + b.width() && y >= b.y() && y < b.y() + b.height()) {
-                spot.onClick().accept(PLAYER);
-                return;
-            }
-        }
-        fail("no hotspot at " + x + "," + y);
-    }
-
-    private static boolean clickable(CoreMenu menu, int x, int y) {
-        return menu.getElements().stream().filter(HotspotElement.class::isInstance).map(e -> e.properties().bounds())
-                .anyMatch(b -> x >= b.x() && x < b.x() + b.width() && y >= b.y() && y < b.y() + b.height());
+    private static CoreMenu build(Set<String> digits, boolean ready, List<DamageSkinMenu.Skin> owned, String equipped, DamageSkinMenu.Skin selected, boolean color, Log log) {
+        return DamageSkinMenu.build(pack(digits), new DamageSkinMenu.View(null, ready, owned, 9, equipped, selected, 0, color), log);
     }
 
     @Test
-    void tabsLeadBackAndTheSkinTabIsActive() {
+    void theTitleLineLeadsBack() {
         Log log = new Log();
-        CoreMenu menu = DamageSkinMenu.build(glyphs(Set.of("breeze")),
-                new DamageSkinMenu.View(true, SKINS, 9, null, SKINS.get(0), 0, true), log);
+        CoreMenu menu = build(Set.of("breeze"), true, SKINS, null, SKINS.get(0), true, log);
         assertEquals(DamageSkinMenu.ID, menu.getId());
-        assertTrue(texts(menu).containsAll(List.of("칭호", "색 닉네임", "데미지 스킨", "보유 스킨", "3 / 9개")));
-        assertTrue(images(menu).stream().anyMatch(i -> i.glyph().id().equals("menu/ui/tab_join") && i.properties().bounds().x() == 201));
-        click(menu, 20, 5);
-        click(menu, 120, 5);
-        assertFalse(clickable(menu, 210, 5), "the active tab is not a button");
+        assertTrue(texts(menu).containsAll(List.of("보유 스킨", "3 / 9개")));
+        click(menu, "칭호");
+        click(menu, "색 닉네임");
+        assertFalse(clickable(menu, "데미지 스킨"));
         assertEquals(List.of("titles", "colorNick"), log.calls);
-
-        CoreMenu noColor = DamageSkinMenu.build(glyphs(Set.of()), new DamageSkinMenu.View(true, SKINS, 9, null, null, 0, false), log);
-        assertFalse(texts(noColor).contains("색 닉네임"));
-        assertTrue(images(noColor).stream().anyMatch(i -> i.glyph().id().equals("menu/ui/tab") && i.properties().bounds().x() == 108));
+        assertFalse(texts(build(Set.of(), true, SKINS, null, null, false, log)).contains("색 닉네임"));
     }
 
     @Test
-    void previewDrawsOneToZeroInTheSkinDigitsCentred() {
-        CoreMenu menu = DamageSkinMenu.build(glyphs(Set.of("breeze")),
-                new DamageSkinMenu.View(true, SKINS, 9, "breeze", SKINS.get(0), 0, false), new Log());
-        List<GlyphElement> digits = images(menu).stream().filter(i -> i.glyph().id().startsWith("damage/digit/breeze/")).toList();
-        // Row preview "123" for the breeze row, then the frame's "1234567890".
-        assertEquals(3 + 10, digits.size());
-        List<GlyphElement> big = digits.subList(3, 13);
-        assertEquals("damage/digit/breeze/1", big.getFirst().glyph().id());
-        assertEquals("damage/digit/breeze/0", big.getLast().glyph().id());
-        assertEquals(240 + (200 - 100) / 2, big.getFirst().properties().bounds().x());
-        assertTrue(texts(menu).containsAll(List.of("브리즈 데미지 스킨", "장착 중")));
-        // Skins without digit glyphs say so instead.
-        CoreMenu missing = DamageSkinMenu.build(glyphs(Set.of()),
-                new DamageSkinMenu.View(true, SKINS, 9, null, SKINS.get(2), 0, false), new Log());
-        assertTrue(texts(missing).contains("미리보기 이미지가 없습니다"));
+    void theNumbersOverTheZombieAreInTheChosenDigits() {
+        CoreMenu menu = build(Set.of("breeze", "heart"), true, SKINS, "breeze", SKINS.get(2), false, new Log());
+        List<String> popping = ids(menu).stream().filter(id -> id.startsWith("damage/pop/")).toList();
+        assertEquals(String.join("", DressingRoom.NUMBERS).chars().mapToObj(digit -> "damage/pop/heart/" + (char) digit).toList(), popping);
+        // Each tile shows its own digits; a skin without pictures still has its tile and the blow without a number.
+        assertEquals(2 * DamageSkinMenu.PREVIEW.length(), ids(menu).stream().filter(id -> id.startsWith("damage/digit/")).count());
+        CoreMenu missing = build(Set.of(), true, SKINS, null, SKINS.get(2), false, new Log());
+        assertTrue(ids(missing).contains("wear/zombie"));
+        assertTrue(ids(missing).stream().noneMatch(id -> id.startsWith("damage/")));
+        assertTrue(texts(missing).contains("하트"));
     }
 
     @Test
-    void equipAndUnequipFollowTheSelection() {
+    void theButtonsFollowTheSelection() {
         Log log = new Log();
-        CoreMenu other = DamageSkinMenu.build(glyphs(Set.of()),
-                new DamageSkinMenu.View(true, SKINS, 9, "heart", SKINS.get(0), 0, false), log);
-        click(other, 400, 262);
-        click(other, 330, 262);
-        click(other, 20, 75);
+        CoreMenu other = build(Set.of(), true, SKINS, "heart", SKINS.get(0), false, log);
+        click(other, "장착");
+        click(other, "해제");
+        click(other, "기본");
         assertEquals(List.of("equip breeze", "unequip", "select default"), log.calls);
-
-        CoreMenu on = DamageSkinMenu.build(glyphs(Set.of()),
-                new DamageSkinMenu.View(true, SKINS, 9, "breeze", SKINS.get(0), 0, false), log);
-        assertFalse(clickable(on, 400, 262));
-        CoreMenu nothing = DamageSkinMenu.build(glyphs(Set.of()),
-                new DamageSkinMenu.View(true, SKINS, 9, null, SKINS.get(0), 0, false), log);
-        assertFalse(clickable(nothing, 330, 262), "nothing to unequip");
+        CoreMenu on = build(Set.of(), true, SKINS, "breeze", SKINS.get(0), false, log);
+        assertFalse(texts(on).contains("장착"));
+        assertTrue(clickable(on, "해제"));
+        assertEquals(1, ids(on).stream().filter("wear/worn"::equals).count());
+        assertFalse(texts(build(Set.of(), true, SKINS, null, SKINS.get(0), false, log)).contains("해제"));
     }
 
     @Test
-    void loadingAndEmptyFramesExplainThemselves() {
-        CoreMenu loading = DamageSkinMenu.build(glyphs(Set.of()), new DamageSkinMenu.View(false, List.of(), 9, null, null, 0, false), new Log());
-        assertTrue(texts(loading).containsAll(List.of("데미지 스킨 정보를 불러오는 중입니다", "잠시만 기다려 주십시오")));
-        CoreMenu empty = DamageSkinMenu.build(glyphs(Set.of()), new DamageSkinMenu.View(true, List.of(), 9, null, null, 0, false), new Log());
-        assertTrue(texts(empty).containsAll(List.of("0 / 9개", "보유한 데미지 스킨이 없습니다")));
+    void loadingAndEmptyFramesSaySo() {
+        CoreMenu loading = build(Set.of(), false, List.of(), null, null, false, new Log());
+        assertTrue(texts(loading).contains("데미지 스킨 정보를 불러오는 중입니다"));
+        assertFalse(clickable(loading, "준비 중"));
+        assertTrue(texts(build(Set.of(), true, List.of(), null, null, false, new Log())).containsAll(List.of("0 / 9개", "보유한 데미지 스킨이 없습니다")));
     }
 
     @Test
-    void pickKeepsSelectionThenEquippedThenFirstRow() {
+    void pickKeepsSelectionThenEquippedThenFirst() {
         assertEquals("heart", DamageSkinMenu.pick(SKINS, 0, "heart", "default").id());
         assertEquals("default", DamageSkinMenu.pick(SKINS, 0, null, "default").id());
         assertEquals("breeze", DamageSkinMenu.pick(SKINS, 0, "gone", null).id());

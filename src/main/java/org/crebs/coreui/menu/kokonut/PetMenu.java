@@ -11,36 +11,33 @@ import org.bukkit.entity.Player;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
+import org.crebs.coreui.menu.render.TextWidths;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.crebs.coreui.menu.style.Skin.*;
+
 /**
  * Kokonut_Pets (MCPets fork) pet screen, opened by {@code /펫} and by right-clicking your own pet ({@link Pets}).
  *
- * Left page: the pets you may summon, each row with its grade (fixed per pet kind, Core item rarity), level and state.
- * Right page: name plate (name, grade, icon, nickname, state), 체력 and 경험치 bars, the four modifiers, how far the next level is, auto pickup, the
- * description, the pet's own actions (이름 · 스킨 · 가방 · 탑승 · 신호봉, usable while summoned) and 소환 / 회수.
+ * Left: the pets you may summon, each row with its face, grade (fixed per pet kind, Core item rarity), level and state.
+ * Right: the chosen pet itself, moving ({@link DressingRoom#pet}), between its name on one side and grade, level and state
+ * on the other; under it 체력 and 경험치 bars, the four modifiers, auto pickup, the description, the pet's own actions (이름 ·
+ * 스킨 · 가방 · 탑승 · 신호봉, usable while summoned) and 소환 / 회수.
  * Everything that changes a pet stays in Kokonut_Pets ({@link Catalog}).
- *
- * Layout keeps CoreUi's row rules: no text on y 145..152 (the lower page tiles start at 153 and are drawn later),
- * vanilla item icons on y % 9 == 2.
  */
 public final class PetMenu {
     static final String ID = "kokonut-pets";
     static final int ROWS = 8, DESC_LINES = 2;
     private static final int LEFT = 15, RIGHT = 240, PAGE = 200, TOP = 31, BUTTON_Y = 258, OPTION_Y = 232;
-    private static final int[] ROW_Y = {45, 72, 99, 126, 153, 180, 207, 234};
-    /** Tab icon. Pets use their spawn egg until the pack has per-pet icons ({@code pet/icon/<id>}). */
+    private static final int ROW_Y = 41, ROW_H = 27, GROUND = 149, STATS_Y = 169;
+    /** For a pet whose model is not in the pack (pack/PetGlyphs). */
     static final String ICON = "wolf_spawn_egg";
     private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
     private static final DecimalFormat NUMBER = new DecimalFormat("#,##0.#");
-    private static final TextColor INK = TextColor.color(0x3B2A1A), DIM = TextColor.color(0x7A6446),
-            BODY = TextColor.color(0x5A4630), GREEN = TextColor.color(0x3E7A22), RED = TextColor.color(0xA63A2A),
-            WHITE = TextColor.color(0xFFFFFF), PAPER = TextColor.color(0xF6ECD0), STAMP = TextColor.color(0xFFD86A),
-            HEALTH = TextColor.color(0xE0503C), LOCKED = TextColor.color(0xC9A97E);
 
     enum Status { READY, DEAD, REVOKED }
 
@@ -61,6 +58,15 @@ public final class PetMenu {
                boolean nameable, boolean skins, boolean inventory, boolean mountable, boolean signals) {
         String plain() {
             return PLAIN.serialize(name);
+        }
+
+        /** What the player calls it. */
+        String called() {
+            return nickname == null ? plain() : PLAIN.serialize(nickname);
+        }
+
+        String key() {
+            return org.crebs.coreui.pack.PetGlyphs.key(id);
         }
     }
 
@@ -124,8 +130,7 @@ public final class PetMenu {
     /** False while the book glyphs are not loaded (Kokonut_Pets then opens its chest menu). {@code select} may be null. */
     public static boolean open(CoreUi coreUi, Catalog catalog, Player player, String select) {
         var g = coreUi.getGlyphs().all();
-        if (!g.containsKey("menu/ui/tab") || !g.containsKey("menu/ui/tab_join") || !g.containsKey("dex/ui/bar_100")
-                || !g.containsKey("dex/ui/frame_field") || !g.containsKey("dex/ui/page_0_0")) return false;
+        if (!ready(g, Field.TWO) || !g.containsKey("dex/ui/bar_100") || !g.containsKey("wear/ground")) return false;
         player.playSound(player, Sound.ITEM_BOOK_PAGE_TURN, SoundCategory.MASTER, 0.6f, 1f);
         int page = 0;
         if (select != null) {
@@ -209,7 +214,7 @@ public final class PetMenu {
                         .canCloseWithEscape(true).pause(false)
                         .afterAction(io.papermc.paper.registry.data.dialog.DialogBase.DialogAfterAction.WAIT_FOR_RESPONSE)
                         .body(List.of(io.papermc.paper.registry.data.dialog.body.DialogBody.plainMessage(Component.text(
-                                "펫에게 붙일 이름을 입력하십시오. (최대 " + max + "자)\n비우고 확인하면 이름이 지워집니다."), 240)))
+                                "최대 " + max + "자 · 비우면 이름 삭제"), 240)))
                         .inputs(List.of(io.papermc.paper.registry.data.dialog.input.DialogInput.text("name", Component.text("이름"))
                                 .initial(current.length() > max ? current.substring(0, max) : current).maxLength(max).width(200).build()))
                         .build())
@@ -253,60 +258,44 @@ public final class PetMenu {
     /** One frame; pure apart from the callbacks, so tests and the offline preview can build it with sample data. */
     static CoreMenu build(Map<String, Glyph> g, View v, Actions act) {
         TitleMenu.Canvas c = new TitleMenu.Canvas(g, ID, "펫");
-        for (int col = 0; col < 2; col++) {
-            c.image("dex/ui/page_0_" + col, col * 228, 20);
-            c.image("dex/ui/page_1_" + col, col * 228, 153);
-        }
-        c.image("menu/ui/tab", 16, 0);
-        c.item(ICON, 20, 2);
-        c.text("펫", 38, 6, WHITE);
-        c.image("menu/ui/tab_join", 17, 20);
-        c.image("dex/ui/close", 432, 0);
-        c.click(432, 0, 20, 20, act::close, null);
+        c.chrome(act::close, Tab.open("펫"));
 
         list(c, v, act);
         Pet s = v.selected();
-        if (s == null) {
-            c.centered("펫을 고르면 정보가 보여요", RIGHT, PAGE, 140, DIM);
-            return c.b.build();
+        if (s == null) return c.b.build();
+        stage(c, s);
+        int y = s.stats() == null ? STATS_Y : stats(c, s.stats());
+        if (s.pickup() > 0) {
+            pickup(c, s, y, act);
+            y += 13;
         }
-        plate(c, s);
-        if (s.stats() != null) stats(c, s, act);
-        else if (s.pickup() > 0) {
-            pickup(c, s, 125, act);
-            description(c, s, rows(s, 139));
-        } else description(c, s, rows(s, 125));
+        description(c, s, rows(s, y));
         options(c, s, act);
         main(c, s, act);
         return c.b.build();
     }
 
-    /** Left page: pets with grade, level and state. */
+    /** Left: pets with face, grade, level and state. */
     private static void list(TitleMenu.Canvas c, View v, Actions act) {
         long active = v.pets().stream().filter(Pet::active).count();
         c.text("내 펫", LEFT, TOP, INK);
         c.right(active > 0 ? "소환 " + active + " · 전체 " + v.pets().size() : "전체 " + v.pets().size(), LEFT + PAGE, TOP, DIM);
-        if (v.pets().isEmpty()) {
-            c.centered("아직 함께하는 펫이 없습니다", LEFT, PAGE, 117, DIM);
-            c.centered("펫을 얻으면 여기에 보여요", LEFT, PAGE, 129, DIM);
-        }
+        if (v.pets().isEmpty()) c.centered("아직 함께하는 펫이 없습니다", LEFT, PAGE, 120, DIM);
         int from = v.page() * ROWS;
         for (int i = 0; i < ROWS && from + i < v.pets().size(); i++) {
             Pet pet = v.pets().get(from + i);
-            int y = ROW_Y[i];
-            boolean on = v.selected() != null && v.selected().id().equals(pet.id());
-            c.image(on ? "dex/ui/slot_selected" : "dex/ui/slot_normal", LEFT, y);
-            icon(c, pet, LEFT + 2, y + 2);
-            Component title = pet.nickname() != null ? pet.nickname() : pet.name();
+            int y = ROW_Y + i * ROW_H;
+            if (v.selected() != null && v.selected().id().equals(pet.id())) c.image("skin/row_206_26", LEFT - 6, y);
+            c.image("wear/cell", LEFT, y + 1);
+            if (!DressingRoom.petIcon(c, pet.key(), LEFT, y + 1)) c.item(pet.icon(), LEFT + 4, y + 6);
             String state = state(pet);
-            int stateWidth = org.crebs.coreui.menu.render.TextWidths.width(Component.text(state));
-            c.fitted(PLAIN.serialize(title), LEFT + 25, y + 2, PAGE - 32 - stateWidth, INK);
-            c.right(state, LEFT + PAGE - 2, y + 2, stateColor(pet));
-            int x = LEFT + 25;
-            if (pet.rarity() != null) x += grade(c, pet.rarity(), x, y + 12) + 4;
-            if (pet.stats() != null) c.text(PLAIN.serialize(pet.stats().level()), x, y + 12, DIM);
-            else if (pet.rarity() == null) c.text("일반 펫", x, y + 12, DIM);
-            c.click(LEFT, y, PAGE, 20, p -> act.select(p, pet), HoverEvent.showText(pet.name()));
+            c.fitted(pet.called(), LEFT + 30, y + 4, PAGE - 38 - TextWidths.width(Component.text(state)), INK);
+            c.right(state, LEFT + PAGE - 4, y + 4, stateColor(pet));
+            int x = LEFT + 30;
+            if (pet.rarity() != null) x += c.named(pet.rarity(), PLAIN.serialize(pet.rarity()), x, y + 15, PAGE - 70) + 4;
+            if (pet.stats() != null) c.text(PLAIN.serialize(pet.stats().level()), x, y + 15, DIM);
+            else if (pet.rarity() == null) c.text("일반 펫", x, y + 15, DIM);
+            c.click(LEFT, y, PAGE, 26, p -> act.select(p, pet), HoverEvent.showText(pet.name()));
         }
         int pages = v.pages();
         c.button("paper", 20, "<", LEFT + 132, BUTTON_Y, INK, v.page() > 0 ? p -> act.page(p, v.page() - 1) : null);
@@ -314,53 +303,49 @@ public final class PetMenu {
         c.button("paper", 20, ">", LEFT + 180, BUTTON_Y, INK, v.page() + 1 < pages ? p -> act.page(p, v.page() + 1) : null);
     }
 
-    /** Name plate: species name and grade on top, icon, nickname, state. */
-    private static void plate(TitleMenu.Canvas c, Pet s) {
-        c.image("dex/ui/frame_field", RIGHT, TOP);
-        String tier = s.rarity() == null ? "" : PLAIN.serialize(s.rarity());
-        int tierWidth = tier.isEmpty() ? 0 : org.crebs.coreui.menu.render.TextWidths.width(Component.text(tier)) + 6;
-        c.fitted(s.plain(), RIGHT + 5, TOP + 4, PAGE - 10 - tierWidth, PAPER);
-        if (!tier.isEmpty()) {
-            int width = org.crebs.coreui.menu.render.TextWidths.width(Component.text(tier)) + 4;
-            grade(c, s.rarity(), RIGHT + PAGE - 5 - width, TOP + 4);
+    /** The pet on its stage, its name to the left and what it is to the right. */
+    private static void stage(TitleMenu.Canvas c, Pet s) {
+        if (!DressingRoom.pet(c, s.key(), GROUND)) {
+            c.image("wear/ground", RIGHT, GROUND - 13);
+            c.item(s.icon(), RIGHT + (PAGE - 16) / 2, GROUND - 14);
         }
-        icon(c, s, RIGHT + (PAGE - 16) / 2, 65);
-        if (s.nickname() != null) {
-            String nick = PLAIN.serialize(s.nickname());
-            c.centered("\"" + nick + "\"", RIGHT, PAGE, 88, PAPER);
+        Component name = TextWidths.big(Component.text(s.called(), INK));
+        if (TextWidths.width(name) > PAGE - 50) name = Component.text(TitleMenu.Canvas.cut(s.called(), PAGE - 50), INK);
+        c.label(name, RIGHT, 27, PAGE);
+        if (s.nickname() != null) c.fitted(s.plain(), RIGHT, 46, 70, DIM);
+        int y = TOP;
+        if (s.rarity() != null) {
+            String grade = PLAIN.serialize(s.rarity());
+            c.named(s.rarity(), grade, RIGHT + PAGE - Math.min(60, TextWidths.width(s.rarity())), y, 60);
+            y += 12;
         }
-        c.centered(state(s), RIGHT, PAGE, 101, s.status() != Status.READY ? HEALTH : s.active() ? STAMP : PAPER);
+        if (s.stats() != null) {
+            c.right(PLAIN.serialize(s.stats().level()), RIGHT + PAGE, y, INK);
+            y += 12;
+        }
+        c.right(state(s), RIGHT + PAGE, y, stateColor(s));
     }
 
-    /** 체력 and 경험치 bars, modifiers, next tier, description. */
-    private static void stats(TitleMenu.Canvas c, Pet s, Actions act) {
-        Stats st = s.stats();
-        c.text("체력", RIGHT, 125, DIM);
-        bar(c, RIGHT + 34, 126, st.maxHealth() <= 0 ? 0 : st.health() / st.maxHealth(), HEALTH);
-        c.right(NUMBER.format(Math.floor(st.health())) + " / " + NUMBER.format(st.maxHealth()), RIGHT + PAGE, 125, INK);
+    /** 체력 and 경험치 bars and the four modifiers side by side; returns the next free line. */
+    private static int stats(TitleMenu.Canvas c, Stats st) {
+        int y = STATS_Y;
+        c.text("체력", RIGHT, y, DIM);
+        bar(c, RIGHT + 34, y + 1, st.maxHealth() <= 0 ? 0 : st.health() / st.maxHealth(), RED);
+        c.right(NUMBER.format(Math.floor(st.health())) + " / " + NUMBER.format(st.maxHealth()), RIGHT + PAGE, y, INK);
 
         double span = st.levelEnd() - st.levelStart();
         double xp = st.maxLevel() ? 1 : span <= 0 ? 0 : (st.experience() - st.levelStart()) / span;
-        c.text("경험치", RIGHT, 137, DIM);
-        bar(c, RIGHT + 34, 138, xp, null);
-        c.right(st.maxLevel() ? "최고 레벨" : NUMBER.format(Math.floor(st.experience())) + " / " + NUMBER.format(st.levelEnd()), RIGHT + PAGE, 137, INK);
+        y += 11;
+        c.text("경험치", RIGHT, y, DIM);
+        bar(c, RIGHT + 34, y + 1, xp, null);
+        c.right(st.maxLevel() ? "최고 레벨" : NUMBER.format(Math.floor(st.experience())) + " / " + NUMBER.format(st.levelEnd()), RIGHT + PAGE, y, INK);
 
-        modifier(c, "공격", st.damage(), RIGHT, 153);
-        modifier(c, "방어", st.resistance(), RIGHT + 100, 153);
-        modifier(c, "힘", st.power(), RIGHT, 165);
-        c.text("회복", RIGHT + 100, 165, DIM);
-        c.text(NUMBER.format(st.regeneration()) + " /초", RIGHT + 134, 165, st.regeneration() > 0 ? GREEN : INK);
-
-        String level = PLAIN.serialize(st.level());
-        if (st.maxLevel()) c.text(level + " · 최고 레벨에 도달했습니다", RIGHT, 179, BODY);
-        else {
-            String next = PLAIN.serialize(st.next());
-            c.fitted(level + " · " + next + "까지 " + NUMBER.format(Math.max(0, Math.ceil(st.levelEnd() - st.experience()))) + " XP", RIGHT, 179, PAGE, BODY);
-        }
-        if (s.pickup() > 0) {
-            pickup(c, s, 193, act);
-            description(c, s, rows(s, 207));
-        } else description(c, s, rows(s, 193));
+        y += 14;
+        modifier(c, "공격", percent(st.damage()), st.damage(), RIGHT, y);
+        modifier(c, "방어", percent(st.resistance()), st.resistance(), RIGHT + 50, y);
+        modifier(c, "힘", percent(st.power()), st.power(), RIGHT + 100, y);
+        modifier(c, "회복", NUMBER.format(st.regeneration()) + " /초", st.regeneration(), RIGHT + 150, y);
+        return y + 25;
     }
 
     /** 자동 줍기 row; the whole row opens the pickup settings. */
@@ -372,9 +357,14 @@ public final class PetMenu {
                 HoverEvent.showText(Component.text("줍기 모드와 아이템 목록 설정", WHITE)));
     }
 
-    private static void modifier(TitleMenu.Canvas c, String label, int percent, int x, int y) {
+    private static String percent(int value) {
+        return (value > 0 ? "+" : "") + value + "%";
+    }
+
+    /** What it raises over by how much. */
+    private static void modifier(TitleMenu.Canvas c, String label, String value, double amount, int x, int y) {
         c.text(label, x, y, DIM);
-        c.text((percent > 0 ? "+" : "") + percent + "%", x + 34, y, percent > 0 ? GREEN : percent < 0 ? RED : INK);
+        c.text(value, x, y + 11, amount > 0 ? GREEN : amount < 0 ? RED : INK);
     }
 
     /** A 100 px bar: {@code ratio} of 98 px filled with the skill XP pieces, multiplied by {@code tint} when set. */
@@ -399,7 +389,8 @@ public final class PetMenu {
     private static void description(TitleMenu.Canvas c, Pet s, int[] rows) {
         List<Component> lines = new ArrayList<>();
         for (Component line : s.description()) if (!PLAIN.serialize(line).isBlank()) lines.add(line);
-        if (lines.isEmpty()) return;
+        if (rows.length == 0 && !lines.isEmpty()) c.click(RIGHT, GROUND - 90, PAGE, 100, p -> { }, tooltip(s));  // no room: over the pet
+        if (lines.isEmpty() || rows.length == 0) return;
         int shown = Math.min(rows.length, lines.size());
         for (int i = 0; i < shown; i++) {
             Component line = lines.get(i);
@@ -421,12 +412,12 @@ public final class PetMenu {
         return optionCount(s) > 3;
     }
 
-    /** Description rows from {@code first} down to the buttons (12 px apart, skipping the y 145..152 band). */
+    /** Description rows from {@code first} down to the buttons (12 px apart, never at y % 9 == 8: the client clips text there). */
     static int[] rows(Pet s, int first) {
         int last = wrapped(s) ? OPTION_Y - 12 : BUTTON_Y - 14;
         java.util.List<Integer> rows = new java.util.ArrayList<>();
         for (int y = first; y <= last; y += 12) {
-            if (y > 144 && y < 153) y = 153;
+            if (y % 9 == 8) y++;
             if (y <= last) rows.add(y);
         }
         return rows.stream().mapToInt(Integer::intValue).toArray();
@@ -438,7 +429,7 @@ public final class PetMenu {
         for (Option option : Option.values()) {
             if (!option.has(s)) continue;
             boolean usable = s.active();
-            c.button(usable ? "paper" : "dark", 36, option.label, x, y, usable ? INK : LOCKED,
+            c.button(usable ? "paper" : "off", 36, option.label, x, y, usable ? INK : DIM,
                     usable ? p -> act.option(p, s, option) : null);
             if (!usable) c.click(x, y, 36, 20, p -> { },
                     HoverEvent.showText(Component.text("펫을 소환하면 쓸 수 있습니다", WHITE)));
@@ -457,17 +448,6 @@ public final class PetMenu {
             if (s.status() != Status.READY) c.button("off", w, state(s), RIGHT + PAGE - w, BUTTON_Y, DIM, null);
             else c.button("green", w, "소환하기", RIGHT + PAGE - w, BUTTON_Y, WHITE, p -> act.summon(p, s));
         }
-    }
-
-    /** The grade label in its rarity colour on a dark tag (light rarity colours are unreadable on parchment). */
-    private static int grade(TitleMenu.Canvas c, Component rarity, int x, int y) {
-        return c.tagged(rarity, PLAIN.serialize(rarity), x, y, PAGE - 30);
-    }
-
-    /** Per-pet icon from the pack when present, else the pet's spawn egg. */
-    private static void icon(TitleMenu.Canvas c, Pet pet, int x, int y) {
-        if (c.g.containsKey("pet/icon/" + pet.id())) c.image("pet/icon/" + pet.id(), x, y);
-        else c.item(pet.icon(), x, y);
     }
 
     /** Full name and description. */

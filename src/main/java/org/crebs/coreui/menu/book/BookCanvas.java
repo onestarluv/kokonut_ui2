@@ -10,6 +10,7 @@ import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.CoreMenuBuilder;
 import org.crebs.coreui.menu.quest.QuestCatalog.Reward;
 import org.crebs.coreui.menu.render.TextWidths;
+import org.crebs.coreui.menu.style.Skin;
 import org.crebs.coreui.menu.style.ThemeColour;
 
 import java.text.DecimalFormat;
@@ -19,55 +20,52 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * One book-layout frame under construction (quest journal, NPC quests, village): the book chrome and the helpers
- * the mailbox and shop canvases use,
- * plus dex progress bars and reward slots. Vanilla item icons sit at y % 9 == 2. Nothing may start at y 145..152
- * and reach past y 153: the lower book tiles start there and are painted later, so they cover it (that is what
- * clipped "보상" and the shop's old "받는 개수" row).
+ * One two-page frame under construction in the shared look ({@link Skin}): the shop, quests, village, dex, gem, skill and
+ * travel screens. Vanilla item icons sit at y % 9 == 2. Nothing may cross a seam of the field ({@link Skin.Field}): the
+ * lower tiles are painted later and would cover it. A label's y must not be at y % 9 == 8 (the client clips it there).
  */
 public final class BookCanvas {
-    public static final int WIDTH = 480, HEIGHT = 292, LEFT = 15, RIGHT = 240, PAGE = 200, TOP = 31, BUTTON_Y = 258;
-    public static final TextColor INK = TextColor.color(0x3B2A1A), DIM = TextColor.color(0x7A6446),
-            BODY = TextColor.color(0x5A4630), GREEN = TextColor.color(0x3E7A22), RED = TextColor.color(0xA83A2A),
-            WHITE = TextColor.color(0xFFFFFF), PAPER = TextColor.color(0xF6ECD0);
+    public static final int WIDTH = Skin.WIDTH, HEIGHT = Skin.HEIGHT, LEFT = 15, RIGHT = 240, PAGE = 200, TOP = 31, BUTTON_Y = 258;
+    public static final TextColor INK = Skin.INK, DIM = Skin.DIM, BODY = Skin.BODY, GREEN = Skin.GREEN, RED = Skin.RED,
+            ACCENT = Skin.ACCENT, GOLD = Skin.GOLD, WHITE = Skin.INK;
     public static final DecimalFormat NUMBER = new DecimalFormat("#,##0");
 
     public final Map<String, Glyph> g;
     public final CoreMenuBuilder b;
     int ids;
 
+    private final int width;
+
     public BookCanvas(Map<String, Glyph> g, String id, String title) {
-        this(g, id, title, HEIGHT);
+        this(g, id, title, WIDTH, HEIGHT);
     }
 
-    /** A frame {@code height} px tall (the book's own art is {@link #HEIGHT}; taller menus draw their own pages). */
-    public BookCanvas(Map<String, Glyph> g, String id, String title, int height) {
+    /** A frame of another size (the shop, the scrolled skill sheet). */
+    public BookCanvas(Map<String, Glyph> g, String id, String title, int width, int height) {
         this.g = g;
-        this.b = CoreMenu.builder(id).title(Component.text(title)).theme(ThemeColour.DARK).noBackground().size(WIDTH, height);
+        this.width = width;
+        this.b = CoreMenu.builder(id).title(Component.text(title)).theme(ThemeColour.DARK).noBackground().size(width, height);
     }
 
-    /** The book's four page tiles (the lower ones start at y 153 and are painted after everything above). */
-    public void pages() {
-        for (int col = 0; col < 2; col++) {
-            image("dex/ui/page_0_" + col, col * 228, 20);
-            image("dex/ui/page_1_" + col, col * 228, 153);
-        }
+    /** The dark two-page field, the title line (the open screen's name, then the others) and the close cross. */
+    public void chrome(Consumer<Player> close, Skin.Tab... tabs) {
+        chrome(Skin.Field.TWO, close, tabs);
     }
 
-    /** Book, title tab (icon glyph or vanilla item) joined to the book, close button. */
-    public void chrome(String title, String iconGlyph, String iconItem, Consumer<Player> close) {
-        pages();
-        image("menu/ui/tab", 16, 0);
-        if (iconGlyph != null) image(iconGlyph, 20, 2);
-        else item(iconItem, 20, 2);
-        text(title, 38, 6, WHITE);
-        image("menu/ui/tab_join", 17, 20);
-        close(close);
+    public void chrome(Skin.Field field, Consumer<Player> close, Skin.Tab... tabs) {
+        Skin.field(b, g, field);
+        Skin.tabs(b, LEFT, List.of(tabs));
+        Skin.close(b, g, RIGHT + PAGE, close);
     }
 
-    public void close(Consumer<Player> close) {
-        image("dex/ui/close", 432, 0);
-        click(432, 0, 20, 20, close, null);
+    /** The chosen row's background, see {@link Skin#picked}. */
+    public void picked(int x, int y) {
+        Skin.picked(b, g, "img" + ids++, x, y);
+    }
+
+    /** An accent line {@code width} px long (3 px high), from the bars' pieces. */
+    public void fill(int x, int y, int width) {
+        for (int piece = 64; piece >= 1; piece /= 2) for (; width >= piece; width -= piece, x += piece) image("dex/ui/fill_" + piece, x, y);
     }
 
     public CoreMenu build() {
@@ -76,6 +74,17 @@ public final class BookCanvas {
 
     public void image(String id, int x, int y) {
         b.glyph("img" + ids++, Objects.requireNonNull(g.get(id), "missing glyph " + id)).position(x, y).add();
+    }
+
+    /** {@code tint} multiplies the image colours; a dark one turns an item into a silhouette. */
+    public void image(String id, int x, int y, TextColor tint) {
+        var element = b.glyph("img" + ids++, Objects.requireNonNull(g.get(id), "missing glyph " + id)).position(x, y);
+        if (tint != null) element.tint(tint);
+        element.add();
+    }
+
+    public void label(Component text, int x, int y) {
+        b.label("txt" + ids++, text).position(x, y).size(Math.max(1, Math.min(TextWidths.width(text), width - x)), 9).add();
     }
 
     /** Vanilla item icon at offset-2 position, or the "?" icon when there is none. */
@@ -168,7 +177,14 @@ public final class BookCanvas {
 
     public void text(String value, int x, int y, TextColor color) {
         Component text = Component.text(value, color);
-        b.label("txt" + ids++, text).position(x, y).size(Math.max(1, Math.min(TextWidths.width(text), WIDTH - x)), 9).add();
+        b.label("txt" + ids++, text).position(x, y).size(Math.max(1, Math.min(TextWidths.width(text), width - x)), 9).add();
+    }
+
+    /** Text at twice the size (13.5 px high letters from {@code y}); at the normal size when it is wider than {@code max}. */
+    public void big(String value, int x, int y, int max, TextColor color) {
+        Component text = TextWidths.big(value, color);
+        if (TextWidths.width(text) <= max) label(text, x, y);
+        else fitted(value, x, y + 4, max, color);
     }
 
     public void fitted(String value, int x, int y, int max, TextColor color) {
@@ -194,14 +210,14 @@ public final class BookCanvas {
 
     public void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick) {
         image("dex/ui/btn_" + kind + "_" + width, x, y);
-        centered(label, x, width, y + 6, color);
+        centered(label, x, width, y + 6, onClick == null && kind.equals("paper") ? DIM : Skin.on(kind, color));
         if (onClick != null) click(x, y, width, 20, onClick, null, true);
     }
 
     /** A button whose explanation shows on mouse-over; a disabled button ({@code onClick} null) still shows it. */
     public void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick, String hover) {
         image("dex/ui/btn_" + kind + "_" + width, x, y);
-        centered(label, x, width, y + 6, color);
+        centered(label, x, width, y + 6, Skin.on(kind, color));
         click(x, y, width, 20, onClick != null ? onClick : p -> { }, hover == null ? null : HoverEvent.showText(Component.text(hover)), onClick != null);
     }
 }

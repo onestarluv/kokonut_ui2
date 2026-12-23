@@ -2757,6 +2757,6 @@ vanilla:
   dex/rule:
     texture: coreui:dex/rule.png
     width: 200
-    height: 2
+    height: 8
     ascent: 8
     advance: 201

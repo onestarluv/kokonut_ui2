@@ -2,9 +2,11 @@ package org.crebs.coreui.menu.kokonut;
 
 import kr.gomsv.kokonutCore.api.currency.CurrencyChangeContext;
 import kr.gomsv.kokonutCore.api.util.CurrencyUtil;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.crebs.coreui.CoreUi;
+import org.crebs.coreui.menu.skill.SkillResetPayment;
+import org.crebs.coreui.menu.skill.SkillResetPayment.Outcome;
+import org.crebs.coreui.menu.skill.SkillResetPayment.Status;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -13,39 +15,45 @@ import java.util.function.Consumer;
 import java.util.logging.Level;
 
 /**
- * The 숙련도 reset fee (kokonut) through Kokonut-Core's currency API. Core's take/add hit the database, so they run
- * off the main thread ({@link ShopTrades#async}); Core refuses when the balance is short. Only load this class after
- * confirming Kokonut-Core is enabled.
+ * The 숙련도 reset fee (kokonut) through Kokonut-Core's currency API. Payment, save and refund run together off the
+ * main thread ({@link ShopTrades#async}), so a player who leaves or a server that stops between them does not lose the
+ * fee to a callback that never ran. Only load this class after confirming Kokonut-Core is enabled.
  */
 public final class SkillResets {
-    /** Players whose payment is in flight (a second click waits for the first). */
+    /** Main thread: players whose reset is in flight (a second click waits for the first). */
     private static final Set<UUID> BUSY = new HashSet<>();
 
     private SkillResets() {
     }
 
-    public enum Result { PAID, SHORT, ERROR, BUSY }
-
-    /** Takes {@code kokonut} for resetting {@code skill}; {@code then} runs on the main thread. */
-    public static void charge(CoreUi plugin, Player player, long kokonut, String skill, Consumer<Result> then) {
+    /**
+     * Takes {@code kokonut} and runs {@code save} (off the main thread); the fee goes back when it fails. {@code then}
+     * runs on the main thread; it is not called when a reset of this player is already running.
+     */
+    public static void reset(CoreUi plugin, Player player, long kokonut, String skill, SkillResetPayment.Save save,
+                             Consumer<Outcome> then) {
         UUID id = player.getUniqueId();
-        if (!BUSY.add(id)) { then.accept(Result.BUSY); return; }
-        var context = new CurrencyChangeContext("skill:reset", skill + " 숙련도 초기화", id);
-        ShopTrades.async(plugin, () -> CurrencyUtil.takeKokonut(id, kokonut, context), (paid, error) -> {
-            BUSY.remove(id);
-            then.accept(error != null ? Result.ERROR : Boolean.TRUE.equals(paid) ? Result.PAID : Result.SHORT);
-        });
-    }
-
-    /** Gives the fee back (the reset did not happen). */
-    public static void refund(CoreUi plugin, UUID id, long kokonut, String skill) {
-        var context = new CurrencyChangeContext("skill:reset", skill + " 숙련도 초기화 환불 (초기화 전 취소)", id);
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try {
-                CurrencyUtil.addKokonut(id, kokonut, context);
-            } catch (RuntimeException failure) {
-                plugin.getLogger().log(Level.SEVERE, "Skill reset refund failed for " + id + ": kokonut " + kokonut, failure);
+        if (!BUSY.add(id)) return;
+        var wallet = new SkillResetPayment.Wallet() {
+            public boolean take() {
+                return CurrencyUtil.takeKokonut(id, kokonut, new CurrencyChangeContext("skill:reset", skill + " 숙련도 초기화", id));
             }
+            public void refund(String reason) {
+                CurrencyUtil.addKokonut(id, kokonut,
+                        new CurrencyChangeContext("skill:reset", skill + " 숙련도 초기화 환불 (" + reason + ")", id));
+            }
+        };
+        ShopTrades.async(plugin, () -> {
+            Outcome outcome = SkillResetPayment.run(wallet, save);
+            if (outcome.error() != null) {
+                plugin.getLogger().log(Level.SEVERE, "Skill reset " + outcome.status() + " for " + id + " (" + skill + ", "
+                        + kokonut + " kokonut)" + (outcome.status() == Status.REFUND_FAILED ? ": give the fee back by hand" : ""),
+                        outcome.error());
+            }
+            return outcome;
+        }, (outcome, error) -> {
+            BUSY.remove(id);
+            then.accept(error == null ? outcome : new Outcome(Status.PAY_FAILED, 0, error));
         });
     }
 }

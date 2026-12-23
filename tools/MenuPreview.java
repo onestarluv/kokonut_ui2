@@ -5,6 +5,7 @@ import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.element.GlyphElement;
 import org.crebs.coreui.menu.element.HotspotElement;
 import org.crebs.coreui.menu.element.LabelElement;
+import org.crebs.coreui.menu.element.MenuElement;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -33,7 +34,7 @@ public class MenuPreview {
     static final Map<String, String> VANILLA = new HashMap<>();
     static final Map<String, Integer> HEIGHTS = new HashMap<>(), VANILLA_HEIGHT = new HashMap<>();
     static ZipFile client;
-    static Font font;
+    static Font font, boldFont;
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void main(String[] args) throws Exception {
@@ -42,7 +43,10 @@ public class MenuPreview {
         boolean hotspots = args.length > 2 && args[2].equals("hotspots");
         readYaml();
         try (InputStream in = Files.newInputStream(RES.resolve("resource-pack/assets/coreui/font/galmuri11.ttf"))) {
-            font = Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(8f * SCALE);
+            font = Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(7.5f * SCALE);
+        }
+        try (InputStream in = Files.newInputStream(RES.resolve("resource-pack/assets/coreui/font/galmuri11_bold.ttf"))) {
+            boldFont = Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(7.5f * SCALE);
         }
         Map<String, Glyph> glyphs = new HashMap<>() {
             @Override public Glyph get(Object key) { return glyph((String) key); }
@@ -50,6 +54,10 @@ public class MenuPreview {
         };
         if (List.of(args).contains("smithy")) {  // only the blacksmith: smithy-preview-*.png (needs the Kokonut-Core jar)
             smithy(glyphs, out.replace("shop-preview", "smithy-preview"), hotspots);
+            return;
+        }
+        if (List.of(args).contains("main")) {  // only the main menu: main-preview-*.png
+            mainMenu(glyphs, out.replace("shop-preview", "main-preview"), hotspots);
             return;
         }
         if (List.of(args).contains("settings")) {  // only the settings screen: settings-preview-*.png
@@ -72,6 +80,10 @@ public class MenuPreview {
             waystone(glyphs, out.replace("shop-preview", "waystone-preview"), hotspots);
             return;
         }
+        if (List.of(args).contains("dex")) {  // only the item dex: dex-preview-*.png
+            dex(glyphs, out.replace("shop-preview", "dex-preview"), hotspots);
+            return;
+        }
         if (List.of(args).contains("travel")) {  // only the server travel screens: travel-preview-*.png
             travel(glyphs, out.replace("shop-preview", "travel-preview"), hotspots);
             return;
@@ -86,6 +98,14 @@ public class MenuPreview {
         }
         if (List.of(args).contains("pet")) {  // only the pet screens: pet-preview-*.png
             pet(glyphs, out.replace("shop-preview", "pet-preview"), hotspots);
+            return;
+        }
+        if (List.of(args).contains("mail")) {  // only the mailbox: mail-preview.png
+            mail(glyphs, out, hotspots);
+            return;
+        }
+        if (List.of(args).contains("wear")) {  // only the four 꾸미기 screens, without the moving character: wear-preview-*.png
+            for (var e : wear(glyphs).entrySet()) render(e.getValue(), hotspots, new File(out.replace("shop-preview", "wear-preview") + "-" + e.getKey() + ".png"));
             return;
         }
         if (List.of(args).contains("skill")) {  // only the skill screens: skill-preview-*.png
@@ -117,12 +137,15 @@ public class MenuPreview {
                 {"buy-search", buyShop, newState.newInstance("ㅂㅅ", 0, null, 1), purse},
                 {"buy-short", buyShop, newState.newInstance("", 0, "kiwi_sapling#3", 1), poor},
         };
+        onSale = true;
         for (Object[] f : frames) {
             CoreMenu m = (CoreMenu) build.invoke(null, glyphs, f[1], f[2], f[3], noop);
             String file = out + "-" + f[0] + ".png";
             render(m, hotspots, new File(file));
             System.out.println("wrote " + file + " (" + m.getElements().size() + " elements)");
         }
+
+        onSale = false;
 
         // Quest journal (QuestMenu) and NPC offer (QuestOfferMenu) with the sample catalog: quest-preview-*.png.
         Class<?> qCatalog = Class.forName("org.crebs.coreui.menu.quest.QuestCatalog");
@@ -145,6 +168,7 @@ public class MenuPreview {
         Object[][] journal = {
                 {"journal", newJState.newInstance(active, 0, "crystal")},
                 {"journal-complete", newJState.newInstance(active, 0, "cellar")},
+                {"journal-offered", newJState.newInstance(Enum.valueOf((Class) qStatus, "OFFERED"), 0, "letter")},
                 {"journal-done", newJState.newInstance(done, 0, "first")},
         };
         for (Object[] f : journal) {
@@ -172,9 +196,46 @@ public class MenuPreview {
             render(m, hotspots, new File(file));
             System.out.println("wrote " + file + " (" + m.getElements().size() + " elements)");
         }
+        // 마을 tab of the journal (VillageQuestMenu): quest-preview-village*.png.
+        Class<?> qProgress = Class.forName("kr.gomsv.kokonutCore.api.village.VillageQuestService$Progress");
+        Method vqBuild = Arrays.stream(Class.forName("org.crebs.coreui.menu.quest.VillageQuestMenu").getDeclaredMethods())
+                .filter(m -> m.getName().equals("build")).findFirst().orElseThrow();
+        vqBuild.setAccessible(true);
+        for (boolean finished : new boolean[]{false, true}) {
+            Object village = qProgress.getDeclaredConstructors()[0].newInstance(1L, finished ? List.of(99999, 99999, 99999) : List.of(40, 99999, 0), finished, 500L);
+            CoreMenu m = (CoreMenu) vqBuild.invoke(null, glyphs, village, "", true, false, finished,
+                    (java.util.function.Consumer<Object>) x -> { }, (java.util.function.Consumer<Object>) x -> { }, (java.util.function.IntConsumer) x -> { },
+                    (java.util.function.BiConsumer<Object, Object>) (x, y) -> { });
+            render(m, hotspots, new File(questOut + "-village" + (finished ? "-done" : "") + ".png"));
+        }
         village(glyphs, out.replace("shop-preview", "village-preview"), hotspots);
-        colorNick(glyphs, out.replace("shop-preview", "colornick-preview"), hotspots);
         gem(glyphs, out.replace("shop-preview", "gem-preview"), hotspots);
+    }
+
+    /** Item dex (sample data): dex-preview-{ore,fish,missing,search,reward}.png. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void dex(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+        String pkg = "org.crebs.coreui.menu.dex.";
+        Class<?> menu = Class.forName(pkg + "ItemDexMenu"), state = Class.forName(pkg + "ItemDexMenu$State"),
+                view = Class.forName(pkg + "ItemDexMenu$View"), actions = Class.forName(pkg + "ItemDexMenu$Actions"), catalog = Class.forName(pkg + "DexCatalog");
+        Constructor<?> newState = state.getDeclaredConstructors()[0];
+        newState.setAccessible(true);
+        Method build = menu.getDeclaredMethod("build", Map.class, catalog, state, actions);
+        build.setAccessible(true);
+        Object noop = Proxy.newProxyInstance(menu.getClassLoader(), new Class<?>[]{actions}, (p, m, a) -> null);
+        Object data = catalog.getMethod("sample").invoke(null), items = Enum.valueOf((Class) view, "DEX"), rewards = Enum.valueOf((Class) view, "REWARD");
+        Object[][] frames = {
+                {"ore", newState.newInstance(items, "ore", "amethyst_shard", false, "", 0, Set.of())},
+                {"fish", newState.newInstance(items, "fish", "uncommon_01", false, "", 1, Set.of())},
+                {"missing", newState.newInstance(items, "ore", "diamond", true, "", 0, Set.of())},
+                {"search", newState.newInstance(items, "fish", "common_01", false, "강", 0, Set.of())},
+                {"reward", newState.newInstance(rewards, "fish", "common_01", false, "", 0, Set.of())},
+        };
+        for (Object[] f : frames) {
+            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, data, f[1], noop);
+            render(m, hotspots, new File(out + "-" + f[0] + ".png"));
+            System.out.println("wrote " + out + "-" + f[0] + ".png (" + m.getElements().size() + " elements)");
+        }
     }
 
     /** Settings screen with every setting on, then off: settings-preview-on|off.png. */
@@ -183,7 +244,7 @@ public class MenuPreview {
         Class<?> actions = Class.forName("org.crebs.coreui.menu.kokonut.SettingsMenu$Actions");
         Class<?> visual = Class.forName("org.crebs.coreui.menu.kokonut.SettingsMenu$Visual");
         Class<?> entry = Class.forName("org.crebs.coreui.menu.kokonut.VisualEffects$Entry");
-        Method build = menu.getDeclaredMethod("build", Map.class, java.util.function.Predicate.class, visual, actions);
+        Method build = menu.getDeclaredMethod("build", Map.class, java.util.function.Predicate.class, visual, int.class, actions);
         Method buildVisual = menu.getDeclaredMethod("buildVisual", Map.class, visual, int.class, actions);
         build.setAccessible(true);
         buildVisual.setAccessible(true);
@@ -212,10 +273,12 @@ public class MenuPreview {
         Object v = newVisual.newInstance(entries, states, true);
         for (boolean on : new boolean[]{true, false}) {
             java.util.function.Predicate<Object> value = s -> on;
-            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, value, v, noop);
-            String name = out + "-" + (on ? "on" : "off") + ".png";
-            render(m, hotspots, new File(name));
-            System.out.println("wrote " + name + " (" + m.getElements().size() + " elements)");
+            for (int page = 0; page < 2; page++) {
+                CoreMenu m = (CoreMenu) build.invoke(null, glyphs, value, v, page, noop);
+                String name = out + "-" + (on ? "on" : "off") + (page == 0 ? "" : "-" + (page + 1)) + ".png";
+                render(m, hotspots, new File(name));
+                System.out.println("wrote " + name + " (" + m.getElements().size() + " elements)");
+            }
         }
         for (int page = 0; page < 3; page++) {
             CoreMenu m = (CoreMenu) buildVisual.invoke(null, glyphs, v, page, noop);
@@ -615,54 +678,67 @@ public class MenuPreview {
         }
     }
 
-    /** Title screen with its 색 닉네임 tab and the tab's own screen: colornick-preview-*.png (needs the Kokonut-Core jar). */
-    static void colorNick(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+    /**
+     * The four 꾸미기 screens with sample data, by picture name. The character, its target and the trails are drawn by the
+     * text shader: {@code SmithyFxPreview wear} adds them.
+     */
+    static Map<String, CoreMenu> wear(Map<String, Glyph> glyphs) throws Exception {
+        String pkg = "org.crebs.coreui.menu.kokonut.";
+        Map<String, CoreMenu> out = new LinkedHashMap<>();
+        // The client's own skins (-Dskin of SmithyFxPreview): a UUID whose default skin has the same model.
+        var head = net.kyori.adventure.text.object.ObjectContents.playerHead().id(new UUID(0, System.getProperty("skin", "wide/noor").startsWith("slim") ? 1 : 9)).build();
+
+        Method titleOf = Class.forName(pkg + "TitleMenu$Title").getDeclaredMethod("of", long.class, String.class, String.class);
+        titleOf.setAccessible(true);
+        String[][] sample = {{"<gold>코코넛 수집가", "코코넛을 100개 모았습니다."}, {"<aqua>첫 발걸음", "서버에 처음 접속했습니다."},
+                {"<gradient:#ff8fb8:#ffd36b>벚꽃길 산책자", "벚꽃이 피는 봄날\n마을 길을 함께 걸었습니다."}, {"<green>묘목지기", "묘목을 50그루 심었습니다."},
+                {"<dark_blue>심해 낚시꾼", "깊은 바다에서 전설 물고기를 낚았습니다."}, {"<gradient:#7de2ff:#a98bff>별을 줍는 사람", ""},
+                {"<red><bold>불꽃 대장장이", "강화를 20번 성공했습니다."}, {"<light_purple>악보 수집가", "악보를 30장 모았습니다."}, {"<yellow>새벽 농부", "해가 뜨기 전에 수확했습니다."}};
+        List<Object> titles = new ArrayList<>();
+        for (int i = 0; i < sample.length; i++) titles.add(titleOf.invoke(null, (long) i * 7 + 1, sample[i][0], sample[i][1]));
+        out.put("title", frame(pkg + "TitleMenu", glyphs, open(pkg + "TitleMenu$View")
+                .newInstance(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize("<gradient:#7de2ff:#a98bff>핑퐁"), head, true, false, titles, titles, 1L, titles.get(2), 0, "", true, true, true)));
+        out.put("title-dark", frame(pkg + "TitleMenu", glyphs, open(pkg + "TitleMenu$View")
+                .newInstance(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize("<dark_blue>핑퐁"), head, true, false, titles, titles, 29L, titles.get(4), 0, "", true, true, true)));
+        out.put("title-bold", frame(pkg + "TitleMenu", glyphs, open(pkg + "TitleMenu$View")
+                .newInstance(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize("<gold>가나다라마바사아"), head, true, false, titles, titles, 1L, titles.get(6), 0, "", true, true, true)));
+        out.put("title-empty", frame(pkg + "TitleMenu", glyphs, open(pkg + "TitleMenu$View")
+                .newInstance(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize("핑퐁"), head, true, false, List.of(), List.of(), null, null, 0, "", true, true, true)));
+
         Class<?> nick = Class.forName("kr.gomsv.kokonutCore.api.nickname.NickColor");
         Method byId = nick.getMethod("byId", String.class);
-        Class<?> menu = Class.forName("org.crebs.coreui.menu.kokonut.ColorNickMenu");
-        Class<?> view = Class.forName("org.crebs.coreui.menu.kokonut.ColorNickMenu$View");
-        Class<?> actions = Class.forName("org.crebs.coreui.menu.kokonut.ColorNickMenu$Actions");
-        Constructor<?> newView = view.getDeclaredConstructors()[0];
-        newView.setAccessible(true);
-        Method build = menu.getDeclaredMethod("build", Map.class, view, actions);
-        build.setAccessible(true);
-        Object noop = Proxy.newProxyInstance(menu.getClassLoader(), new Class<?>[]{actions}, (p, m, a) -> null);
         List<?> all = (List<?>) nick.getField("ALL").get(null);
-        Object aqua = byId.invoke(null, "aqua"), gold = byId.invoke(null, "gold"), yellow = byId.invoke(null, "yellow"),
-                hex = byId.invoke(null, "ff7200"), grad = byId.invoke(null, "gradient5");
-        Object[][] frames = {
-                {"list", newView.newInstance("핑퐁", null, null, true, false, all, gold, gold, 0)},
-                {"page2", newView.newInstance("핑퐁", null, null, true, false, all, gold, aqua, 1)},
-                {"hex", newView.newInstance("핑퐁", null, null, true, false, all, hex, hex, 2)},
-                {"gradient", newView.newInstance("핑퐁", null, null, true, false, all, grad, grad, 4)},
-                {"few", newView.newInstance("핑퐁", null, null, true, false, List.of(gold, aqua, yellow), null, yellow, 0)},
-                {"empty", newView.newInstance("핑퐁", null, null, true, false, List.of(), null, null, 0)},
-        };
-        for (Object[] f : frames) {
-            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, f[1], noop);
-            render(m, hotspots, new File(out + "-" + f[0] + ".png"));
-            System.out.println("wrote " + out + "-" + f[0] + ".png (" + m.getElements().size() + " elements)");
-        }
+        Object gold = byId.invoke(null, "gold"), grad = byId.invoke(null, "gradient5"), blue = byId.invoke(null, "dark_blue");
+        Constructor<?> nickView = open(pkg + "ColorNickMenu$View");
+        out.put("color", frame(pkg + "ColorNickMenu", glyphs, nickView.newInstance("핑퐁", head, true, false, all, gold, grad, 0, true, true)));
+        out.put("color-few", frame(pkg + "ColorNickMenu", glyphs, nickView.newInstance("핑퐁", head, true, false, all.subList(0, 9), gold, blue, 0, true, true)));
+        out.put("color-plain", frame(pkg + "ColorNickMenu", glyphs, nickView.newInstance("핑퐁", head, true, false, all.subList(0, 9), gold, blue, 0, true, false)));
 
-        Class<?> tMenu = Class.forName("org.crebs.coreui.menu.kokonut.TitleMenu");
-        Class<?> tView = Class.forName("org.crebs.coreui.menu.kokonut.TitleMenu$View");
-        Class<?> tActions = Class.forName("org.crebs.coreui.menu.kokonut.TitleMenu$Actions");
-        Method titleOf = Class.forName("org.crebs.coreui.menu.kokonut.TitleMenu$Title").getDeclaredMethod("of", long.class, String.class, String.class);
-        titleOf.setAccessible(true);
-        Object first = titleOf.invoke(null, 1L, "<gold>코코넛 수집가", "코코넛을 100개 모았습니다.");
-        List<Object> titles = List.of(first, titleOf.invoke(null, 2L, "<aqua>첫 발걸음", "서버에 처음 접속했습니다."));
-        Constructor<?> newTView = tView.getDeclaredConstructors()[0];
-        newTView.setAccessible(true);
-        Method tBuild = tMenu.getDeclaredMethod("build", Map.class, tView, tActions);
-        tBuild.setAccessible(true);
-        Object tNoop = Proxy.newProxyInstance(tMenu.getClassLoader(), new Class<?>[]{tActions}, (p, m, a) -> null);
-        CoreMenu t = (CoreMenu) tBuild.invoke(null, glyphs, newTView.newInstance("핑퐁", null, null, true, false, titles, titles, 1L, first, 0, "", true), tNoop);
-        render(t, hotspots, new File(out + "-titles.png"));
-        System.out.println("wrote " + out + "-titles.png (" + t.getElements().size() + " elements)");
+        Constructor<?> newSkin = open(pkg + "DamageSkinMenu$Skin");
+        List<Object> skins = new ArrayList<>();
+        for (String[] s : new String[][]{{"default", "기본"}, {"breeze", "브리즈"}, {"halloween", "할로윈"}, {"heart", "하트"}, {"korean", "한글"},
+                {"pumpkin", "호박"}, {"sculk", "스컬크"}, {"soul", "영혼"}, {"tiger", "호랑이"}}) skins.add(newSkin.newInstance(s[0], s[1]));
+        out.put("damage", frame(pkg + "DamageSkinMenu", glyphs, open(pkg + "DamageSkinMenu$View").newInstance(head, true, skins, 9, "breeze", skins.get(3), 0, true)));
+
+        Constructor<?> newEffect = open(pkg + "AfterimageMenu$Effect");
+        List<Object> effects = new ArrayList<>();
+        for (String[] e : new String[][]{{"happy_villager", "초록 반짝이"}, {"flame", "불꽃"}, {"heart", "하트"}, {"note", "음표"}, {"cloud", "구름"},
+                {"enchant", "마법 문자"}, {"end_rod", "별빛"}, {"pink_dust", "분홍 가루"}, {"petal_display", "벚꽃 잎"}, {"star_display", "별"},
+                {"footprint", "발자국"}, {"paw_cat", "고양이 발바닥"}, {"paw_dog", "강아지 발바닥"}, {"paw_bear", "곰 발바닥"}})
+            effects.add(newEffect.newInstance(e[0], e[1], "paper", effects.size() < 12));
+        for (int i = 0; i < effects.size(); i++)
+            out.put("afterimage-" + (String) read(effects.get(i), "id"), frame(pkg + "AfterimageMenu", glyphs,
+                    open(pkg + "AfterimageMenu$View").newInstance(head, effects, "flame", effects.get(i), 0, true, true)));
+        return out;
     }
 
+    static Object read(Object record, String part) throws Exception {
+        Method m = record.getClass().getDeclaredMethod(part);
+        m.setAccessible(true);
+        return m.invoke(record);
+    }
 
-    /** Village screen (sample village) and the main menu with its 마을 tab: village-preview-*.png. */
+    /** Village screen (sample village): village-preview-*.png. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static void village(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
         Class<?> vMenu = Class.forName("org.crebs.coreui.menu.village.VillageMenu");
@@ -693,94 +769,145 @@ public class MenuPreview {
             render(vm, hotspots, new File(out + "-" + f[0] + ".png"));
             System.out.println("wrote " + out + "-" + f[0] + ".png (" + vm.getElements().size() + " elements)");
         }
+    }
 
-        Class<?> main = Class.forName("org.crebs.coreui.menu.kokonut.MainMenu");
-        Class<?> info = Class.forName("org.crebs.coreui.menu.kokonut.MainMenu$Info");
-        Class<?> link = Class.forName("org.crebs.coreui.menu.kokonut.MainMenu$Link");
+    /** Main menu: main-preview-*.png. Run with a trailing "main" argument; {@code -Dbackdrop=<png>} puts the game behind it. */
+    static void mainMenu(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+        String type = "org.crebs.coreui.menu.kokonut.MainMenu";
+        Class<?> main = Class.forName(type), info = Class.forName(type + "$Info"), link = Class.forName(type + "$Link");
         Constructor<?> newLink = link.getDeclaredConstructor(String.class, String.class, String.class, String.class);
         newLink.setAccessible(true);
         List<Object> links = List.of(newLink.newInstance("wiki", "위키", "menu/icon/wiki", null),
                 newLink.newInstance("minelist", "마인리스트", "menu/icon/minelist", null),
                 newLink.newInstance("discord", "디스코드", "menu/icon/discord", null));
+        BufferedImage skin = ImageIO.read(client.getInputStream(client.getEntry("assets/minecraft/textures/entity/player/wide/steve.png")));
+        int[] face = new int[64];
+        for (int i = 0; i < 64; i++) {
+            int hat = skin.getRGB(40 + i % 8, 8 + i / 8);
+            face[i] = ((hat >>> 24) != 0 ? hat : skin.getRGB(8 + i % 8, 8 + i / 8)) & 0xFFFFFF;
+        }
         Constructor<?> newInfo = info.getDeclaredConstructors()[0];
         newInfo.setAccessible(true);
-        Object sampleInfo = newInfo.newInstance("핑퐁", net.kyori.adventure.text.Component.text("코코넛 수집가", net.kyori.adventure.text.format.TextColor.color(0xFFD86A)), "world", 3L, 0, 0, 0, null, null, links);
-        Method mainBuild = main.getDeclaredMethod("build", Class.forName("org.crebs.coreui.CoreUi"), Map.class, info);
-        mainBuild.setAccessible(true);
-        CoreMenu m = (CoreMenu) mainBuild.invoke(null, null, glyphs, sampleInfo);
-        String file = out + "-main-menu.png";
-        render(m, hotspots, new File(file));
-        System.out.println("wrote " + file + " (" + m.getElements().size() + " elements)");
-    }
-
-    /**
-     * Skill screen: the 채광 sample in every state, then each other skill's tree: skill-preview-*.png. Run with a
-     * trailing "skill" argument.
-     */
-    static void skill(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
-        Class<?> sMenu = Class.forName("org.crebs.coreui.menu.skill.SkillMenu");
-        Class<?> sCatalog = Class.forName("org.crebs.coreui.menu.skill.SkillCatalog");
-        Class<?> sSkill = Class.forName("org.crebs.coreui.menu.skill.SkillCatalog$Skill");
-        Class<?> sStore = Class.forName("org.crebs.coreui.menu.skill.SkillStore");
-        Class<?> sProgress = Class.forName("org.crebs.coreui.menu.skill.SkillStore$Progress");
-        Class<?> sState = Class.forName("org.crebs.coreui.menu.skill.SkillMenu$State");
-        Class<?> sActions = Class.forName("org.crebs.coreui.menu.skill.SkillMenu$Actions");
-        java.util.function.Function<String, Object> skillOf = name -> {
-            try {
-                var field = sCatalog.getDeclaredField(name);
-                field.setAccessible(true);
-                return field.get(null);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
-        };
-        Object skill = skillOf.apply("MINING");
-        Constructor<?> newProgress = sProgress.getDeclaredConstructor(int.class, long.class, long.class, java.util.Set.class, java.util.Set.class);
-        newProgress.setAccessible(true);
-        Constructor<?> newState = sState.getDeclaredConstructor(String.class, String.class, boolean.class);
-        newState.setAccessible(true);
-        Method build = sMenu.getDeclaredMethod("build", Map.class, sSkill, sProgress, Map.class, sState, sActions);
+        Method build = main.getDeclaredMethod("build", Class.forName("org.crebs.coreui.CoreUi"), Map.class, info);
         build.setAccessible(true);
-        Method sampleOf = sStore.getDeclaredMethod("sample", sSkill);
-        sampleOf.setAccessible(true);
-        Map<String, Integer> levels = Map.of("mining", 46, "adventure", 23, "fishing", 61, "farming", 12, "cooking", 10);
-        Object noop = Proxy.newProxyInstance(sMenu.getClassLoader(), new Class<?>[]{sActions}, (p, m, a) -> null);
-        Object sample = newProgress.newInstance(46, 21_540L, 37_188L,
-                java.util.Set.of("gemsense", "steady", "thrift", "arm", "focus", "survey"), java.util.Set.of(10));
-        Object grown = newProgress.newInstance(100, 0L, 0L, java.util.Set.of("gemsense", "steady", "grain", "master", "thrift",
-                "arm", "focus", "deepbreath", "delver", "survey", "hawkeye"), java.util.Set.of(10, 20, 40));
-        Constructor<?> pendingProgress = sProgress.getDeclaredConstructor(int.class, long.class, long.class, java.util.Set.class,
-                java.util.Set.class, boolean.class);
-        pendingProgress.setAccessible(true);
-        Object promotion = pendingProgress.newInstance(50, 0L, 42_251L, java.util.Set.of("gemsense", "steady", "grain",
-                "thrift", "arm", "focus", "deepbreath", "survey", "hawkeye"), java.util.Set.of(10, 20, 40), true);
+        var title = net.kyori.adventure.text.Component.text("코코넛 수집가", net.kyori.adventure.text.format.TextColor.color(0xF7D88A));
+        Constructor<?> wallet = Class.forName("org.crebs.coreui.menu.shop.ShopCatalog$Wallet").getConstructor(double.class, long.class, long.class);
         Object[][] frames = {
-                {"tree", sample, newState.newInstance("mining", "deepbreath", false)},
-                {"tree-learned", sample, newState.newInstance("mining", "gemsense", false)},
-                {"tree-locked", sample, newState.newInstance("mining", "delver", false)},
-                {"tree-reset", grown, newState.newInstance("mining", "master", true)},
-                {"promotion", promotion, newState.newInstance("mining", "survey", false)},
+                {"plain", newInfo.newInstance("핑퐁", title, 3L, wallet.newInstance(1234.5, 18L, 7L), null, face, links), -1},
+                {"hover", newInfo.newInstance("핑퐁", title, 3L, wallet.newInstance(1234.5, 18L, 7L), null, face, links), 2},
+                {"mail", newInfo.newInstance("핑퐁", null, 120L, wallet.newInstance(123456789.25, 99999L, 99999L), null, face, links), 5},
         };
         for (Object[] f : frames) {
-            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, skill, f[1], levels, f[2], noop);
+            CoreMenu m = (CoreMenu) build.invoke(null, null, glyphs, f[1]);
+            File file = new File(out + "-" + f[0] + ".png");
+            render(m, hotspots, file);
+            if ((int) f[2] >= 0) hover(m, (int) f[2], file);
+            System.out.println("wrote " + file + " (" + m.getElements().size() + " elements)");
+        }
+    }
+
+    /** Draws the hover glyph of the {@code index}-th area that has one, at the place its shadow colour carries (HoverFrame.glyph). */
+    static void hover(CoreMenu m, int index, File file) throws Exception {
+        var spot = m.getElements().stream().filter(HotspotElement.class::isInstance).map(e -> (HotspotElement) e)
+                .filter(e -> e.hover() instanceof org.crebs.coreui.menu.render.HoverFrame.GlyphHover).skip(index).findFirst().orElseThrow();
+        Component glyph = ((org.crebs.coreui.menu.render.HoverFrame.GlyphHover) spot.hover()).name();
+        int argb = glyph.shadowColor().value(), x = argb >> 16 & 255 | (argb & 1) << 8, y = argb >> 8 & 255 | (argb & 128) << 1;
+        BufferedImage art = texture(glyph.font().value().substring("custom/".length())), img = ImageIO.read(file);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.drawImage(art, x * SCALE, y * SCALE, art.getWidth() * SCALE, art.getHeight() * SCALE, null);
+        g.dispose();
+        ImageIO.write(img, "png", file);
+    }
+
+    /** Skill screen in every state: skill-preview-*.png. Run with a trailing "skill" argument. */
+    static void skill(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+        Class<?> sMenu = Class.forName("org.crebs.coreui.menu.skill.SkillMenu");
+        Class<?> sState = Class.forName("org.crebs.coreui.menu.skill.SkillMenu$State");
+        Class<?> sView = Class.forName("org.crebs.coreui.menu.skill.SkillMenu$View");
+        Class<?> sActions = Class.forName("org.crebs.coreui.menu.skill.SkillMenu$Actions");
+        Constructor<?> newState = sState.getDeclaredConstructor(String.class, String.class, boolean.class, boolean.class);
+        Constructor<?> newView = sView.getDeclaredConstructor(Map.class, long.class, boolean.class);
+        Method build = sMenu.getDeclaredMethod("build", Map.class, sView, sState, sActions);
+        newState.setAccessible(true);
+        newView.setAccessible(true);
+        build.setAccessible(true);
+        Object noop = Proxy.newProxyInstance(sMenu.getClassLoader(), new Class<?>[]{sActions}, (p, m, a) -> null);
+        var progress = new EnumMap<kr.gomsv.kokonutCore.api.skill.SkillType, kr.gomsv.kokonutCore.api.skill.SkillProgress>(
+                kr.gomsv.kokonutCore.api.skill.SkillType.class);
+        progress.put(kr.gomsv.kokonutCore.api.skill.SkillType.FARMING, new kr.gomsv.kokonutCore.api.skill.SkillProgress(52_000, 0, null, null, Set.of(10)));
+        progress.put(kr.gomsv.kokonutCore.api.skill.SkillType.PROCESSING, new kr.gomsv.kokonutCore.api.skill.SkillProgress(880_000, 0, null, null, Set.of()));
+        progress.put(kr.gomsv.kokonutCore.api.skill.SkillType.FISHING, new kr.gomsv.kokonutCore.api.skill.SkillProgress(1_400_000, 50, null, null, Set.of(10, 20)));
+        progress.put(kr.gomsv.kokonutCore.api.skill.SkillType.MINING, kr.gomsv.kokonutCore.api.skill.SkillProgress.EMPTY);
+        progress.put(kr.gomsv.kokonutCore.api.skill.SkillType.ADVENTURE, new kr.gomsv.kokonutCore.api.skill.SkillProgress(5_000_000, 100, "B", "B1", Set.of(10, 20, 30)));
+        Object[][] frames = {
+                {"farming", newState.newInstance("farming", null, false, false), false},
+                {"promotion", newState.newInstance("processing", null, false, false), false},
+                {"choose", newState.newInstance("fishing", "A", false, false), true},
+                {"new", newState.newInstance("mining", "A1", false, false), false},
+                {"reset", newState.newInstance("adventure", "A2", true, false), true},
+                {"rewards", newState.newInstance("fishing", null, false, true), false},
+        };
+        for (Object[] f : frames) {
+            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, newView.newInstance(progress, 120L, f[2]), f[1], noop);
             render(m, hotspots, new File(out + "-" + f[0] + ".png"));
             System.out.println("wrote " + out + "-" + f[0] + ".png (" + m.getElements().size() + " elements)");
-        }
-        // The other skills from their samples, the tree opening on the first node that can be learned.
-        Method idOf = sSkill.getDeclaredMethod("id");
-        idOf.setAccessible(true);
-        for (String name : new String[]{"ADVENTURE", "FISHING", "FARMING", "COOKING"}) {
-            Object other = skillOf.apply(name);
-            String id = (String) idOf.invoke(other);
-            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, other, sampleOf.invoke(null, other), levels, newState.newInstance(id, null, false), noop);
-            render(m, hotspots, new File(out + "-" + id + ".png"));
-            System.out.println("wrote " + out + "-" + id + ".png (" + m.getElements().size() + " elements)");
         }
     }
 
     /** Pet screens (PetMenu) with sample pets: summoned living pet, waiting pet, recovering pet, max tier, empty. */
     @SuppressWarnings({"unchecked", "rawtypes"})
+    /** Mailbox with a bundle chosen. */
+    static void mail(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+        String pkg = "org.crebs.coreui.menu.kokonut.";
+        Class<?> kind = Class.forName("kr.gomsv.kokonutMail.api.MailKind"), slot = Class.forName(pkg + "MailMenu$Slot");
+        Constructor<?> newMail = Arrays.stream(Class.forName("kr.gomsv.kokonutMail.api.MailEntry").getDeclaredConstructors()).filter(x -> x.getParameterCount() == 9).findFirst().orElseThrow(),
+                newSlot = open(pkg + "MailMenu$Slot"), newRow = open(pkg + "MailMenu$Row"), newView = open(pkg + "MailMenu$View");
+        long now = System.currentTimeMillis(), day = 86_400_000L;
+        Object bundle = kind.getEnumConstants()[0].toString().equals("BUNDLE") ? kind.getEnumConstants()[0] : kind.getEnumConstants()[1];
+        Object single = bundle == kind.getEnumConstants()[0] ? kind.getEnumConstants()[1] : kind.getEnumConstants()[0];
+        List<Object> mails = List.of(newMail.newInstance(UUID.randomUUID(), "운영팀", bundle, "점검 보상", now - day, 5, false, null, now + 12 * day),
+                newMail.newInstance(UUID.randomUUID(), "핑퐁", single, null, now - 2 * day, 1, false, null, now + 5 * day),
+                newMail.newInstance(UUID.randomUUID(), "모래", single, null, now - 3 * day, 1, true, null, now + 3 * day));
+        List<Object> items = new ArrayList<>(), rows = new ArrayList<>();
+        Object[][] sample = {{"diamond", 3}, {"golden_apple", 5}, {"experience_bottle", 64}, {"emerald", 12}, {"cooked_beef", 32}};
+        for (Object[] i : sample) items.add(newSlot.newInstance(i[0], i[1], null));
+        for (int i = 0; i < mails.size(); i++) rows.add(open(pkg + "MailMenu$Row").newInstance(mails.get(i), i == 0 ? null : items.get(i)));
+        Object page = Class.forName("kr.gomsv.kokonutMail.api.MailPage").getDeclaredConstructors()[0].newInstance(mails, 3L, 0, 7);
+        render(frame(pkg + "MailMenu", glyphs, newView.newInstance(page, rows, mails.get(0), 0, items)), hotspots, new File(out.replace("shop-preview", "mail-preview") + ".png"));
+    }
+
+    static Constructor<?> open(String type) throws Exception {
+        Constructor<?> c = Class.forName(type).getDeclaredConstructors()[0];
+        c.setAccessible(true);
+        return c;
+    }
+
+    /** {@code build(glyphs, view, actions)} of a screen, with actions that do nothing. */
+    static CoreMenu frame(String menu, Map<String, Glyph> glyphs, Object view) throws Exception {
+        Class<?> type = Class.forName(menu), actions = Class.forName(menu + "$Actions");
+        Object nothing = Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{actions}, (p, m, a) -> null);
+        try {  // the 꾸미기 screens also take what opens the 잔상 tab
+            Method full = type.getDeclaredMethod("build", Map.class, view.getClass(), java.util.function.Consumer.class, actions);
+            full.setAccessible(true);
+            return (CoreMenu) full.invoke(null, glyphs, view, (java.util.function.Consumer<Object>) p -> { }, nothing);
+        } catch (NoSuchMethodException plain) { }
+        Method build = type.getDeclaredMethod("build", Map.class, view.getClass(), actions);
+        build.setAccessible(true);
+        return (CoreMenu) build.invoke(null, glyphs, view, Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{actions}, (p, m, a) -> null));
+    }
+
     static void pet(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+        for (var screen : petScreens(glyphs).entrySet()) {
+            render(screen.getValue(), hotspots, new File(out + "-" + screen.getKey() + ".png"));
+            System.out.println("wrote " + out + "-" + screen.getKey() + ".png (" + screen.getValue().getElements().size() + " elements)");
+        }
+    }
+
+    /** The pet screens by picture name; the pets themselves are drawn by the text shader ({@code SmithyFxPreview wear} adds them). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static Map<String, CoreMenu> petScreens(Map<String, Glyph> glyphs) throws Exception {
+        Map<String, CoreMenu> out = new LinkedHashMap<>();
         Class<?> menu = Class.forName("org.crebs.coreui.menu.kokonut.PetMenu");
         Class<?> pet = Class.forName("org.crebs.coreui.menu.kokonut.PetMenu$Pet");
         Class<?> stats = Class.forName("org.crebs.coreui.menu.kokonut.PetMenu$Stats");
@@ -807,9 +934,13 @@ public class MenuPreview {
                 List.of(tx.apply("§7주변 플레이어에게 힘과 성급함을 주는 고양이.")), false, ready, 0, common, 3, true, false, false, false, false);
         Object shoveler = newPet.newInstance("am_pet_palcat_shoveler", "wolf_spawn_egg", Component.text("미스틱", net.kyori.adventure.text.format.TextColor.color(0xFF55AA)), tx.apply("§b팔캣 광부"), null,
                 List.of(tx.apply("§7땅을 파서 광물을 찾아 주는 고양이.")), false, dead, 12, mythic, 6, true, false, true, true, true);
-        List<Object> all = List.of(artist, musician, shoveler);
+        List<Object> all = new ArrayList<>(List.of(artist, musician, shoveler));
+        Object[][] others = {{"baby_polar_bear", "아기 북극곰", "언커먼", 0x55FF55}, {"baby_yeti", "아기 예티", "레어", 0x5599FF}, {"nm_raccoon", "너구리", "레전더리", 0xFFAA00},
+                {"bs_cc_frost_footed_fox", "서리발 여우", "에픽", 0xAA55FF}, {"ice_knight", "얼음 기사", "미스틱", 0xFF55AA}};
+        for (Object[] o : others) all.add(newPet.newInstance(o[0], "wolf_spawn_egg", Component.text((String) o[2], net.kyori.adventure.text.format.TextColor.color((int) o[3])), Component.text((String) o[1]), null,
+                List.of(), false, ready, 0, common, 0, true, true, false, false, false));
         Object[][] frames = {
-                {"summoned", all, artist}, {"waiting", all, musician}, {"recovering", all, shoveler},
+                {"summoned", all, artist}, {"waiting", all, musician}, {"recovering", all, shoveler}, {"raccoon", all, all.get(5)}, {"fox", all, all.get(6)},
                 {"empty", List.of(), null},
         };
         // Pickup settings screen.
@@ -827,19 +958,24 @@ public class MenuPreview {
             entries.add(newEntry.newInstance("minecraft:" + id, id, Component.text(id)));
         Object pv = newPView.newInstance("am_pet_palcat_shoveler", "팔캣 광부", 6, Enum.valueOf((Class) pMode, "WHITELIST"), entries, 42);
         Object pNoop = Proxy.newProxyInstance(pm.getClassLoader(), new Class<?>[]{pActions}, (p, m, a) -> null);
-        render((CoreMenu) pBuild.invoke(null, glyphs, pv, false, List.of(), pNoop), hotspots, new File(out + "-pickup.png"));
+        out.put("pickup", (CoreMenu) pBuild.invoke(null, glyphs, pv, false, List.of(), pNoop));
         Class<?> pCand = Class.forName("org.crebs.coreui.menu.kokonut.PetPickupMenu$Candidate");
         Constructor<?> newCand = pCand.getDeclaredConstructors()[0];
         newCand.setAccessible(true);
         List<Object> cands = new ArrayList<>();
         for (int k = 0; k < entries.size(); k++) cands.add(newCand.newInstance(entries.get(k), k % 3 == 0));
-        render((CoreMenu) pBuild.invoke(null, glyphs, pv, true, cands, pNoop), hotspots, new File(out + "-picker.png"));
-        System.out.println("wrote " + out + "-pickup.png");
+        out.put("picker", (CoreMenu) pBuild.invoke(null, glyphs, pv, true, cands, pNoop));
         for (Object[] f : frames) {
-            CoreMenu m = (CoreMenu) build.invoke(null, glyphs, newView.newInstance(f[1], f[2], 0), noop);
-            render(m, hotspots, new File(out + "-" + f[0] + ".png"));
-            System.out.println("wrote " + out + "-" + f[0] + ".png (" + m.getElements().size() + " elements)");
+            out.put((String) f[0], (CoreMenu) build.invoke(null, glyphs, newView.newInstance(f[1], f[2], 0), noop));
         }
+        // Every pet of the server on the stage, under the longest texts beside it.
+        digit("");
+        for (String id : DIGITS.keySet().stream().filter(id -> id.startsWith("pet/model/")).map(id -> id.substring(10)).sorted().toList()) {
+            Object one = newPet.newInstance(id, "wolf_spawn_egg", Component.text("레전더리", net.kyori.adventure.text.format.TextColor.color(0xFFAA00)), Component.text("서리발 여우 대장"),
+                    Component.text("코코넛 여우"), List.of(), false, dead, 12, mythic, 6, true, false, true, true, true);
+            out.put("each-" + id, (CoreMenu) build.invoke(null, glyphs, newView.newInstance(List.of(one), one, 0), noop));
+        }
+        return out;
     }
 
     /** {@code image} with every pixel's colour multiplied by {@code rgb}, as the client tints a glyph. */
@@ -857,7 +993,7 @@ public class MenuPreview {
 
     static void readYaml() throws Exception {
         String key = null;
-        for (String table : List.of("bundled-vanilla-items.yml", "bundled-vanilla-glyphs.yml", "bundled-smithy-glyphs.yml", "bundled-nexo-items.yml")) {
+        for (String table : List.of("bundled-vanilla-items.yml", "bundled-vanilla-glyphs.yml", "bundled-smithy-glyphs.yml", "bundled-nexo-items.yml", "bundled-dex-fish.yml")) {
             for (String line : Files.readAllLines(RES.resolve(table))) {
                 if (line.startsWith("  ") && !line.startsWith("    ") && line.trim().endsWith(":")) key = line.trim().replace(":", "");
                 else if (key != null && line.trim().startsWith("texture: ")) VANILLA.put(key, line.trim().substring(9));
@@ -868,17 +1004,61 @@ public class MenuPreview {
         for (String line : Files.readAllLines(RES.resolve("bundled-glyphs.yml"))) {
             if (line.startsWith("  ") && !line.startsWith("    ")) key = line.trim().replace(":", "");
             else if (key != null && line.trim().startsWith("height: ")) HEIGHTS.put(key, Integer.parseInt(line.trim().substring(8)));
-            else if (key != null && line.trim().startsWith("ascent: ")) ASCENTS.put(key, Integer.parseInt(line.trim().substring(8)));
+            else if (key != null && line.trim().startsWith("offsets: ")) {
+                int mask = 0;
+                for (String n : line.replaceAll("[^0-9,]", "").split(",")) mask |= 1 << Integer.parseInt(n);
+                MASKS.put(key, mask);
+            } else if (key != null && line.trim().startsWith("ascent: ")) ASCENTS.put(key, Integer.parseInt(line.trim().substring(8)));
         }
     }
 
     /** bundled-glyphs.yml ascents (only placement of label art in NativeControls buttons depends on them). */
-    static final Map<String, Integer> ASCENTS = new HashMap<>();
+    static final Map<String, Integer> ASCENTS = new HashMap<>(), MASKS = new HashMap<>();
+
+    /** Set while the shop is drawn: the pack gives goods on sale every offset. */
+    static boolean onSale;
+
+    /** Damage digits and pets as the pack build makes them from the server's files (DamageSkinGlyphs, PetGlyphs). */
+    static final Map<String, BufferedImage> DIGITS = new HashMap<>();
+    static final Map<String, Glyph> DIGIT_GLYPHS = new HashMap<>();
+
+    static Glyph digit(String id) {
+        try {
+            if (DIGITS.isEmpty()) {
+                for (String maker : List.of("DamageSkinGlyphs", "PetGlyphs")) {
+                    Method collect = Class.forName("org.crebs.coreui.pack." + maker).getDeclaredMethod("collect", Path.class);
+                    collect.setAccessible(true);
+                    for (Object e : (List<?>) collect.invoke(null, Path.of(System.getProperty("plugins", "D:/egoverse/home1/plugins")))) {
+                        int w = (int) read(e, "width"), h = (int) read(e, "height");
+                        String name = (String) read(e, "id");
+                        DIGITS.put(name, ImageIO.read(new java.io.ByteArrayInputStream((byte[]) read(e, "png"))));
+                        DIGIT_GLYPHS.put(name, new Glyph(name, w, h, 8, w + 1, maker.startsWith("Pet") ? 1 : Glyph.ALL_OFFSETS));
+                    }
+                }
+            }
+            return DIGIT_GLYPHS.get(id);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
 
     static Glyph glyph(String id) {
+        if (id.startsWith("damage/") || id.startsWith("pet/")) return digit(id);
+        if (id.startsWith("big/")) {  // products on sale and travel categories at 5 times the size (ResourcePackGenerator)
+            return id.startsWith("big/null") || texturePath(id.substring(4)) == null ? null
+                    : new Glyph(id, 80, 80, 8, 81, 1 << org.crebs.coreui.menu.shop.ShopMenu.PICTURE_Y % 9);
+        }
         if (id.startsWith("item/")) {  // a bundled PNG (Nexo material icons, rendered 3D gear) wins over the vanilla icon
-            if (Files.exists(RES.resolve("bundled-glyphs/" + id + ".png")) || VANILLA.containsKey(id)) return new Glyph(id, 16, 16, 8, 17, 1 << 2);
+            if (Files.exists(RES.resolve("bundled-glyphs/" + id + ".png")) || VANILLA.containsKey(id)) return new Glyph(id, 16, 16, 8, 17, onSale ? Glyph.ALL_OFFSETS : 1 << 2);
             return null;
+        }
+        if (VANILLA.getOrDefault(id, "").startsWith("coreui:")) {  // the plugin's own pack art (dex/name/...), not square
+            try {
+                BufferedImage img = texture(id);
+                return new Glyph(id, img.getWidth(), img.getHeight(), 8, img.getWidth() + 1);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
         }
         if (VANILLA.containsKey(id)) {
             int h = VANILLA_HEIGHT.getOrDefault(id, 16);
@@ -889,16 +1069,24 @@ public class MenuPreview {
         try {
             BufferedImage img = ImageIO.read(png.toFile());
             int h = HEIGHTS.getOrDefault(id, img.getHeight()), w = img.getWidth() * h / img.getHeight();
-            return new Glyph(id, w, h, ASCENTS.getOrDefault(id, Math.min(8, h)), w + 1);
+            return new Glyph(id, w, h, ASCENTS.getOrDefault(id, Math.min(8, h)), w + 1, MASKS.getOrDefault(id, Glyph.ALL_OFFSETS));
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }
 
+    static Object texturePath(String id) {
+        Path bundled = RES.resolve("bundled-glyphs/" + id + ".png");
+        return VANILLA.containsKey(id) ? VANILLA.get(id) : Files.exists(bundled) ? bundled : null;
+    }
+
     static BufferedImage texture(String id) throws Exception {
+        if (id.startsWith("damage/") || id.startsWith("pet/")) return DIGITS.get(id);
+        if (id.startsWith("big/")) return texture(id.substring(4));
         Path bundled = RES.resolve("bundled-glyphs/" + id + ".png");
         if (VANILLA.containsKey(id) && !(id.startsWith("item/") && Files.exists(bundled))) {
             String[] t = VANILLA.get(id).split(":", 2);
+            if (t[0].equals("coreui")) return ImageIO.read(RES.resolve("resource-pack/assets/coreui/textures/" + t[1]).toFile());
             var entry = client.getEntry("assets/" + t[0] + "/textures/" + t[1]);
             if (entry == null) {  // Nexo item icons (bundled-nexo-items.yml) point at the Nexo pack, not the client
                 Path nexo = Path.of(System.getProperty("nexoPack", "D:/egoverse/home1/plugins/Nexo/pack"), "assets", t[0], "textures", t[1]);
@@ -962,7 +1150,113 @@ public class MenuPreview {
         }
     }
 
+    /**
+     * What the client would draw wrong: elements are painted by text line (9 px), so a field tile further down covers
+     * whatever starts on an earlier line and reaches past the tile's top; text starting at y % 9 == 8 is clipped; a
+     * glyph only exists at the text-line offsets of its font.
+     */
+    static void check(CoreMenu m, String name) {
+        List<GlyphElement> tiles = new ArrayList<>();
+        for (var e : m.getElements())
+            if (e instanceof GlyphElement ge && ge.glyph().id().matches("skin/(two|one|dex|tall|shop)_.*")) tiles.add(ge);
+        if (tiles.isEmpty()) return;
+        for (var e : m.getElements()) {
+            if (e instanceof HotspotElement || tiles.contains(e)) continue;
+            var b = e.bounds();
+            String what = e instanceof GlyphElement ge ? ge.glyph().id() : e instanceof LabelElement le
+                    ? "'" + PlainTextComponentSerializer.plainText().serialize(le.properties().label()) + "'" : e.toString();
+            boolean big = e instanceof LabelElement le && org.crebs.coreui.menu.render.TextWidths.isBig(le.properties().label());
+            int bottom = b.y() + (big ? 15 : b.height());
+            if (e instanceof GlyphElement ge && ge.effect() != null) bottom -= ge.effect() >> 8 & 255;  // drawn that much higher
+            for (var tile : tiles) {
+                var t = tile.bounds();
+                if (t.y() / 9 > b.y() / 9 && bottom > t.y() && b.x() < t.x() + t.width() && b.x() + b.width() > t.x())
+                    System.out.println("SEAM " + name + ": " + what + " " + b);
+            }
+            if (e instanceof LabelElement && b.y() % 9 == 8) System.out.println("CLIPPED " + name + ": " + what + " " + b);
+            if (e instanceof GlyphElement ge && !ge.glyph().supportsOffset(b.y() % 9))
+                System.out.println("OFFSET " + name + ": " + what + " " + b);
+            if (b.x() < 0 || b.x() + b.width() > m.getWidth()) System.out.println("OUTSIDE " + name + ": " + what + " " + b);
+        }
+    }
+
     static void render(CoreMenu m, boolean hotspots, File file) throws Exception {
+        BufferedImage img = paint(m, hotspots, file.getName());
+        file.getParentFile().mkdirs();
+        ImageIO.write(img, "png", file);
+    }
+
+    /** A label's letters in their own colours, each where the client's advances put it. */
+    static float drawRich(Graphics2D g, Component c, int inherited, boolean big, boolean bold, float x, int y) throws Exception {
+        int color = c.color() == null ? inherited : c.color().value();
+        big |= org.crebs.coreui.menu.render.TextWidths.isBig(c);
+        var weight = c.decoration(net.kyori.adventure.text.format.TextDecoration.BOLD);
+        if (weight != net.kyori.adventure.text.format.TextDecoration.State.NOT_SET) bold = weight == net.kyori.adventure.text.format.TextDecoration.State.TRUE;
+        if (c instanceof net.kyori.adventure.text.TextComponent text && !text.content().isEmpty()) {
+            Component own = Component.text(text.content()).decoration(net.kyori.adventure.text.format.TextDecoration.BOLD, bold);
+            g.setColor(new Color(color));
+            g.setFont(bold ? boldFont : font);
+            var before = g.getTransform();
+            if ((color & 0xFFFFF0) == 0xB4C0C0) {  // the light edge of a dark name, moved by the text shader (coreRim)
+                int way = (color & 7) + ((color & 7) > 3 ? 1 : 0), reach = (color & 8) != 0 ? SCALE : Math.max(1, SCALE / 2);
+                g.translate((way % 3 - 1) * reach, (way / 3 - 1) * reach);
+            }
+            if (big) {  // twice the size, the letters' top still at y
+                g.setFont(g.getFont().deriveFont(15f * SCALE));
+                g.drawString(text.content(), x * SCALE, (y + 13.5f) * SCALE);
+            } else drawText(g, text.content(), Math.round(x * SCALE), y * SCALE);
+            g.setTransform(before);
+            g.setFont(font);
+            x += org.crebs.coreui.menu.render.TextWidths.exactWidth(big ? org.crebs.coreui.menu.render.TextWidths.big(own) : own);
+        }
+        for (Component child : c.children()) x = drawRich(g, child, color, big, bold, x, y);
+        return x;
+    }
+
+    /** The text line (9 px) the client paints {@code e} with. */
+    static int line(MenuElement e) {
+        return Math.floorDiv(e.bounds().y() + (e instanceof GlyphElement ge ? ge.glyph().ascent() - 8 : 0), 9);
+    }
+
+    /** What a page paints, in the client's order: by text line, on one line as built. */
+    static List<MenuElement> clientOrder(CoreMenu m) {
+        List<MenuElement> all = new ArrayList<>(m.getElements());
+        all.removeIf(HotspotElement.class::isInstance);
+        all.sort(Comparator.comparingInt(MenuPreview::line));
+        return all;
+    }
+
+    /** Whether the text shader makes its own picture of {@code e}: only in SmithyFxPreview. */
+    static boolean shaderDraws(MenuElement e) {
+        return e instanceof GlyphElement ge && ge.effect() != null
+                || e instanceof org.crebs.coreui.menu.element.PlayerHeadElement head && head.effect() != null;
+    }
+
+    /** Paints everything but what the shader draws itself. */
+    static void paintAll(Graphics2D g, List<MenuElement> elements) throws Exception {
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g.setFont(font);
+        for (var e : elements) {
+            if (shaderDraws(e)) continue;
+            var b = e.bounds();
+            if (e instanceof GlyphElement ge) {
+                Glyph gl = ge.glyph();
+                BufferedImage texture = ge.tint() == null ? texture(gl.id()) : tinted(texture(gl.id()), ge.tint().value());
+                g.drawImage(texture, b.x() * SCALE, b.y() * SCALE, gl.width() * SCALE, gl.height() * SCALE, null);
+            } else if (e instanceof LabelElement le) {
+                drawRich(g, le.properties().label(), 0xFFFFFF, false, false, b.x(), b.y());
+            } else if (e instanceof org.crebs.coreui.menu.element.PlayerHeadElement) {
+                // The client draws the skin face; the preview shows a stand-in 8x8 square.
+                g.setColor(new Color(0x8C6A4A));
+                g.fillRect(b.x() * SCALE, b.y() * SCALE, 8 * SCALE, 8 * SCALE);
+                g.setColor(new Color(0x3B2A1A));
+                g.drawRect(b.x() * SCALE, b.y() * SCALE, 8 * SCALE - 1, 8 * SCALE - 1);
+            }
+        }
+    }
+
+    static BufferedImage paint(CoreMenu m, boolean hotspots, String name) throws Exception {
         // Menus with vanilla widgets (NativeControls) draw their panel below the canvas, down to the last widget.
         var nc = m.getNativeControls();
         int height = m.getHeight();
@@ -973,44 +1267,21 @@ public class MenuPreview {
         Graphics2D g = img.createGraphics();
         g.setColor(new Color(0x2B2B2B));
         g.fillRect(0, 0, img.getWidth(), img.getHeight());
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        g.setFont(font);
-        List<HotspotElement> spots = new ArrayList<>();
-        for (var e : m.getElements()) {
-            var b = e.bounds();
-            if (e instanceof GlyphElement ge) {
-                Glyph gl = ge.glyph();
-                if (ge.effect() != null) continue;  // drawn by the text shader: see SmithyFxPreview
-                BufferedImage texture = ge.tint() == null ? texture(gl.id()) : tinted(texture(gl.id()), ge.tint().value());
-                g.drawImage(texture, b.x() * SCALE, b.y() * SCALE, gl.width() * SCALE, gl.height() * SCALE, null);
-            } else if (e instanceof LabelElement le) {
-                Component c = le.properties().label();
-                String text = PlainTextComponentSerializer.plainText().serialize(c);
-                var colour = c.color() == null ? 0x3B2A1A : c.color().value();
-                g.setColor(new Color(colour));
-                drawText(g, text, b.x() * SCALE, b.y() * SCALE);
-            } else if (e instanceof org.crebs.coreui.menu.element.PlayerHeadElement) {
-                // The client draws the skin face; the preview shows a stand-in 8x8 square.
-                g.setColor(new Color(0x8C6A4A));
-                g.fillRect(b.x() * SCALE, b.y() * SCALE, 8 * SCALE, 8 * SCALE);
-                g.setColor(new Color(0x3B2A1A));
-                g.drawRect(b.x() * SCALE, b.y() * SCALE, 8 * SCALE - 1, 8 * SCALE - 1);
-            } else if (e instanceof HotspotElement h) {
-                spots.add(h);
-            }
-        }
+        String backdrop = System.getProperty("backdrop");  // a picture of the game, for screens without a window
+        if (backdrop != null) g.drawImage(ImageIO.read(new File(backdrop)), 0, 0, img.getWidth(), img.getHeight(), null);
+        paintAll(g, clientOrder(m));
         if (nc != null) nativeControls(g, m, nc);
+        check(m, name);
         if (hotspots) {
             g.setColor(new Color(255, 0, 0, 110));
-            for (var h : spots) {
+            for (var h : m.getElements()) {
+                if (!(h instanceof HotspotElement)) continue;
                 var b = h.bounds();
                 g.drawRect(b.x() * SCALE, b.y() * SCALE, b.width() * SCALE - 1, b.height() * SCALE - 1);
             }
         }
         g.dispose();
-        file.getParentFile().mkdirs();
-        ImageIO.write(img, "png", file);
+        return img;
     }
 
 }

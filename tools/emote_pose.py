@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 
 YAW, PITCH = 28.0, 12.0
 LIGHT = (-0.45, 0.75, -0.5)
-CREAM = (236, 226, 204)
+CREAM = (232, 238, 243)
 OUTLINE = (58, 50, 42)
 # 키프레임 회전 부호 (x, y, z). Blockbench 화면과 BetterModel 재생에 맞춘 값 (tools 미리보기로 확인).
 ROT_SIGN = (1, 1, 1)

@@ -10,67 +10,57 @@ import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
 import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
+import org.crebs.coreui.menu.book.BookCanvas;
 import org.crebs.coreui.menu.travel.TravelCatalog.Category;
 import org.crebs.coreui.menu.travel.TravelCatalog.Server;
 import org.crebs.coreui.menu.travel.TravelCatalog.Status;
-import org.crebs.coreui.menu.vanilla.VanillaCanvas;
+import org.crebs.coreui.menu.style.Skin;
 
 import java.util.List;
 import java.util.Map;
 
-import static org.crebs.coreui.menu.vanilla.VanillaCanvas.HINT;
-import static org.crebs.coreui.menu.vanilla.VanillaCanvas.LABEL;
+import static org.crebs.coreui.menu.book.BookCanvas.*;
 
 /**
- * Server travel screen ({@code /coreui travel} and the main menu's 이동 button) in the vanilla container style of
- * the furniture workbench. Whether servers are up, their players and the player's own server come from the proxy
- * (Kokonut-velocity → Kokonut-Core {@code NetworkServers}); 이동 asks the proxy to move the player.
+ * Server travel screen ({@code /coreui travel} and the main menu's 이동 button), laid out like the shop. Whether servers
+ * are up, their players and the player's own server come from the proxy (Kokonut-velocity → Kokonut-Core
+ * {@code NetworkServers}); 이동 asks the proxy to move the player.
  * <ul>
- *   <li>Left: the server categories (로비 · 스폰 · 거주 · 야생) as stonecutter-style buttons; the chosen one is dark.</li>
- *   <li>Middle: the chosen category's servers, four rows visible with a scroll bar — name, player count and a
- *       coloured dot (원활 · 혼잡 from 80 % · 포화 at the server's max players · 점검 중 when down · 확인 중 before the
- *       first report). The server the player is on
- *       has a green arrow. Hovering a row shows the server's description. A category without servers says so.</li>
- *   <li>Bottom: the chosen server's name and description, and 이동 — dark for a full or closed server, and for the
- *       server the player is already on.</li>
+ *   <li>Left: the server categories (전체 · 서버 · 거주 · 야생) in one line, the open one underlined, then its servers,
+ *       eight rows and a pager: name, player count and a coloured dot (원활 · 혼잡 from 80 % · 포화 at the server's max
+ *       players · 점검 중 when down · 확인 중 before the first report). The server the player is on has an arrow.
+ *       Hovering a row shows the server's description. A category without servers says so.</li>
+ *   <li>Right: the chosen server with its category's picture, players, description and 이동, which is dark for a full or
+ *       closed server and for the server the player is already on.</li>
  * </ul>
  * The screen opens on the player's own category and server. Choosing a category or a server only selects it;
  * nothing moves until 이동 is pressed. Travelling only switches server (no arrival points).
- * <p>The panel ({@code tools/dex_glyphs.py travel_glyphs}) already contains the category area, the list area and
- * the scroll track; coordinates here must match it. Vanilla item icons sit at y % 9 == 2.</p>
  */
 public final class TravelMenu {
     static final String ID = "kokonut-travel";
-    static final int WIDTH = 252, HEIGHT = 136;
-    static final String PANEL = "travel/ui/panel_" + WIDTH;
-    /** Category buttons (48 x 18) and server rows (166 x 18) share the same four 18 px lines. */
-    static final int GRID_Y = 19, ROW_H = 18, ROWS = 4;
-    static final int TAB_X = 9, TAB_W = 48;
-    static final int LIST_X = 61, ROW_W = 166, NAME_X = 12;
-    static final int TRACK_X = LIST_X + ROW_W + 4, TRACK_H = ROWS * ROW_H, SCROLLER_W = 12, SCROLLER_H = 15;
-    /** The chosen server under the list: name, two description lines, the button on the right. */
-    static final int INFO_X = 8, INFO_Y = 97;
-    static final int BUTTON_X = WIDTH - 8 - VanillaCanvas.BUTTON_W, BUTTON_Y = 108;
-    /** Text on a tan button or row, and on the dark chosen one; the "you are here" arrow in both. */
-    static final TextColor ROW_TEXT = TextColor.color(0x2E2618), ROW_HERE = TextColor.color(0x1F5A12),
-            ON_TEXT = TextColor.color(0xFFFFFF), ON_DIM = TextColor.color(0xE0CA9F), ON_HERE = TextColor.color(0xA6E88A);
+    static final int ROWS = 8, ROW_Y = 62, ROW_STEP = 24, ROW_H = 22, TAB_Y = 42;
+    static final int NAME_X = LEFT + 9, PAGER_Y = 259;
+    /** The category's picture (80 px) on its stage; the pack draws it only for these icons ({@link #pictures}). */
+    static final int PICTURE_X = RIGHT + 60, PICTURE_Y = 59, INFO_Y = 163;
+    static final int GO_X = RIGHT + PAGE - 100;
 
     /**
      * What is chosen: category id ({@code null} = the current server's), server id ({@code null} = the current
-     * server when it is in that category, else the category's first) and the first visible server row.
+     * server when it is in that category, else the category's first) and the list's page.
      */
-    public record State(String category, String server, int scroll) {
-        /** The 전체 tab (the first one) with the player's own server chosen and scrolled into view (scroll -1). */
+    public record State(String category, String server, int page) {
+        /** The 전체 tab (the first one) with the player's own server chosen on the page that shows it (page -1). */
         public static final State START = new State(null, null, -1);
 
         State category(Category c) { return new State(c.id(), null, 0); }
-        State server(Category c, Server s) { return new State(c.id(), s.id(), scroll); }
-        State scroll(int row) { return new State(category, server, row); }
+        State server(Category c, Server s) { return new State(c.id(), s.id(), page); }
+        State page(int p) { return new State(category, server, p); }
     }
 
     public interface Actions {
         void go(Player p, State next);
         void travel(Player p, Server server);
+        void close(Player p);
     }
 
     private TravelMenu() {
@@ -79,9 +69,7 @@ public final class TravelMenu {
     /** False while the glyphs are not loaded (pack still generating or an older pack on the server). */
     public static boolean open(CoreUi coreUi, Player player) {
         var g = coreUi.getGlyphs().all();
-        if (!g.containsKey(PANEL) || !g.containsKey("travel/ui/row") || !g.containsKey("travel/ui/tab")
-                || !g.containsKey("travel/ui/here") || !g.containsKey("travel/ui/dot_smooth")
-                || !g.containsKey("furniture/ui/slot") || !g.containsKey("furniture/ui/button_50")) return false;
+        if (!Skin.ready(g, Skin.Field.TWO) || !g.containsKey("skin/dot_smooth") || !g.containsKey("skin/stage")) return false;
         player.playSound(player, Sound.BLOCK_WOODEN_TRAPDOOR_OPEN, SoundCategory.BLOCKS, 0.6f, 1.1f);
         show(coreUi, player, State.START);
         return true;
@@ -100,6 +88,7 @@ public final class TravelMenu {
                 p.playSound(p, Sound.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 0.4f, 1.2f);
                 Messages.send(p, server.name() + "(으)로 이동합니다.");
             }
+            public void close(Player p) { coreUi.close(p); }
         }));
     }
 
@@ -125,17 +114,20 @@ public final class TravelMenu {
         }
     }
 
-    /** Rows the category's server list can be scrolled down by. */
-    static int maxScroll(Category category) {
-        return Math.max(0, category.servers().size() - ROWS);
+    static int pages(Category category) {
+        return Math.max(1, (category.servers().size() + ROWS - 1) / ROWS);
+    }
+
+    /** Item glyphs the pack also draws at 80 px, one per category ({@code big/<id>}). */
+    public static List<String> pictures() {
+        return TravelCatalog.CATEGORIES.stream().map(group -> "item/" + group.icon()).toList();
     }
 
     /** One frame; pure apart from the callbacks, so tests and the preview tool can build it. */
     public static CoreMenu build(Map<String, Glyph> g, TravelCatalog catalog, State state, Actions act) {
-        VanillaCanvas c = new VanillaCanvas(g, ID, "서버 이동", WIDTH, HEIGHT);
-        c.image(PANEL, 0, 0);
-        c.text("서버 이동", 8, 6, LABEL);
-        c.right("전체 접속 " + catalog.online() + "명", WIDTH - 8, 6, HINT);
+        BookCanvas c = new BookCanvas(g, ID, "서버 이동");
+        c.chrome(act::close, Skin.Tab.open("서버 이동"));
+        c.right("전체 접속 " + catalog.online() + "명", RIGHT + PAGE - 24, Skin.CLOSE_Y, BODY);
 
         List<Category> categories = catalog.categories();
         Category found = catalog.category(state.category());
@@ -143,8 +135,7 @@ public final class TravelMenu {
         if (found == null && !categories.isEmpty()) found = categories.getFirst();
         Category category = found;
         if (category == null) {
-            c.text("이동할 수 있는 서버가 없습니다", INFO_X, INFO_Y, HINT);
-            c.button("이동", BUTTON_X, BUTTON_Y, null, tip("이동할 서버가 없습니다"));
+            c.text("이동할 수 있는 서버가 없습니다", LEFT, ROW_Y + 7, DIM);
             return c.build();
         }
         Server picked = category.server(state.server());
@@ -152,82 +143,78 @@ public final class TravelMenu {
         if (picked == null && !category.servers().isEmpty()) picked = category.servers().getFirst();
         Server chosen = picked;
 
-        // Categories: one button per line (the panel has room for four).
-        for (int i = 0; i < categories.size() && i < ROWS; i++) {
-            Category cat = categories.get(i);
-            int y = GRID_Y + i * ROW_H;
+        // Categories in one line, the open one underlined.
+        c.image("skin/line_180", LEFT, 55);
+        int x = LEFT;
+        for (Category cat : categories) {
             boolean on = cat == category;
-            c.image(on ? "travel/ui/tab_on" : "travel/ui/tab", TAB_X, y);
-            c.item(cat.icon(), TAB_X + 1, y + 1);
-            c.fitted(cat.name(), TAB_X + 20, y + 5, TAB_W - 20 - 2, on ? ON_TEXT : ROW_TEXT);
-            c.click(TAB_X, y, TAB_W, ROW_H, on ? p -> { } : p -> act.go(p, state.category(cat)), categoryTip(cat));
+            int width = c.width(cat.name());
+            c.text(cat.name(), x, TAB_Y, on ? INK : DIM);
+            if (on) c.fill(x, 54, width);
+            c.click(x - 5, TAB_Y - 4, width + 10, 17, on ? p -> { } : p -> act.go(p, state.category(cat)), categoryTip(cat), !on);
+            x += width + 16;
         }
 
-        // Servers of the category: rows from the scrolled position.
+        // Its servers. A negative page (on opening) is the one with the chosen server.
         List<Server> servers = category.servers();
-        int maxScroll = maxScroll(category);
-        // A negative scroll (on opening) brings the chosen server into view; otherwise the player's scroll stays.
-        int scroll = state.scroll() >= 0 ? Math.clamp(state.scroll(), 0, maxScroll)
-                : Math.clamp(chosen == null ? 0 : servers.indexOf(chosen) - (ROWS - 1), 0, maxScroll);
-        for (int i = 0; i < ROWS && scroll + i < servers.size(); i++) {
-            Server s = servers.get(scroll + i);
-            int y = GRID_Y + i * ROW_H;
+        int pages = pages(category);
+        int page = Math.clamp(state.page() >= 0 ? state.page() : chosen == null ? 0 : servers.indexOf(chosen) / ROWS, 0, pages - 1);
+        for (int i = 0; i < ROWS && page * ROWS + i < servers.size(); i++) {
+            Server s = servers.get(page * ROWS + i);
+            int y = ROW_Y + i * ROW_STEP;
             boolean on = s == chosen, here = s.id().equals(catalog.current());
-            Status status = s.status();
-            c.image(on ? "travel/ui/row_on" : "travel/ui/row", LIST_X, y);
-            if (here) c.image("travel/ui/here", LIST_X + 4, y + 5, on ? ON_HERE : ROW_HERE);
+            if (on) c.picked(LEFT, y + 1);
+            if (here) c.image("skin/here", LEFT, y + 8);
             // From the right edge: status label, its dot, the player count; the name takes what is left.
-            int labelX = LIST_X + ROW_W - 4 - c.width(status.label), dotX = labelX - 9, countRight = dotX - 6;
-            String count = s.count();
-            c.text(status.label, labelX, y + 5, on ? ON_DIM : ROW_TEXT);
-            c.image(status.dot(), dotX, y + 6);
-            c.right(count, countRight, y + 5, on ? ON_DIM : ROW_TEXT);
-            c.fitted(s.name(), LIST_X + NAME_X, y + 5, countRight - c.width(count) - 4 - (LIST_X + NAME_X), on ? ON_TEXT : ROW_TEXT);
-            c.click(LIST_X, y, ROW_W, ROW_H, on ? p -> { } : p -> act.go(p, state.server(category, s)), serverTip(s, here));
+            int labelX = LEFT + PAGE - 5 - c.width(s.status().label), dotX = labelX - 9, countRight = dotX - 7;
+            c.text(s.status().label, labelX, y + 7, on ? BODY : DIM);
+            c.image(s.status().dot(), dotX, y + 9);
+            c.right(s.count(), countRight, y + 7, on ? BODY : DIM);
+            c.fitted(s.name(), NAME_X, y + 7, countRight - c.width(s.count()) - 6 - NAME_X, on ? INK : BODY);
+            c.click(LEFT - 6, y, PAGE + 6, ROW_H, on ? p -> { } : p -> act.go(p, new State(category.id(), s.id(), page)), serverTip(s, here));
         }
-        // Scroll bar: the handle shows the position (dark when everything fits); clicking the track above or below
-        // it moves a page.
-        int handleY = GRID_Y + (maxScroll == 0 ? 0 : Math.round((TRACK_H - SCROLLER_H) * scroll / (float) maxScroll));
-        c.image(maxScroll == 0 ? "travel/ui/scroller_off" : "furniture/ui/scroller", TRACK_X, handleY);
-        if (scroll > 0) {
-            c.click(TRACK_X, GRID_Y, SCROLLER_W, handleY - GRID_Y, p -> act.go(p, state.scroll(Math.max(0, scroll - ROWS))), tip("위로"));
-        }
-        if (scroll < maxScroll) {
-            int below = handleY + SCROLLER_H;
-            c.click(TRACK_X, below, SCROLLER_W, GRID_Y + TRACK_H - below, p -> act.go(p, state.scroll(Math.min(maxScroll, scroll + ROWS))), tip("아래로"));
+        if (servers.isEmpty()) c.text("아직 열린 서버가 없습니다", LEFT, ROW_Y + 7, DIM);
+        if (pages > 1) {
+            c.centered((page + 1) + " / " + pages, LEFT + 80, 40, PAGER_Y, BODY);
+            if (page > 0) {
+                c.image("skin/prev", LEFT + 75, PAGER_Y);
+                c.click(LEFT + 68, PAGER_Y - 5, 18, 18, p -> act.go(p, state.page(page - 1)), null, true);
+            }
+            if (page + 1 < pages) {
+                c.image("skin/next", LEFT + 121, PAGER_Y);
+                c.click(LEFT + 114, PAGER_Y - 5, 18, 18, p -> act.go(p, state.page(page + 1)), null, true);
+            }
         }
 
-        if (servers.isEmpty()) c.text("아직 열린 서버가 없습니다", LIST_X + NAME_X, GRID_Y + 5, ON_DIM);
+        // The chosen server (or the empty category) and 이동.
+        Category place = chosen == null ? category : categories.stream()
+                .filter(cat -> !cat.id().equals(TravelCatalog.ALL) && cat.server(chosen.id()) != null).findFirst().orElse(category);
+        c.image("skin/stage", PICTURE_X - 26, PICTURE_Y - 18);
+        Glyph picture = g.get("big/item/" + place.icon());
+        if (picture != null) c.image(picture.id(), PICTURE_X, PICTURE_Y);
+        else c.item(place.icon(), PICTURE_X + 32, 92);
         if (chosen == null) {
-            c.text(category.name(), INFO_X, INFO_Y, LABEL);
-            c.text(category.description(), INFO_X, INFO_Y + 12, HINT);
-            c.button("준비 중", BUTTON_X, BUTTON_Y, null, tip(category.name() + " 서버는 아직 준비 중입니다"));
+            c.big(category.name(), RIGHT, INFO_Y, PAGE, INK);
+            c.text(category.description(), RIGHT, INFO_Y + 38, BODY);
+            c.button("off", 100, "준비 중", GO_X, BUTTON_Y, DIM, null, category.name() + " 서버는 아직 준비 중입니다");
             return c.build();
         }
-
-        // The chosen server and 이동.
         boolean here = chosen.id().equals(catalog.current());
-        int textWidth = BUTTON_X - 6 - INFO_X;
-        c.fitted(chosen.name(), INFO_X, INFO_Y, textWidth, LABEL);
-        for (int i = 0; i < chosen.description().size() && i < 2; i++) {
-            c.fitted(chosen.description().get(i), INFO_X, INFO_Y + 12 + i * 11, textWidth, HINT);
-        }
-        if (here) {
-            c.button("현재 위치", BUTTON_X, BUTTON_Y, null, tip("지금 이 서버에 있습니다"));
-        } else if (chosen.status().open) {
-            c.button("이동", BUTTON_X, BUTTON_Y, p -> act.travel(p, chosen), tip(chosen.name() + "(으)로 이동합니다"));
-        } else {
-            c.button(chosen.status().label, BUTTON_X, BUTTON_Y, null, tip(switch (chosen.status()) {
-                case FULL -> "지금은 정원이 가득 찼습니다. 잠시 후 다시 시도해 주십시오.";
-                case NOT_READY -> "아직 열리지 않은 서버입니다.";
-                default -> "지금은 들어갈 수 없는 서버입니다.";
-            }));
-        }
+        c.big(chosen.name(), RIGHT, INFO_Y, PAGE, INK);
+        c.image(chosen.status().dot(), RIGHT, INFO_Y + 21);
+        c.text(chosen.status().label, RIGHT + 9, INFO_Y + 19, BODY);
+        c.right("접속 " + chosen.count(), RIGHT + PAGE, INFO_Y + 19, BODY);
+        c.image("shop/ui/divider_200", RIGHT, INFO_Y + 32);
+        for (int i = 0; i < chosen.description().size() && i < 2; i++)
+            c.fitted(chosen.description().get(i), RIGHT, INFO_Y + 39 + i * 12, PAGE, BODY);
+        if (here) c.button("off", 100, "현재 위치", GO_X, BUTTON_Y, DIM, null, "지금 이 서버에 있습니다");
+        else if (chosen.status().open) c.button("green", 100, "이동", GO_X, BUTTON_Y, INK, p -> act.travel(p, chosen), chosen.name() + "(으)로 이동합니다");
+        else c.button("off", 100, chosen.status().label, GO_X, BUTTON_Y, DIM, null, switch (chosen.status()) {
+            case FULL -> "지금은 정원이 가득 찼습니다. 잠시 후 다시 시도해 주십시오.";
+            case NOT_READY -> "아직 열리지 않은 서버입니다.";
+            default -> "지금은 들어갈 수 없는 서버입니다.";
+        });
         return c.build();
-    }
-
-    private static HoverEvent<Component> tip(String text) {
-        return HoverEvent.showText(Component.text(text));
     }
 
     private static final TextColor GREY = TextColor.color(0xAAAAAA);

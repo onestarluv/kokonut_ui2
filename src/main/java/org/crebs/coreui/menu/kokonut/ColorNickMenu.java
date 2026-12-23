@@ -17,41 +17,27 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import static org.crebs.coreui.menu.style.Skin.*;
+
 /**
- * Kokonut-Core nickname colors ({@link NickColor}: vanilla, hex and gradients) as the 색 닉네임 tab of the title screen (same book, same equip flow as
+ * Kokonut-Core nickname colors ({@link NickColor}: vanilla, hex and gradients), one of the 꾸미기 screens (see
  * {@link TitleMenu}). Ownership ({@code kokonut.colornick.<color>}), the saved selection and the chat messages stay in
  * Core's {@link ColorNickCatalog}; this class only draws. Only load it after confirming Kokonut-Core is enabled.
  *
- * Tab row: 칭호 (red, inactive, goes back to the titles) and 색 닉네임 (green, active, joined to the book), like the
- * village screen. Left page: the owned colors, the player's name in each; right page: name plate preview, info and
- * the 장착 / 해제 buttons. Text never straddles y = 153, where the lower book tiles start.
+ * Left: a swatch for every color there is, small for those the player does not own (they can still be tried on); right:
+ * the player's character with the name in the chosen color ({@link DressingRoom}).
  */
 public final class ColorNickMenu {
     static final String ID = "kokonut-colornick";
-    /** Vanilla item drawn on the tab (here and on the title screen). */
-    static final String TAB_ICON = "brush";
-    static final int ROWS = 8;
-    private static final int LEFT = 15, RIGHT = 240, PAGE = 200, TOP = 31, BUTTON_Y = 258;
-    /** 20 px rows on 9 px lines (item icons need y % 9 == 2); the row at 126 ends before the book seam. */
-    private static final int[] ROW_Y = {45, 72, 99, 126, 153, 180, 207, 234};
-    private static final TextColor INK = TextColor.color(0x3B2A1A), DIM = TextColor.color(0x7A6446),
-            BODY = TextColor.color(0x5A4630), GREEN = TextColor.color(0x3E7A22), WHITE = TextColor.color(0xFFFFFF),
-            PAPER = TextColor.color(0xF6ECD0), STAMP = TextColor.color(0xFFD86A);
-
-    /** Row icon (vanilla dye) of each vanilla chat color; hex colors and gradients get a white dye tinted to their color. */
-    private static final Map<String, String> DYES = Map.ofEntries(
-            Map.entry("black", "black_dye"), Map.entry("dark_blue", "blue_dye"), Map.entry("dark_green", "green_dye"),
-            Map.entry("dark_aqua", "cyan_dye"), Map.entry("dark_red", "redstone"), Map.entry("dark_purple", "purple_dye"),
-            Map.entry("gold", "orange_dye"), Map.entry("gray", "light_gray_dye"), Map.entry("dark_gray", "gray_dye"),
-            Map.entry("blue", "lapis_lazuli"), Map.entry("green", "lime_dye"), Map.entry("aqua", "light_blue_dye"),
-            Map.entry("red", "red_dye"), Map.entry("light_purple", "magenta_dye"), Map.entry("yellow", "yellow_dye"),
-            Map.entry("white", "white_dye"));
+    /** Swatches in a row and on a page: 24 px each on a 29 px grid. */
+    static final int COLUMNS = 7, CELLS = 49;
+    private static final int LEFT = DressingRoom.LEFT, PAGE = DressingRoom.PAGE, TOP = DressingRoom.TOP, GRID_Y = 47, PITCH = 29;
 
     /** What one frame shows. {@code equipped} and {@code selected} may be null. */
-    record View(String player, PlayerHeadObjectContents head, int[] face, boolean ready, boolean busy,
-                List<NickColor> owned, NickColor equipped, NickColor selected, int page, boolean skinTab) {
+    record View(String player, PlayerHeadObjectContents head, boolean ready, boolean busy,
+                List<NickColor> owned, NickColor equipped, NickColor selected, int page, boolean skinTab, boolean rim) {
         int pages() {
-            return Math.max(1, (owned.size() + ROWS - 1) / ROWS);
+            return ColorNickMenu.pages();
         }
     }
 
@@ -65,6 +51,8 @@ public final class ColorNickMenu {
         void unequip(Player p);
         void titles(Player p);
         void damageSkin(Player p);
+        /** Turns the edge of dark names on or off. */
+        void rim(Player p);
         void close(Player p);
     }
 
@@ -77,8 +65,7 @@ public final class ColorNickMenu {
      */
     public static boolean open(CoreUi coreUi, ColorNickCatalog catalog, Player player, Consumer<Player> titleTab) {
         var g = coreUi.getGlyphs().all();
-        if (!g.containsKey("menu/ui/tab_green") || !g.containsKey("menu/ui/tab_off") || !g.containsKey("menu/ui/plate_200")
-                || !g.containsKey("menu/ui/tag_8") || !g.containsKey("menu/ui/px_2") || !g.containsKey("dex/ui/page_0_0")) return false;
+        if (!DressingRoom.ready(g)) return false;
         player.playSound(player, Sound.ITEM_BOOK_PAGE_TURN, SoundCategory.MASTER, 0.6f, 1f);
         show(coreUi, catalog, titleTab, player, new State(0, null));
         return true;
@@ -89,10 +76,10 @@ public final class ColorNickMenu {
         boolean ready = catalog.ready(player);
         List<NickColor> owned = ready ? catalog.owned(player) : List.of();
         NickColor equipped = catalog.equipped(player);
-        int page = Math.clamp(state.page(), 0, Math.max(1, (owned.size() + ROWS - 1) / ROWS) - 1);
-        NickColor selected = pick(owned, page, state.selected(), equipped);
-        View view = new View(TitleMenu.displayName(player), MainMenu.head(player), coreUi.getSkinFaces().face(player),
-                ready, catalog.busy(player), owned, equipped, selected, page, CoreViews.damageSkinAvailable(coreUi));
+        int page = Math.clamp(state.page(), 0, pages() - 1);
+        NickColor selected = pick(owned, state.selected(), equipped);
+        View view = new View(TitleMenu.displayName(player), MainMenu.head(player),
+                ready, catalog.busy(player), owned, equipped, selected, page, CoreViews.damageSkinAvailable(coreUi), DressingRoom.rim(player));
         State now = new State(page, selected);
         coreUi.open(player, build(coreUi.getGlyphs().all(), view, CoreViews.afterimageTab(coreUi), new Actions() {
             public void select(Player p, NickColor color) { show(coreUi, catalog, titleTab, p, new State(now.page(), color)); }
@@ -101,16 +88,19 @@ public final class ColorNickMenu {
             public void unequip(Player p) { change(coreUi, catalog, titleTab, p, now, null); }
             public void titles(Player p) { titleTab.accept(p); }
             public void damageSkin(Player p) { CoreViews.openDamageSkins(coreUi, p); }
+            public void rim(Player p) { DressingRoom.turnRim(p); show(coreUi, catalog, titleTab, p, now); }
             public void close(Player p) { coreUi.close(p); }
         }));
     }
 
-    /** The kept selection if still owned, else the equipped color on this page, else the page's first row. */
-    static NickColor pick(List<NickColor> owned, int page, NickColor wanted, NickColor equipped) {
-        if (wanted != null && owned.contains(wanted)) return wanted;
-        List<NickColor> rows = owned.subList(Math.min(owned.size(), page * ROWS), Math.min(owned.size(), (page + 1) * ROWS));
-        if (equipped != null && rows.contains(equipped)) return equipped;
-        return rows.isEmpty() ? null : rows.getFirst();
+    private static int pages() {
+        return Math.max(1, (NickColor.ALL.size() + CELLS - 1) / CELLS);
+    }
+
+    /** The color being tried on, else the equipped one, else the first the player owns. */
+    static NickColor pick(List<NickColor> owned, NickColor wanted, NickColor equipped) {
+        if (wanted != null) return wanted;
+        return equipped != null ? equipped : owned.isEmpty() ? null : owned.getFirst();
     }
 
     /** Saves through Core (which sends the chat message), shows "처리 중" meanwhile and redraws when it finishes. */
@@ -133,88 +123,55 @@ public final class ColorNickMenu {
     /** {@code afterimageTab} opens the 잔상 screen; null = no tab. */
     static CoreMenu build(Map<String, Glyph> g, View v, Consumer<Player> afterimageTab, Actions act) {
         TitleMenu.Canvas c = new TitleMenu.Canvas(g, ID, "색 닉네임");
-        // Chrome: book, 칭호 tab (inactive, goes back), 색 닉네임 tab (active, joined to the book), 데미지 스킨 tab, close.
-        for (int col = 0; col < 2; col++) {
-            c.image("dex/ui/page_0_" + col, col * 228, 20);
-            c.image("dex/ui/page_1_" + col, col * 228, 153);
-        }
-        c.image("menu/ui/tab_off", 16, 0);
-        c.item("name_tag", 20, 2);
-        c.text("칭호", 38, 6, WHITE);
-        c.click(16, 0, 88, 20, act::titles, null);
-        c.image("menu/ui/tab_green", 108, 0);
-        c.item(TAB_ICON, 112, 2);
-        c.text("색 닉네임", 130, 6, WHITE);
-        c.image("menu/ui/tab_green_join", 109, 20);
-        if (v.skinTab()) TitleMenu.skinTab(c, 200, act::damageSkin);
-        if (afterimageTab != null) AfterimageMenu.tab(c, AfterimageMenu.tabX(true, v.skinTab()), afterimageTab);
-        c.image("dex/ui/close", 432, 0);
-        c.click(432, 0, 20, 20, act::close, null);
+        c.rim = v.rim();
+        TitleMenu.chrome(c, TitleMenu.Page.COLOR, act::titles, null, v.skinTab() ? act::damageSkin : null, afterimageTab, act::close);
 
-        // Left page: the owned colors, the player's name in each.
-        c.text("보유 색상", LEFT, TOP, INK);
+        c.text("색상", LEFT, TOP, INK);
         c.right(v.owned().size() + " / " + NickColor.ALL.size() + "개", LEFT + PAGE, TOP, DIM);
         if (!v.ready()) c.centered("색상 정보를 불러오는 중입니다", LEFT, PAGE, 120, DIM);
-        else if (v.owned().isEmpty()) c.centered("보유한 색상이 없습니다", LEFT, PAGE, 120, DIM);
-        int from = v.page() * ROWS;
-        for (int i = 0; i < ROWS && from + i < v.owned().size(); i++) {
-            NickColor color = v.owned().get(from + i);
-            int y = ROW_Y[i];
-            boolean on = color.equals(v.equipped());
-            c.image(color.equals(v.selected()) ? "dex/ui/slot_selected" : "dex/ui/slot_normal", LEFT, y);
-            icon(c, color, LEFT + 2, y + 2);
-            // Dark backing behind the name (chat colors are meant for a dark background), the color's name below.
-            c.tagged(color.apply(v.player()), v.player(), LEFT + 24, y + 2, PAGE - 24);
-            c.text(color.label() + (on ? " · 장착 중" : ""), LEFT + 25, y + 12, on ? GREEN : DIM);
-            c.click(LEFT, y, PAGE, 20, p -> act.select(p, color), HoverEvent.showText(color.apply(color.label())));
+        int from = v.page() * CELLS;
+        for (int i = 0; v.ready() && i < CELLS && from + i < NickColor.ALL.size(); i++) {
+            NickColor color = NickColor.ALL.get(from + i);
+            boolean owned = v.owned().contains(color);
+            int x = LEFT + i % COLUMNS * PITCH, y = GRID_Y + i / COLUMNS * PITCH;
+            if (color.equals(v.selected())) c.image("wear/cell_on", x - 2, y - 2);
+            swatch(c, color, x, y, owned);
+            if (color.equals(v.equipped())) c.image("wear/worn", x + 13, y + 13);
+            c.click(x - 2, y - 2, PITCH - 1, PITCH - 1, p -> act.select(p, color), HoverEvent.showText(color.apply(color.label())
+                    .append(Component.text(color.equals(v.equipped()) ? "\n장착 중" : owned ? "\n보유" : "\n미보유", DIM))));
         }
-        int pages = v.pages();
-        c.button("paper", 20, "<", LEFT + 132, BUTTON_Y, INK, v.page() > 0 ? p -> act.page(p, v.page() - 1) : null);
-        c.centered((v.page() + 1) + "/" + pages, LEFT + 152, 28, BUTTON_Y + 6, INK);
-        c.button("paper", 20, ">", LEFT + 180, BUTTON_Y, INK, v.page() + 1 < pages ? p -> act.page(p, v.page() + 1) : null);
+        DressingRoom.pager(c, v.page(), v.pages(), act::page);
 
-        // Right page, laid out like the title detail: name plate preview, info rows, description, bottom buttons.
+        // The stage: the character under the name in the chosen color, the color's name on the ground, the buttons.
         NickColor s = v.selected();
+        boolean wearing = v.ready() && !v.busy() && v.equipped() != null;
+        DressingRoom.stand(c, v.head(), null, s == null ? Component.text(v.player(), INK) : s.apply(v.player()));
+        DressingRoom.rimButton(c, act::rim);
         if (s == null) {
-            c.centered(v.ready() ? "색상을 고르면 미리보기가 보여요" : "잠시만 기다려 주십시오", RIGHT, PAGE, 140, DIM);
-            if (v.ready() && !v.busy() && v.equipped() != null) c.button("paper", 52, "해제", RIGHT + 84, BUTTON_Y, INK, act::unequip);
+            DressingRoom.buttons(c, null, null, wearing ? act::unequip : null);
             return c.b.build();
         }
+        c.centered(s.label(), DressingRoom.CENTRE - PAGE / 2, PAGE, 219, INK);
         boolean on = s.equals(v.equipped());
-        Component name = s.apply(v.player());
-        c.image("dex/ui/frame_field", RIGHT, TOP);
-        c.text(s.label(), RIGHT + 5, TOP + 4, PAPER);
-        if (on) c.right("장착 중", RIGHT + 195, TOP + 4, STAMP);
-        int cx = RIGHT + PAGE / 2;
-        c.plated(name, v.player(), cx, 68, WHITE);
-        if (v.face() != null) c.face(v.face(), cx - 8, 81, 2);
-        else if (v.head() != null) c.b.playerHead("head", v.head()).position(cx - 4, 81).add();
-
-        c.tagged(name, v.player(), RIGHT, 125, PAGE);
-        c.text("색상", RIGHT, 141, DIM);
-        c.text(s.label(), RIGHT + 48, 141, INK);
-        if (s.gradient()) c.text("그라데이션 · " + s.stops().size() + "색", RIGHT + 120, 141, DIM);
-        c.text("상태", RIGHT, 153, DIM);
-        c.text(on ? "장착 중" : "보유 중", RIGHT + 48, 153, on ? GREEN : INK);
-        c.text("현재 장착", RIGHT, 165, DIM);
-        if (v.equipped() == null) c.text("없음", RIGHT + 48, 165, INK);
-        else c.tagged(v.equipped().apply(v.player()), v.player(), RIGHT + 48, 165, PAGE - 48);
-        c.text("별명(없으면 계정 이름)에 입히는 색입니다.", RIGHT, 179, BODY);
-        c.text("채팅·귓속말·이름표에 이 색으로 보여요.", RIGHT, 191, BODY);
-
-        if (!v.ready()) c.button("off", 60, "준비 중", RIGHT + 140, BUTTON_Y, DIM, null);
-        else if (v.busy()) c.button("off", 60, "처리 중", RIGHT + 140, BUTTON_Y, DIM, null);
-        else if (on) c.button("off", 60, "장착 중", RIGHT + 140, BUTTON_Y, DIM, null);
-        else c.button("green", 60, "장착", RIGHT + 140, BUTTON_Y, WHITE, p -> act.equip(p, s));
-        if (v.ready() && !v.busy() && v.equipped() != null)
-            c.button("paper", 52, "해제", RIGHT + 84, BUTTON_Y, INK, act::unequip);
+        if (!v.ready() || v.busy()) DressingRoom.buttons(c, v.ready() ? "처리 중" : "준비 중", null, null);
+        else if (!on && !v.owned().contains(s)) DressingRoom.buttons(c, "미보유", null, wearing ? act::unequip : null);
+        else DressingRoom.buttons(c, on ? null : "장착", on ? null : p -> act.equip(p, s), wearing ? act::unequip : null);
         return c.b.build();
     }
 
-    /** The row icon: a vanilla dye, or a white dye tinted to the (first) color. */
-    private static void icon(TitleMenu.Canvas c, NickColor color, int x, int y) {
-        String dye = DYES.get(color.id());
-        if (dye != null) c.item(dye, x, y);
-        else c.tinted("white_dye", x, y, color.first());
+    /** The color as a 24 px square, a gradient in six steps; one the player does not own as a 12 px square in a faint cell. */
+    private static void swatch(TitleMenu.Canvas c, NickColor color, int x, int y, boolean owned) {
+        if (!owned) c.image("wear/cell", x, y);
+        int steps = color.gradient() ? 6 : 1, inset = owned ? 0 : 6, step = (owned ? 24 : 12) / steps;
+        String piece = "wear/swatch_" + step + (owned ? "" : "_small");
+        for (int i = 0; i < steps; i++) c.tinted(piece, x + inset + i * step, y + inset, at(color.stops(), steps == 1 ? 0 : i / (steps - 1f)));
+    }
+
+    /** The color {@code t} (0 to 1) along a gradient with evenly spaced stops. */
+    static TextColor at(List<TextColor> stops, float t) {
+        if (stops.size() == 1) return stops.getFirst();
+        float along = Math.clamp(t, 0f, 1f) * (stops.size() - 1);
+        int i = Math.min((int) along, stops.size() - 2);
+        return TextColor.lerp(along - i, stops.get(i), stops.get(i + 1));
     }
 }

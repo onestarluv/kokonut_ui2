@@ -48,6 +48,9 @@ public final class PlayerSettings implements Listener {
         SELL_PRICE("sell_price", Section.DISPLAY, "판매가 표시", "인벤토리 아이템 설명에 판매 상자 가격을 보여줍니다.", true, null),
         /** 메뉴 화면이 GUI 크기보다 클 때 뜨는 "화면이 작아요" 알림 ({@code MenuRenderer.screenWarning}). */
         SCREEN_WARNING("screen_warning", Section.DISPLAY, "GUI 비율 알림", "화면이 메뉴보다 작을 때 GUI 비율을 줄이라는 알림을 보여줍니다.", true, null),
+        /** kokonut_hpbar {@code HealthBarPlayerImpl.showHealthBar} 가 확인한다. */
+        HEALTH_BAR("health_bar", Section.DISPLAY, "몬스터 체력바", "몬스터를 보거나 때릴 때 머리 위에 체력바를 보여줍니다.", true,
+                "kokonut_ui.health_bar_off"),
         /** Kokonut_Enchants {@code LeapListener} 가 확인한다. */
         LEAP_ANIMATION("leap_animation", Section.EFFECT, "도약 애니메이션", "도약할 때 몸 동작 애니메이션을 보여줍니다.", true,
                 "kokonut_ui.leap_animation_off"),

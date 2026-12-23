@@ -14,6 +14,7 @@ import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.CoreMenuBuilder;
 import org.crebs.coreui.menu.render.TextWidths;
+import org.crebs.coreui.menu.style.Skin;
 import org.crebs.coreui.menu.style.ThemeColour;
 
 import java.time.Instant;
@@ -25,6 +26,8 @@ import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import static org.crebs.coreui.menu.style.Skin.*;
+
 /**
  * Kokonut-Mail mailbox as a CoreUi dialog (book layout of the dex). Data and claiming stay in Kokonut-Mail's
  * {@link MailboxService}; this class only draws. Only load it after confirming Kokonut-Mail is enabled.
@@ -35,13 +38,10 @@ import java.util.function.Supplier;
  * top is on a 9 px line (row and grid y values are multiples of 9).
  */
 public final class MailMenu {
-    static final int WIDTH = 480, HEIGHT = 292, ROWS = 7, GRID = 32;
+    static final int WIDTH = 456, HEIGHT = 292, ROWS = 7, GRID = 32;
     private static final int LEFT = 15, RIGHT = 240, PAGE = 200, TOP = 31, BUTTON_Y = 258;
     private static final int[] ROW_Y = {45, 72, 99, 126, 153, 180, 207};
     private static final int[] GRID_Y = {99, 126, 153, 180};
-    private static final TextColor INK = TextColor.color(0x3B2A1A), DIM = TextColor.color(0x7A6446),
-            RED = TextColor.color(0xA83A2A), GREEN = TextColor.color(0x3E7A22), PAPER = TextColor.color(0xF6ECD0),
-            WHITE = TextColor.color(0xFFFFFF);
     private static final DateTimeFormatter LONG = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm").withZone(ZoneId.of("Asia/Seoul"));
     /** Players with a claim in flight; their clicks are ignored until it finishes. */
     private static boolean current(Player player,Object ticket) { return player.isOnline() && MailRequests.current(player,ticket); }
@@ -70,7 +70,7 @@ public final class MailMenu {
 
     /** {@link MailboxView} entry point: false (chest GUI fallback) while the menu glyphs are not loaded. */
     public static boolean open(CoreUi coreUi, MailboxService mail, Player player) {
-        if (!coreUi.getGlyphs().all().containsKey("menu/ui/unknown_item") || !coreUi.getGlyphs().all().containsKey("dex/ui/page_0_0"))
+        if (!coreUi.getGlyphs().all().containsKey("menu/ui/unknown_item") || !Skin.ready(coreUi.getGlyphs().all(), Field.TWO))
             return false;
         player.playSound(player, Sound.BLOCK_CHEST_OPEN, SoundCategory.BLOCKS, 0.5f, 1f);
         load(coreUi, mail, player, 0, null, 0);
@@ -182,17 +182,9 @@ public final class MailMenu {
         Canvas c = new Canvas(g);
         MailPage page = view.page();
         long now = System.currentTimeMillis();
-        // Chrome: book, title tab (joined to the book), close.
-        for (int col = 0; col < 2; col++) {
-            c.image("dex/ui/page_0_" + col, col * 228, 20);
-            c.image("dex/ui/page_1_" + col, col * 228, 153);
-        }
-        c.image("menu/ui/tab", 16, 0);
-        c.image("menu/icon/post", 20, 2);
-        c.text("우편함", 38, 6, WHITE);
-        c.image("menu/ui/tab_join", 17, 20);
-        c.image("dex/ui/close", 432, 0);
-        c.click(432, 0, 20, 20, act::close, null);
+        Skin.field(c.b, g, Field.TWO);
+        Skin.tabs(c.b, LEFT, List.of(Tab.open("우편함")));
+        Skin.close(c.b, g, RIGHT + PAGE, act::close);
 
         // Left page: the mail list.
         c.text("받은 우편", LEFT, TOP, INK);
@@ -203,12 +195,13 @@ public final class MailMenu {
             Slot preview = view.rows().get(i).preview();
             int y = ROW_Y[i];
             boolean selected = view.selected() != null && view.selected().id().equals(e.id());
+            if (selected) Skin.picked(c.b, g, "img" + c.ids++, LEFT, y);
             c.image(selected ? "dex/ui/slot_selected" : "dex/ui/slot_normal", LEFT, y);
             if (e.kind() == MailKind.BUNDLE) c.item("bundle", LEFT + 2, y + 2);
             else c.item(preview == null ? null : preview.key(), LEFT + 2, y + 2);
             if (e.kind() == MailKind.SINGLE && preview != null && preview.amount() > 1) c.count(preview.amount(), LEFT, y);
             boolean bundle = e.kind() == MailKind.BUNDLE;
-            c.fitted(bundle && e.name() != null ? e.name() : "보낸이 " + e.sender(), LEFT + 25, y + 1, PAGE - 25, selected ? GREEN : INK);
+            c.fitted(bundle && e.name() != null ? e.name() : "보낸이 " + e.sender(), LEFT + 25, y + 1, PAGE - 25, INK);
             String sub = MailTime.remaining(e.expiresAt(), now) + (bundle ? " · " + e.sender() + " · 첨부 " + e.attachments() + "개" : "");
             c.fitted(e.locked() ? sub + " · 처리 중" : sub, LEFT + 25, y + 11, PAGE - 25, e.locked() ? RED : DIM);
             net.kyori.adventure.text.event.HoverEventSource<?> hover = !bundle && preview != null ? preview.hover()
@@ -224,9 +217,7 @@ public final class MailMenu {
 
         // Right page: the selected mail.
         MailEntry e = view.selected();
-        if (e == null) {
-            c.centered("우편을 고르면 내용이 보여요", RIGHT, PAGE, 120, DIM);
-        } else {
+        if (e != null) {
             boolean bundle = e.kind() == MailKind.BUNDLE;
             c.fitted(bundle && e.name() != null ? e.name() : "아이템 우편", RIGHT, TOP, PAGE - 50, INK);
             c.right(e.locked() ? "처리 중" : bundle ? "묶음" : "단일", RIGHT + PAGE, TOP, e.locked() ? RED : DIM);
@@ -240,10 +231,7 @@ public final class MailMenu {
             if (attachPages > 1) c.right((view.attachPage() + 1) + " / " + attachPages, RIGHT + PAGE, 84, DIM);
             for (int i = 0; i < GRID; i++) {
                 int x = RIGHT + (i % 8) * 24, y = GRID_Y[i / 8];
-                if (i >= view.attachments().size()) {
-                    c.image("dex/ui/slot_locked", x, y);
-                    continue;
-                }
+                if (i >= view.attachments().size()) break;
                 Slot item = view.attachments().get(i);
                 c.image("dex/ui/slot_normal", x, y);
                 if (item == null) {
@@ -286,9 +274,10 @@ public final class MailMenu {
             image(icon == null ? "menu/ui/unknown_item" : icon.id(), x, y);
         }
 
-        /** Stack size in the slot's bottom-right corner, drawn on a later text line than the icon. */
+        /** Stack size with a shadow in the slot's bottom-right corner, drawn on a later text line than the icon. */
         void count(int amount, int slotX, int slotY) {
             String value = amount > 999 ? "999+" : String.valueOf(amount);
+            right(value, slotX + 21, slotY + 12, SHADOW);
             right(value, slotX + 20, slotY + 11, WHITE);
         }
 
@@ -323,7 +312,7 @@ public final class MailMenu {
 
         void button(String kind, int width, String label, int x, int y, TextColor color, Consumer<Player> onClick) {
             image("dex/ui/btn_" + kind + "_" + width, x, y);
-            centered(label, x, width, y + 6, color);
+            centered(label, x, width, y + 6, onClick == null && kind.equals("paper") ? DIM : Skin.on(kind, color));
             if (onClick != null) b.hotspot("hit" + ids++).position(x, y).size(width, 20).onClick(onClick).framed().add();
         }
     }

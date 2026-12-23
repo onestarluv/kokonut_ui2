@@ -38,12 +38,13 @@ class TravelMenuTest {
     private static final TravelCatalog TODAY = TravelCatalog.of(Map.of(
             "spawn", new Live(true, 3, 100), "home1", new Live(true, 7, 100)), true, "home1");
     /** Centre of the 이동 button. */
-    private static final int[] GO = {TravelMenu.BUTTON_X + 25, TravelMenu.BUTTON_Y + 10};
+    private static final int[] GO = {TravelMenu.GO_X + 50, org.crebs.coreui.menu.book.BookCanvas.BUTTON_Y + 10};
 
     private static final class Log implements TravelMenu.Actions {
         final List<String> calls = new ArrayList<>();
-        public void go(Player p, State next) { calls.add("go " + next.category() + " " + next.server() + " " + next.scroll()); }
+        public void go(Player p, State next) { calls.add("go " + next.category() + " " + next.server() + " " + next.page()); }
         public void travel(Player p, Server server) { calls.add("travel " + server.id()); }
+        public void close(Player p) { calls.add("close"); }
     }
 
     private static List<String> texts(CoreMenu menu) {
@@ -67,12 +68,15 @@ class TravelMenuTest {
         fail("no hotspot at " + x + "," + y);
     }
 
-    private static int[] tab(int i) {
-        return new int[]{TravelMenu.TAB_X + 24, TravelMenu.GRID_Y + i * TravelMenu.ROW_H + 9};
+    /** The middle of a text: a category in the line over the list, or what a pager shows. */
+    private static int[] at(CoreMenu menu, String text) {
+        return menu.getElements().stream().filter(LabelElement.class::isInstance)
+                .filter(e -> PlainTextComponentSerializer.plainText().serialize(e.properties().label()).equals(text)).map(e -> e.properties().bounds())
+                .map(b -> new int[]{b.x() + b.width() / 2, b.y() + 4}).findFirst().orElseThrow();
     }
 
     private static int[] row(int i) {
-        return new int[]{TravelMenu.LIST_X + 80, TravelMenu.GRID_Y + i * TravelMenu.ROW_H + 9};
+        return new int[]{TravelMenu.NAME_X + 60, TravelMenu.ROW_Y + i * TravelMenu.ROW_STEP + 9};
     }
 
     @Test
@@ -100,11 +104,11 @@ class TravelMenuTest {
         CoreMenu menu = TravelMenu.build(GLYPHS, TODAY, State.START, log);
         List<String> texts = texts(menu);
         assertTrue(texts.containsAll(List.of("서버 이동", "전체 접속 10명", "전체", "서버", "거주", "야생",
-                "로비", "스폰", "거주 1채널", "거주 2채널", "7/100", "3/100", "원활", "현재 위치")));
+                "로비", "스폰", "거주 1채널", "거주 5채널", "7/100", "3/100", "원활", "현재 위치", "1 / 2")));
         assertFalse(texts.contains("이동"));
         List<String> images = images(menu);
-        assertEquals(1, images.stream().filter("travel/ui/here"::equals).count());
-        assertTrue(images.contains("furniture/ui/button_50_off"));
+        assertEquals(1, images.stream().filter("skin/here"::equals).count());
+        assertTrue(images.contains("dex/ui/btn_off_100"));
         click(menu, GO[0], GO[1]);
         assertEquals(List.of(), log.calls, "already on this server");
     }
@@ -112,7 +116,8 @@ class TravelMenuTest {
     @Test
     void travellingToSpawn() {
         Log log = new Log();
-        click(TravelMenu.build(GLYPHS, TODAY, State.START, log), tab(1)[0], tab(1)[1]);
+        CoreMenu start = TravelMenu.build(GLYPHS, TODAY, State.START, log);
+        click(start, at(start, "서버")[0], at(start, "서버")[1]);
         CoreMenu server = TravelMenu.build(GLYPHS, TODAY, new State("server", null, 0), log);
         assertTrue(texts(server).containsAll(List.of("로비", "스폰", "3/100", "처음 접속하면 도착하는 곳입니다.", "준비 중")),
                 "서버 starts on 로비, which is not on the proxy yet");
@@ -129,17 +134,16 @@ class TravelMenuTest {
         Log log = new Log();
         CoreMenu wild = TravelMenu.build(GLYPHS, TODAY, new State("wild", null, 0), log);
         assertTrue(texts(wild).containsAll(List.of("야생 1채널", "야생 2채널", "야생 3채널", "야생 4채널", "-")));
-        assertEquals(4, images(wild).stream().filter(id -> id.startsWith("travel/ui/row")).count());
-        assertEquals(5, texts(wild).stream().filter("준비 중"::equals).count(), "four rows and the button");
-        assertTrue(images(wild).contains("furniture/ui/button_50_off"));
+        assertEquals(1, images(wild).stream().filter("skin/row_206"::equals).count(), "the chosen one");
+        assertEquals(6, texts(wild).stream().filter("준비 중"::equals).count(), "four rows, the chosen server and its button");
+        assertTrue(images(wild).contains("dex/ui/btn_off_100"));
         click(wild, GO[0], GO[1]);
         click(TravelMenu.build(GLYPHS, TODAY, new State("server", "lobby", 0), log), GO[0], GO[1]);
         assertEquals(List.of(), log.calls);
 
         CoreMenu home = TravelMenu.build(GLYPHS, TODAY, new State("home", null, 0), log);
-        assertTrue(texts(home).containsAll(List.of("거주 1채널", "거주 2채널", "거주 3채널", "거주 4채널")));
-        assertFalse(texts(home).contains("거주 5채널"), "the fifth channel is one scroll down");
-        assertEquals(1, TravelMenu.maxScroll(TODAY.category("home")));
+        assertTrue(texts(home).containsAll(List.of("거주 1채널", "거주 2채널", "거주 3채널", "거주 4채널", "거주 5채널")));
+        assertEquals(1, TravelMenu.pages(TODAY.category("home")));
     }
 
     @Test
@@ -177,41 +181,26 @@ class TravelMenuTest {
             Log log = new Log();
             CoreMenu menu = TravelMenu.build(GLYPHS, catalog, new State("home", pick[0], 0), log);
             assertTrue(texts(menu).contains(pick[2]));
-            assertEquals(2, texts(menu).stream().filter(pick[1]::equals).count(), "in the row and on the button");
+            assertEquals(3, texts(menu).stream().filter(pick[1]::equals).count(), "in the row, beside the chosen server and on the button");
             click(menu, GO[0], GO[1]);
             assertEquals(List.of(), log.calls, pick[0]);
         }
     }
 
     @Test
-    void fiveHomeChannelsScroll() {
-        Map<String, Live> live = new HashMap<>();
-        for (int i = 1; i <= 5; i++) live.put("home" + i, new Live(true, i, 100));
-        TravelCatalog catalog = TravelCatalog.of(live, true, "home1");
-        Category home = catalog.category("home");
-        assertEquals(1, TravelMenu.maxScroll(home));
-        Log log = new Log();
-        int x = TravelMenu.TRACK_X + 6, top = TravelMenu.GRID_Y + 2, bottom = TravelMenu.GRID_Y + TravelMenu.TRACK_H - 2;
-        CoreMenu first = TravelMenu.build(GLYPHS, catalog, new State("home", null, 0), log);
-        assertTrue(texts(first).contains("거주 4채널"));
-        assertFalse(texts(first).contains("거주 5채널"));
-        click(first, x, bottom);
-        CoreMenu last = TravelMenu.build(GLYPHS, catalog, new State("home", null, 1), log);
-        assertTrue(texts(last).containsAll(List.of("거주 2채널", "거주 5채널")));
-        click(last, x, top);
-        assertEquals(List.of("go home null 1", "go home null 0"), log.calls);
-    }
-
-    @Test
-    void theAllTabListsEveryServerAndOpensScrolledToTheOwnOne() {
+    void theAllTabHasTwoPagesAndOpensOnTheOwnOne() {
         TravelCatalog onWild4 = TravelCatalog.of(Map.of("wild4", new Live(true, 2, 100)), true, "wild4");
-        CoreMenu menu = TravelMenu.build(GLYPHS, onWild4, State.START, new Log());
-        List<String> texts = texts(menu);
-        assertTrue(texts.containsAll(List.of("야생 1채널", "야생 4채널", "2/100", "현재 위치")), "the last four rows");
-        assertFalse(texts.contains("로비"));
-        assertEquals(7, TravelMenu.maxScroll(onWild4.category(TravelCatalog.ALL)));
-        // Scrolled back to the top by the player: stays there.
-        assertTrue(texts(TravelMenu.build(GLYPHS, onWild4, new State(null, null, 0), new Log())).contains("로비"));
+        assertEquals(2, TravelMenu.pages(onWild4.category(TravelCatalog.ALL)));
+        Log log = new Log();
+        CoreMenu last = TravelMenu.build(GLYPHS, onWild4, State.START, log);
+        assertTrue(texts(last).containsAll(List.of("야생 2채널", "야생 4채널", "2/100", "현재 위치", "2 / 2")), "the page with the player's server");
+        assertFalse(texts(last).contains("로비"));
+        CoreMenu first = TravelMenu.build(GLYPHS, onWild4, new State(null, null, 0), log);
+        assertTrue(texts(first).containsAll(List.of("로비", "1 / 2")), "turned back by the player: stays there");
+        int[] pager = at(first, "1 / 2");
+        click(first, pager[0] + 23, pager[1]);
+        click(last, pager[0] - 23, pager[1]);
+        assertEquals(List.of("go null null 1", "go null null 0"), log.calls);
     }
 
     @Test
@@ -221,10 +210,10 @@ class TravelMenuTest {
                 var b = element.properties().bounds();
                 if (element instanceof GlyphElement image) {
                     assertTrue(image.glyph().supportsOffset(Math.floorMod(b.y(), 9)), image.glyph().id() + " at y " + b.y());
-                } else if (element instanceof LabelElement && b.y() > TravelMenu.GRID_Y && b.y() < TravelMenu.GRID_Y + TravelMenu.TRACK_H) {
-                    boolean inTab = b.x() < TravelMenu.LIST_X;
-                    int end = inTab ? TravelMenu.TAB_X + TravelMenu.TAB_W : TravelMenu.LIST_X + TravelMenu.ROW_W;
-                    assertTrue(b.x() + b.width() <= end, "text ends at x " + (b.x() + b.width()) + ", its button at " + end);
+                } else if (element instanceof LabelElement && b.x() < org.crebs.coreui.menu.book.BookCanvas.RIGHT
+                        && b.y() > TravelMenu.ROW_Y && b.y() < TravelMenu.PAGER_Y) {
+                    assertTrue(b.x() + b.width() <= org.crebs.coreui.menu.book.BookCanvas.LEFT + org.crebs.coreui.menu.book.BookCanvas.PAGE,
+                            "text ends at x " + (b.x() + b.width()));
                 }
             }
         }

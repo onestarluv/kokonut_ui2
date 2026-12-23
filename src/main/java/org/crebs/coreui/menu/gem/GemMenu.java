@@ -14,6 +14,7 @@ import org.crebs.coreui.menu.gem.GemCutting.Attempt;
 import org.crebs.coreui.menu.gem.GemCutting.Cell;
 import org.crebs.coreui.menu.gem.GemCutting.Grade;
 import org.crebs.coreui.menu.gem.GemCutting.Line;
+import org.crebs.coreui.menu.style.Skin;
 
 import java.util.List;
 import java.util.Map;
@@ -32,18 +33,17 @@ import static org.crebs.coreui.menu.book.BookCanvas.*;
  *   <li>Right page: the shared success chance (bar), the grade table with the current grade marked and the last
  *       cuts; 새 원석 starts over, 보석 받기 finishes a fully cut gem.</li>
  * </ul>
- * Nothing starts at y 145..152 and reaches past y 153 (the lower book tiles start there and would cover it).
  */
 public final class GemMenu {
     static final String ID = "kokonut-gem";
-    /** Top of each line block: label at y, facets visible from y + 11, the button at y + 3. Line 3 starts below the seam. */
-    static final int[] LINE_Y = {88, 122, 160};
+    /** Top of each line block: label at y, facets visible from y + 11, the button at y + 3. */
+    static final int[] LINE_Y = {88, 122, 156};
     /**
      * Facet x step: the 16 px facet glyphs have a 1 px clear margin (14 px visible), so a 15 px step leaves a 1 px gap.
      * Ten facets end at LEFT + 149; the 세공 button sits after them.
      */
     static final int FACET = 15, CUT_X = LEFT + 154;
-    /** Grade table rows on the right page (six grades; the last row ends before the seam). */
+    /** Grade table rows on the right page (six grades). */
     static final int GRADE_Y = 86, GRADE_STEP = 11;
     private static final int LOG_LINES = 5;
     private static final Map<UUID, GemCutting> GEMS = new ConcurrentHashMap<>();
@@ -61,7 +61,7 @@ public final class GemMenu {
     /** False while the glyphs are not loaded (pack still generating or an older pack on the server). */
     public static boolean open(CoreUi coreUi, Player player) {
         var g = coreUi.getGlyphs().all();
-        if (!g.containsKey("gem/ui/facet_empty") || !g.containsKey("dex/ui/page_0_0") || !g.containsKey("menu/ui/well")
+        if (!g.containsKey("gem/ui/facet_empty") || !Skin.ready(g, Skin.Field.TWO) || !g.containsKey("menu/ui/well")
                 || !g.containsKey("dex/ui/btn_green_46") || !g.containsKey("shop/ui/divider_200")) return false;
         player.playSound(player, Sound.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.BLOCKS, 0.7f, 1f);
         show(coreUi, player);
@@ -105,12 +105,12 @@ public final class GemMenu {
     /** One frame; pure apart from the callbacks, so tests and the preview tool can build it. */
     static CoreMenu build(Map<String, Glyph> g, GemCutting gem, Actions act) {
         BookCanvas c = new BookCanvas(g, ID, "보석 세공");
-        c.chrome("보석 세공", null, "amethyst_shard", act::close);
+        c.chrome(act::close, Skin.Tab.open("보석 세공"));
         Grade grade = gem.grade();
         boolean done = gem.done();
 
         // Left page header: the gem as it would turn out now, score, best reachable score.
-        c.text(done ? "완성된 보석" : "보석 세공", LEFT, TOP, INK);
+        c.text(done ? "완성된 보석" : "세공 중", LEFT, TOP, INK);
         c.right(done ? "세공 완료" : "남은 세공 " + gem.remaining() + "회", LEFT + PAGE, TOP, done ? GREEN : DIM);
         c.image("menu/ui/well", LEFT, 43);
         icon(c, grade.icon, LEFT, 43);
@@ -130,9 +130,8 @@ public final class GemMenu {
             if (gem.full(line)) c.button("off", 46, "완료", CUT_X, y + 3, DIM, null);
             else c.button("green", 46, "세공", CUT_X, y + 3, WHITE, p -> act.cut(p, line));
         }
-        c.image("shop/ui/divider_200", LEFT, 196);
-        c.text("점수 = 견고함 + 아름다움 − 결함", LEFT, 202, BODY);
-        c.text("점수가 높을수록 좋은 보석이 나옵니다.", LEFT, 214, BODY);
+        c.image("shop/ui/divider_200", LEFT, 193);
+        c.text("점수 = 견고함 + 아름다움 − 결함", LEFT, 199, BODY);
 
         // Right page: chance, grade table, last cuts, buttons.
         c.text("세공 확률", RIGHT, TOP, INK);
@@ -154,7 +153,6 @@ public final class GemMenu {
 
         c.text("최근 세공", RIGHT, 160, INK);
         List<Attempt> log = gem.log();
-        if (log.isEmpty()) c.text("세공 버튼을 눌러 원석을 다듬어 보십시오", RIGHT, 172, DIM);
         for (int i = 0; i < LOG_LINES && i < log.size(); i++) {
             Attempt a = log.get(log.size() - 1 - i);
             boolean good = a.hit() == a.line().good;

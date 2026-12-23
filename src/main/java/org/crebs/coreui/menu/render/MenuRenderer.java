@@ -36,6 +36,8 @@ import static org.crebs.coreui.menu.render.MenuSkin.*;
 
 public final class MenuRenderer {
     public static final Key CLOSE = Key.key("coreui", "close");
+    /** Text colour of a head that is only there for its body: the text shader drops the face (CORE_DOLL_HIDDEN). */
+    private static final TextColor BODY_ONLY = TextColor.color(1, 2, 3);
 
     private static final int QUAD_ADVANCE = 9;
     private static final int HEADER_HEIGHT = 24;
@@ -209,8 +211,11 @@ public final class MenuRenderer {
                 }
                 case LabelElement label -> label(label.bounds().x(), label.bounds().y(), label.properties().label(), secondary, null);
                 // The client draws the face on the text line itself (no font shift applies), always 8 px wide.
-                case PlayerHeadElement head -> placeAtLine(head.bounds().x(), Math.floorDiv(head.bounds().y() + contentTop(), 9),
-                        Component.object(head.head()), PlayerHeadElement.SIZE, null);
+                case PlayerHeadElement head -> {
+                    Component face = Component.object(head.head());
+                    if (head.effect() != null) face = face.color(BODY_ONLY).shadowColor(ShadowColor.shadowColor(head.effect()));
+                    placeAtLine(head.bounds().x(), Math.floorDiv(head.bounds().y() + contentTop(), 9), face, PlayerHeadElement.SIZE, null);
+                }
                 case ButtonElement button -> button(button);
                 case ToggleElement toggle -> toggle(toggle);
                 case SliderElement slider -> slider(slider);
@@ -631,7 +636,8 @@ public final class MenuRenderer {
         int subpixels = Math.round(TextWidths.exactWidth(content) * TextWidths.SUBPIXELS);
         String pad = TextWidths.wholePixelPad(subpixels);
         int whole = (subpixels + TextWidths.padSixteenths(pad)) / TextWidths.SUBPIXELS;
-        content = Component.empty().font(font).shadowColor(ShadowColor.none()).append(content);
+        content = Component.empty().font(font).shadowColor(ShadowColor.none())
+                .append(TextWidths.placed(content, Math.floorMod(y, 9)));
         Component segment = space(left).append(withClick(content, click));
         if (!pad.isEmpty()) segment = segment.append(Component.text(pad).font(font));
         rows.merge(Math.floorDiv(y, 9), segment.append(space(-left - whole)), Component::append);

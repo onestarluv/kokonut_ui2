@@ -196,7 +196,6 @@ public final class FurnitureMenu {
         }
 
         if (chosen == null) {
-            c.text("만들 가구를 골라 주십시오", 8, NAME_Y, HINT);
             button(c, null, "먼저 만들 가구를 골라 주십시오");
             return c.b.build();
         }

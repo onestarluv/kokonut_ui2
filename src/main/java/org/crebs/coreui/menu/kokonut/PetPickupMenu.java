@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import static org.crebs.coreui.menu.style.Skin.*;
+
 /**
  * Auto pickup settings of one pet (Kokonut_Pets {@code PickupFilters}), opened from the pet screen's 자동 줍기 row.
  *
@@ -26,8 +28,6 @@ public final class PetPickupMenu {
     static final int COLS = 7, ROWS = 6;
     private static final int LEFT = 15, RIGHT = 240, PAGE = 200, TOP = 31, BUTTON_Y = 258, STEP = 27;
     private static final int[] MODE_Y = {45, 72, 99};
-    private static final TextColor INK = TextColor.color(0x3B2A1A), DIM = TextColor.color(0x7A6446),
-            BODY = TextColor.color(0x5A4630), GREEN = TextColor.color(0x3E7A22), WHITE = TextColor.color(0xFFFFFF);
 
     enum Mode {
         NORMAL("일반", "hopper", "보이는 아이템을 모두 줍습니다"),
@@ -116,21 +116,7 @@ public final class PetPickupMenu {
     /** One frame; pure apart from the callbacks. */
     static CoreMenu build(Map<String, Glyph> g, View v, boolean picking, List<Candidate> candidates, Actions act) {
         TitleMenu.Canvas c = new TitleMenu.Canvas(g, ID, "줍기 설정");
-        for (int col = 0; col < 2; col++) {
-            c.image("dex/ui/page_0_" + col, col * 228, 20);
-            c.image("dex/ui/page_1_" + col, col * 228, 153);
-        }
-        // Tabs: 펫 (back) inactive, 줍기 설정 active and joined to the book.
-        c.image("menu/ui/tab_off", 16, 0);
-        c.item(PetMenu.ICON, 20, 2);
-        c.text("펫", 38, 6, WHITE);
-        c.click(16, 0, 88, 20, act::back, HoverEvent.showText(Component.text("펫 화면으로", WHITE)));
-        c.image("menu/ui/tab", 108, 0);
-        c.item("hopper", 112, 2);
-        c.text("줍기 설정", 130, 6, WHITE);
-        c.image("menu/ui/tab_join", 109, 20);
-        c.image("dex/ui/close", 432, 0);
-        c.click(432, 0, 20, 20, act::close, null);
+        c.chrome(act::close, Tab.open("줍기 설정"), new Tab("펫", act::back));
 
         // Left page: modes.
         c.fitted(v.petName() + " 줍기 모드", LEFT, TOP, PAGE, INK);
@@ -139,7 +125,7 @@ public final class PetPickupMenu {
             Mode m = modes[i];
             int y = MODE_Y[i];
             boolean on = m == v.mode();
-            c.image(on ? "dex/ui/slot_selected" : "dex/ui/slot_normal", LEFT, y);
+            c.slot(on, LEFT, y);
             c.item(m.icon, LEFT + 2, y + 2);
             c.text(m.label, LEFT + 25, y + 2, INK);
             if (on) c.right("사용 중", LEFT + PAGE - 2, y + 2, GREEN);
@@ -148,8 +134,6 @@ public final class PetPickupMenu {
         }
         c.text("반경 " + v.radius() + "칸 · 1초마다 가방으로", LEFT, 129, BODY);
         c.text("목록 " + v.entries().size() + " / " + v.max() + "개", LEFT, 141, DIM);
-        c.text("Nexo 아이템은 종류별로,", LEFT, 165, DIM);
-        c.text("일반 아이템은 재료별로 구분합니다.", LEFT, 177, DIM);
         if (picking) c.button("paper", 100, "목록 보기", LEFT, BUTTON_Y, INK, p -> act.picker(p, false));
         else c.button("green", 100, "인벤토리에서 고르기", LEFT, BUTTON_Y, WHITE, p -> act.picker(p, true));
         c.button("paper", 98, "목록 비우기", LEFT + 102, BUTTON_Y, INK, v.entries().isEmpty() ? null : act::clear);
@@ -164,10 +148,7 @@ public final class PetPickupMenu {
         c.text("아이템 목록", RIGHT, TOP, INK);
         c.right(v.mode() == Mode.WHITELIST ? "이것만 줍기" : v.mode() == Mode.BLACKLIST ? "이것은 안 줍기" : "일반 모드: 쓰지 않음",
                 RIGHT + PAGE, TOP, v.mode() == Mode.NORMAL ? DIM : GREEN);
-        if (v.entries().isEmpty()) {
-            c.centered("목록이 비어 있습니다", RIGHT, PAGE, 117, DIM);
-            c.centered("인벤토리에서 고르기를 눌러 보십시오", RIGHT, PAGE, 129, DIM);
-        }
+        if (v.entries().isEmpty()) c.centered("목록이 비어 있습니다", RIGHT, PAGE, 120, DIM);
         for (int i = 0; i < v.entries().size() && i < COLS * ROWS; i++) {
             Entry e = v.entries().get(i);
             int x = RIGHT + (i % COLS) * STEP, y = 45 + (i / COLS) * STEP;
@@ -175,7 +156,6 @@ public final class PetPickupMenu {
             c.item(e.icon(), x + 2, y + 2);
             c.click(x, y, 20, 20, p -> act.remove(p, e), hover(e.name(), "누르면 목록에서 빠집니다"));
         }
-        c.text(v.mode() == Mode.NORMAL ? "화이트·블랙리스트를 고르면 목록이 쓰여요" : "아이템을 누르면 목록에서 빠집니다", RIGHT, 213, DIM);
     }
 
     /** Right page: item kinds in the inventory and the summoned pet's bag (click adds or removes). */
@@ -195,7 +175,6 @@ public final class PetPickupMenu {
             if (cand.listed()) c.image("skill/ui/check", x + 12, y + 12);
             c.click(x, y, 20, 20, p -> act.toggle(p, e), hover(e.name(), cand.listed() ? "누르면 목록에서 빠집니다" : "누르면 목록에 들어갑니다"));
         }
-        c.text("체크된 아이템이 목록에 있는 아이템입니다", RIGHT, 213, DIM);
     }
 
     private static net.kyori.adventure.text.event.HoverEventSource<?> hover(Component name, String hint) {

@@ -31,6 +31,11 @@ import static org.lwjgl.opengl.GL33C.*;
  * play &lt;client jar&gt; &lt;output folder&gt; [kind...]: the blacksmith's hammer blow at 60 frames a second, exactly as the
  *     server sends it, as lossless video (&lt;kind&gt;.mkv; needs ffmpeg). -Dbackdrop=&lt;png&gt; sets the picture behind.
  *
+ * wear &lt;client jar&gt; &lt;output folder&gt; [screen...]: the 꾸미기 screens with the moving character and the pet screens, as &lt;screen&gt;.gif and one
+ *     still. -Dskin=&lt;folder/name&gt; picks one of the client's own skins, -Dticks the length.
+ *
+ * pets &lt;client jar&gt; &lt;output folder&gt;: every pet of the server as on the stage and as an icon, pets.gif and pets.png.
+ *
  * Class path: as for MenuPreview, and the client's lwjgl, lwjgl-glfw, lwjgl-opengl and lwjgl-shaderc jars with their natives.
  */
 public class SmithyFxPreview {
@@ -60,6 +65,8 @@ public class SmithyFxPreview {
         for (int i = 0; i < 3; i++) blocks[i] = glGenBuffers();
         boolean ok = true;
         if (args[0].equals("check")) ok = check(Path.of(args[1]), Path.of(args[2]), args.length > 3 ? args[3] : null);
+        else if (args[0].equals("wear")) wear(args[1], Path.of(args[2]), Arrays.asList(args).subList(3, args.length));
+        else if (args[0].equals("pets")) pets(args[1], Path.of(args[2]));
         else play(args[1], Path.of(args[2]), Arrays.asList(args).subList(3, args.length));
         GLFW.glfwTerminate();
         System.exit(ok ? 0 : 1);
@@ -188,7 +195,7 @@ public class SmithyFxPreview {
             System.out.println(line);
             int before = program(define(expand(vsh, old, vanilla), "IS_GUI"), define(expand(fsh, old, vanilla), "IS_GUI"), "old", false);
             int after = program(define(expand(vsh, ours, vanilla), "IS_GUI"), define(expand(fsh, ours, vanilla), "IS_GUI"), "new", false);
-            ok &= same(before, after, t[1]);
+            ok &= same(before, after, t[1]) & rim(after) & hover(after);
         }
         System.out.println(ok ? "ALL GOOD" : "PROBLEMS, see above");
         return ok;
@@ -271,6 +278,7 @@ public class SmithyFxPreview {
             else if (kind == 0) rgb = 20 + r.nextInt(180) << 16 | (20 + r.nextInt(60)) << 1 << 8 | r.nextInt(16) << 4;
             else rgb = 20 + r.nextInt(180) << 16 | (start & 127) << 1 << 8 | start >> 7;
         }
+        if (kind == 4) rgb = rgb & ~(63 << 1) | r.nextInt(Math.min(63, (h - 56) / 9) + 1) << 1;  // a menu that fits (else hidden, see hover)
         if (kind == 3) rgb = 200 << 16 | 120 << 8 | r.nextInt(10);
         return new Quad(texture(img, r.nextInt(ATLAS - gw), r.nextInt(ATLAS - gh)), 30 + r.nextInt(w - 120), 40 + r.nextInt(h - 100), alpha << 24 | rgb);
     }
@@ -342,6 +350,65 @@ public class SmithyFxPreview {
     }
 
     /** Draws like the client's glyph quads: top left, bottom left, bottom right, top right; w x h is the GUI-scaled screen. */
+    /** The sixteen colours of coreRim move a letter by half a pixel or a whole one, in whole screen pixels, to each side. */
+    static boolean rim(int program) {
+        boolean ok = true;
+        BufferedImage dot = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
+        for (int i = 0; i < 64; i++) dot.setRGB(i % 8, i / 8, -1);
+        Texture t = texture(dot, 0, 0, 1, 8, 8);
+        for (int zoom = 1; zoom <= 4; zoom++) {
+            int side = 32 * zoom, target = target(side, side);
+            for (int code = 0; code < 16; code++) {
+                glBindFramebuffer(GL_FRAMEBUFFER, target);
+                glViewport(0, 0, side, side);
+                glClearColor(0, 0, 0, 1);
+                glClear(GL_COLOR_BUFFER_BIT);
+                draw(program, new Quad(t, 12, 12, 0xFFB4C0C0 + code), 32, 32, 0.3f);
+                ByteBuffer pixels = BufferUtils.createByteBuffer(side * side * 4);
+                glReadPixels(0, 0, side, side, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+                int left = side, top = side, count = 0;
+                for (int y = 0; y < side; y++) for (int x = 0; x < side; x++) if (pixels.get(((side - 1 - y) * side + x) * 4) != 0) {
+                    left = Math.min(left, x);
+                    top = Math.min(top, y);
+                    count++;
+                }
+                int way = (code & 7) + ((code & 7) > 3 ? 1 : 0), reach = code > 7 ? zoom : Math.max(1, zoom / 2);
+                if (left != 12 * zoom + (way % 3 - 1) * reach || top != 12 * zoom + (way / 3 - 1) * reach || count != 64 * zoom * zoom) {
+                    System.out.println("rim " + code + " at " + zoom + ": " + left + "," + top + " " + count);
+                    ok = false;
+                }
+            }
+        }
+        System.out.println("  edge of dark names: " + (ok ? "as meant" : "WRONG"));
+        return ok;
+    }
+
+    /** Hover pictures show while the whole menu fits into the dialog's scroll area and not when it can be scrolled. */
+    static boolean hover(int program) {
+        boolean ok = true;
+        // 33 rows (292 px): QHD at 3, FHD at 2, the smallest that fits, one pixel less, FHD at 4. 53 rows: the skill screen.
+        int[][] cases = {{33, 853, 480, 1}, {33, 960, 540, 1}, {33, 600, 353, 1}, {33, 600, 352, 0}, {33, 539, 334, 0}, {53, 853, 480, 0}, {53, 960, 540, 1}};
+        for (int[] c : cases) {
+            int target = target(c[1], c[2]);
+            glBindFramebuffer(GL_FRAMEBUFFER, target);
+            glViewport(0, 0, c[1], c[2]);
+            glClearColor(0, 0, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            Quad marked = sample(new Random(3), 4, c[1], c[2], 0.3f);
+            draw(program, new Quad(marked.t, 300, 200, 247 << 24 | 100 << 16 | 100 << 8 | c[0] << 1), c[1], c[2], 0.3f);
+            ByteBuffer pixels = BufferUtils.createByteBuffer(c[1] * c[2] * 4);
+            glReadPixels(0, 0, c[1], c[2], GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            int count = 0;
+            for (int i = 0; i < pixels.capacity(); i += 4) if ((pixels.get(i) | pixels.get(i + 1) | pixels.get(i + 2)) != 0) count++;
+            if (count > 0 != (c[3] == 1)) {
+                System.out.println("hover " + c[0] + " rows on " + c[1] + "x" + c[2] + ": " + count + " px");
+                ok = false;
+            }
+        }
+        System.out.println("  hover pictures on small screens: " + (ok ? "hidden" : "WRONG"));
+        return ok;
+    }
+
     static void draw(int program, Quad q, int w, int h, float gameTime) {
         Texture t = q.t;
         float x1 = q.x + t.w * t.scale, y1 = q.y + t.h * t.scale;
@@ -354,10 +421,12 @@ public class SmithyFxPreview {
         }
         glBindBuffer(GL_ARRAY_BUFFER, vbo);
         glBufferData(GL_ARRAY_BUFFER, data.flip(), GL_STREAM_DRAW);
+        int[] viewport = new int[4];
+        glGetIntegerv(GL_VIEWPORT, viewport);
         // The blocks' members moved between versions, so by name.
         Map<String, float[]> values = Map.of("ModelViewMat", IDENTITY, "TextureMat", IDENTITY, "ColorModulator", new float[]{1, 1, 1, 1},
                 "ProjMat", new float[]{2f / w, 0, 0, 0, 0, -2f / h, 0, 0, 0, 0, -0.001f, 0, -1, 1, 0, 1},
-                "GameTime", new float[]{gameTime}, "ScreenSize", new float[]{w, h});
+                "GameTime", new float[]{gameTime}, "ScreenSize", new float[]{viewport[2], viewport[3]});
         ByteBuffer[] contents = {BufferUtils.createByteBuffer(256), BufferUtils.createByteBuffer(256), BufferUtils.createByteBuffer(256)};
         for (int[] member : LAYOUTS.computeIfAbsent(program, SmithyFxPreview::layout)) {
             float[] value = values.get(MEMBERS[member[0]]);
@@ -384,23 +453,22 @@ public class SmithyFxPreview {
         if (known != null) return known;
         BufferedImage img = MenuPreview.texture(g.id());
         float scale = (float) g.height() / img.getHeight();
-        boolean big = img.getWidth() > ATLAS - 8;
+        boolean big = img.getWidth() > ATLAS - 8 || img.getHeight() > ATLAS - 8;
         Texture t = big ? texture(img, 0, 0, scale, img.getWidth(), img.getHeight()) : texture(img, 5, 3, scale, ATLAS, ATLAS);
         TEXTURES.put(g.id(), t);
         return t;
     }
 
-    static Texture textTexture(String text, int rgb) throws Exception {
-        String key = "text " + rgb + text;
+    static Texture textTexture(net.kyori.adventure.text.Component text) throws Exception {
+        String key = "text " + text;
         Texture known = TEXTURES.get(key);
         if (known != null) return known;
         int s = MenuPreview.SCALE;
-        BufferedImage img = new BufferedImage(430 * s, 12 * s, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage img = new BufferedImage(430 * s, 20 * s, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
         g.setFont(MenuPreview.font);
-        g.setColor(new Color(rgb));
-        MenuPreview.drawText(g, text, 0, 0);
+        MenuPreview.drawRich(g, text, 0x3B2A1A, false, false, 0, 0);
         g.dispose();
         Texture t = texture(img, 0, 0, 1f / s, img.getWidth(), img.getHeight());
         TEXTURES.put(key, t);
@@ -423,9 +491,7 @@ public class SmithyFxPreview {
                 q.add(new Quad(t, b.x(), b.y(), 0xFF000000 | (ge.tint() == null ? 0xFFFFFF : ge.tint().value())));
                 all.add(new Drawn(Math.floorDiv(y, 9), q));
             } else if (e instanceof LabelElement le) {
-                var c = le.properties().label();
-                String text = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(c);
-                all.add(new Drawn(Math.floorDiv(b.y(), 9), List.of(new Quad(textTexture(text, c.color() == null ? 0x3B2A1A : c.color().value()), b.x(), b.y(), -1))));
+                all.add(new Drawn(Math.floorDiv(b.y(), 9), List.of(new Quad(textTexture(le.properties().label()), b.x(), b.y(), -1))));
             }
         }
         all.sort(Comparator.comparingInt(Drawn::line));
@@ -446,21 +512,167 @@ public class SmithyFxPreview {
         return glGetQueryObjecti64(query, GL_QUERY_RESULT) / 1000.0 / times;
     }
 
-    static void play(String clientJar, Path out, List<String> only) throws Exception {
+    /** Loads the font and the pack's pictures; what the menus get as their glyphs. */
+    static Map<String, Glyph> pack(String clientJar) throws Exception {
         MenuPreview.client = new ZipFile(clientJar);
         MenuPreview.readYaml();
         try (InputStream in = Files.newInputStream(PACK.resolve("assets/coreui/font/galmuri11.ttf"))) {
             MenuPreview.font = Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(7.5f * MenuPreview.SCALE);
         }
-        Map<String, Glyph> glyphs = new HashMap<>() {
+        try (InputStream in = Files.newInputStream(PACK.resolve("assets/coreui/font/galmuri11_bold.ttf"))) {
+            MenuPreview.boldFont = Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(7.5f * MenuPreview.SCALE);
+        }
+        return new HashMap<>() {
             @Override public Glyph get(Object key) { return MenuPreview.glyph((String) key); }
             @Override public boolean containsKey(Object key) { return MenuPreview.glyph((String) key) != null; }
         };
+    }
+
+    /** The 26.3 text shader as compiled for menus. */
+    static int textProgram() throws Exception {
         Source ours = folder(PACK), vanilla = zip(MenuPreview.client, ""), overlay = folder(PACK.resolve("coreui_26_3"));
         String base = "assets/minecraft/shaders/core/text";
         int program = program(define(expand(overlay.read(base + ".vsh"), ours, vanilla), "IS_GUI"),
                 define(expand(overlay.read(base + ".fsh"), ours, vanilla), "IS_GUI"), "text", false);
         if (program < 0) throw new IllegalStateException("the shader does not compile");
+        return program;
+    }
+
+    /** A page in the client's order: what the shader draws itself between pictures of everything that lies under and over it. */
+    static List<Quad> layers(CoreMenu menu, Texture skin) throws Exception {
+        List<Quad> quads = new ArrayList<>();
+        List<org.crebs.coreui.menu.element.MenuElement> plain = new ArrayList<>();
+        for (var e : MenuPreview.clientOrder(menu)) {
+            if (!MenuPreview.shaderDraws(e)) {
+                plain.add(e);
+                continue;
+            }
+            flush(menu, plain, quads);
+            var b = e.bounds();
+            if (b.y() % 9 != 0) throw new IllegalStateException(e + " is only drawn at the top of a text line");
+            Texture t = e instanceof GlyphElement ge ? glyphTexture(ge.glyph()) : skin;
+            int effect = e instanceof GlyphElement ge ? ge.effect() : ((org.crebs.coreui.menu.element.PlayerHeadElement) e).effect();
+            quads.add(new Quad(t, b.x() + 1, b.y() + 1, effect));
+            quads.add(new Quad(t, b.x(), b.y(), e instanceof GlyphElement ? -1 : 0xFF010203));
+        }
+        flush(menu, plain, quads);
+        return quads;
+    }
+
+    private static void flush(CoreMenu menu, List<org.crebs.coreui.menu.element.MenuElement> plain, List<Quad> quads) throws Exception {
+        if (plain.isEmpty()) return;
+        int s = MenuPreview.SCALE, w = menu.getWidth() * s, h = menu.getHeight() * s;
+        BufferedImage layer = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = layer.createGraphics();
+        MenuPreview.paintAll(g, plain);
+        g.dispose();
+        quads.add(new Quad(texture(layer, 0, 0, 1f / s, w, h), 0, 0, -1));
+        plain.clear();
+    }
+
+    static void wear(String clientJar, Path out, List<String> only) throws Exception {
+        Map<String, Glyph> glyphs = pack(clientJar);
+        int program = textProgram(), s = MenuPreview.SCALE;
+        BufferedImage img;
+        try (InputStream in = MenuPreview.client.getInputStream(MenuPreview.client.getEntry("assets/minecraft/textures/entity/player/" + System.getProperty("skin", "wide/noor") + ".png"))) {
+            img = ImageIO.read(in);
+        }
+        int id = texture(img, 0, 0, 1, 64, 64).id();
+        Texture skin = new Texture(id, 8, 8, 8, 8, 1, 64, 64);  // the face, as the client asks for it
+        Files.createDirectories(out);
+        Map<String, CoreMenu> screens = new LinkedHashMap<>(MenuPreview.wear(glyphs));
+        MenuPreview.petScreens(glyphs).forEach((name, screen) -> screens.put("pet-" + name, screen));
+        for (var e : screens.entrySet()) {
+            if (!only.isEmpty() && !only.contains(e.getKey())) continue;
+            CoreMenu menu = e.getValue();
+            int w = menu.getWidth(), h = menu.getHeight(), W = w * s, H = h * s, ticks = Integer.getInteger("ticks", 120);
+            MenuPreview.check(menu, e.getKey());
+            BufferedImage game = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = game.createGraphics();
+            g.setColor(new Color(0x2B2B2B));
+            g.fillRect(0, 0, W, H);
+            if (System.getProperty("backdrop") != null) g.drawImage(ImageIO.read(new File(System.getProperty("backdrop"))), 0, 0, W, H, null);
+            g.dispose();
+            Quad page = new Quad(texture(game, 0, 0, 1f / s, W, H), 0, 0, -1);
+            List<Quad> quads = layers(menu, skin);
+            int target = target(W, H);
+            Process ffmpeg = new ProcessBuilder("ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", W + "x" + H, "-r", "20", "-i", "-",
+                    "-vf", "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none", out.resolve(e.getKey() + ".gif").toString()).inheritIO()
+                    .redirectInput(ProcessBuilder.Redirect.PIPE).start();
+            try (OutputStream video = new BufferedOutputStream(ffmpeg.getOutputStream(), 1 << 20)) {
+                for (int tick = 0; tick < ticks; tick++) {
+                    float time = (12_000 + tick) / 24_000f;
+                    glBindFramebuffer(GL_FRAMEBUFFER, target);
+                    glViewport(0, 0, W, H);
+                    draw(program, page, w, h, time);
+                    for (Quad q : quads) draw(program, q, w, h, time);
+                    ByteBuffer pixels = BufferUtils.createByteBuffer(W * H * 4);
+                    glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+                    byte[] frame = new byte[W * H * 3];
+                    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) for (int k = 0; k < 3; k++)
+                        frame[(y * W + x) * 3 + k] = pixels.get(((H - 1 - y) * W + x) * 4 + k);
+                    video.write(frame);
+                    if (tick == Integer.getInteger("still", 14)) {
+                        BufferedImage shot = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
+                        for (int i = 0; i < W * H; i++) shot.setRGB(i % W, i / W, (frame[i * 3] & 255) << 16 | (frame[i * 3 + 1] & 255) << 8 | frame[i * 3 + 2] & 255);
+                        ImageIO.write(shot, "png", out.resolve(e.getKey() + ".png").toFile());
+                    }
+                }
+            }
+            if (ffmpeg.waitFor() != 0) throw new IOException("ffmpeg failed");
+            Quad body = quads.stream().filter(q -> q.t == skin).findFirst().orElse(null);
+            System.out.println(e.getKey() + (body == null ? "" : ": body %.0f us".formatted(cost(program, body, w, h, s, target, 12_000))));
+        }
+        if (glGetError() != 0) throw new IllegalStateException("OpenGL error");
+    }
+
+    static void pets(String clientJar, Path out) throws Exception {
+        pack(clientJar);
+        MenuPreview.digit("");
+        int program = textProgram(), s = MenuPreview.SCALE, columns = 4, cellW = 170, cellH = 140;
+        List<String> ids = MenuPreview.DIGITS.keySet().stream().filter(id -> id.startsWith("pet/model/")).sorted().toList();
+        int w = columns * cellW, h = (ids.size() + columns - 1) / columns * cellH;
+        List<Quad> quads = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            int x = i % columns * cellW, y = i / columns * cellH;
+            Texture stage = glyphTexture(MenuPreview.digit(ids.get(i))), icon = glyphTexture(MenuPreview.digit(ids.get(i).replace("model", "icon")));
+            quads.add(new Quad(stage, x + (cellW - MenuPreview.digit(ids.get(i)).width()) / 2 + 1, y + 11, 245 << 24 | 3));
+            quads.add(new Quad(icon, x + 5, y + 5, 245 << 24 | 1 << 6 | 3));
+        }
+        int target = target(w * s, h * s);
+        for (Quad q : quads.stream().filter(q -> q.argb == (245 << 24 | 3)).toList())
+            System.out.printf("%s: %.0f us%n", ids.get(quads.indexOf(q) / 2), cost(program, q, w, h, s, target, 12_000));
+        Files.createDirectories(out);
+        Process ffmpeg = new ProcessBuilder("ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", w * s + "x" + h * s, "-r", "20", "-i", "-",
+                "-vf", "vflip,scale=iw/2:-1,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=none", out.resolve("pets.gif").toString()).inheritIO()
+                .redirectInput(ProcessBuilder.Redirect.PIPE).start();
+        try (OutputStream video = new BufferedOutputStream(ffmpeg.getOutputStream(), 1 << 20)) {
+            for (int tick = 0; tick < 120; tick++) {
+                glBindFramebuffer(GL_FRAMEBUFFER, target);
+                glViewport(0, 0, w * s, h * s);
+                glClearColor(0.13f, 0.15f, 0.17f, 1);
+                glClear(GL_COLOR_BUFFER_BIT);
+                for (Quad q : quads) draw(program, q, w, h, (12_000 + tick) / 24_000f);
+                ByteBuffer pixels = BufferUtils.createByteBuffer(w * s * h * s * 4);
+                glReadPixels(0, 0, w * s, h * s, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+                byte[] frame = new byte[pixels.remaining()];
+                pixels.get(frame);
+                video.write(frame);
+                if (tick != 40) continue;
+                BufferedImage shot = new BufferedImage(w * s, h * s, BufferedImage.TYPE_INT_RGB);
+                for (int y = 0; y < h * s; y++) for (int x = 0; x < w * s; x++) {
+                    int at = ((h * s - 1 - y) * w * s + x) * 4;
+                    shot.setRGB(x, y, (frame[at] & 255) << 16 | (frame[at + 1] & 255) << 8 | frame[at + 2] & 255);
+                }
+                ImageIO.write(shot, "png", out.resolve("pets.png").toFile());
+            }
+        }
+        if (ffmpeg.waitFor() != 0 || glGetError() != 0) throw new IOException("drawing failed");
+    }
+
+    static void play(String clientJar, Path out, List<String> only) throws Exception {
+        Map<String, Glyph> glyphs = pack(clientJar);
+        int program = textProgram();
         Files.createDirectories(out);
         var blacksmith = new MenuPreview.Blacksmith(glyphs);
         long start = 23_990;  // the clock wraps in the middle of the blow

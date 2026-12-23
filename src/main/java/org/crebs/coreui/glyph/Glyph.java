@@ -17,6 +17,14 @@ public record Glyph(String id, int width, int height, int ascent, int advance, i
         this(id, width, height, ascent, advance, ALL_OFFSETS);
     }
 
+    /**
+     * The same picture {@code times} as large. The client moves on by the last visible column + 1 px, so the empty
+     * columns at the right of the picture must not count: a wrong advance shifts everything else on its text line.
+     */
+    public Glyph large(String id, int times, int ascent, int offsetMask) {
+        return new Glyph(id, width * times, height * times, ascent, (advance - 1) * times + 1, offsetMask);
+    }
+
     public boolean supportsOffset(int verticalOffset) {
         return verticalOffset >= 0 && verticalOffset <= 8 && (offsetMask >> verticalOffset & 1) == 1;
     }

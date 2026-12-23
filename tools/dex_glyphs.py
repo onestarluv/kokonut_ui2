@@ -318,6 +318,7 @@ def main():
     menu_glyphs()
     shop_glyphs()
     quest_glyphs()
+    item_dex_glyphs()
     skill_glyphs()
     gem_glyphs()
     furniture_glyphs()
@@ -468,6 +469,35 @@ def quest_glyphs():
         bubble.rect(x, y, w, h, SLOT_DARK)  # 1 px border, corners left open for a rounded look
     bubble.rect(1, H - 2, W - 2, 1, hexc("#E6D6AC"))  # soft lower shade
     bubble.save("quest/ui/speech_200")
+    quest_journal_glyphs()
+
+
+def quest_journal_glyphs():
+    """Journal: status tabs, the list / detail panels (split at y 153 like the book), rows, dots and the progress strip."""
+    for kind in ("dark", "paper"):
+        button(kind, 64).save(f"ui/btn_{kind}_64")
+    face, rim = hexc("#E3D2A4"), hexc("#A8926A")
+    for name, h, top, bottom in (("list", 83, True, False), ("detail", 122, True, False), ("bottom", 98, False, True)):
+        panel = Img(200, h, face)
+        panel.rect(0, 0, 1, h, rim)
+        panel.rect(199, 0, 1, h, rim)
+        if top:
+            panel.rect(0, 0, 200, 1, rim)
+        if bottom:
+            panel.rect(0, h - 1, 200, 1, rim)
+        panel.save(f"quest/ui/panel_{name}")
+    Img(194, 13, hexc("#D3BF8C")).save("quest/ui/group_194")
+    row = Img(194, 14, hexc("#F4DF9C"))
+    for (x, y, w, h) in ((0, 0, 194, 1), (0, 13, 194, 1), (0, 0, 1, 14), (193, 0, 1, 14)):
+        row.rect(x, y, w, h, hexc("#B07A1E"))
+    row.save("quest/ui/row_194")
+    Img(188, 13, SLOT_LIGHT).save("quest/ui/strip_188")
+    Img(188, 1, rim).save("quest/ui/rule_188")
+    for name, color in (("active", "#C98A1C"), ("ready", "#4E9A2C"), ("offered", "#8A6A48"), ("done", "#A8926A")):
+        dot = Img(5, 5, hexc(color))
+        for (x, y) in ((0, 0), (4, 0), (0, 4), (4, 4)):
+            dot.set(x, y, CLEAR)
+        dot.save(f"quest/ui/dot_{name}")
 
 
 # Skill tree (SkillMenu.java, prototype): node frames per state, the selection ring, connectors drawn in the gaps
@@ -766,6 +796,36 @@ def write_defaults():
         f.write("\n".join(lines) + "\n")
 
 
+def item_dex_glyphs():
+    """Item dex (ItemDexMenu): one wide page with three columns. The page is cut at y 214 (menu y 234), below every
+    element that starts above it, because a lower tile is painted over whatever starts on an earlier text line."""
+    W, H, CUT = 456, 272, 214
+    face, rim, line = hexc("#E3D2A4"), hexc("#A8926A"), hexc("#CDB98A")
+    page = bevel(W, H, hexc("#6B3A24"), OUTLINE, hexc("#9A5A36"), hexc("#3E1E10"))
+    page.rect(7, 7, W - 14, H - 14, hexc("#EADBB5"))
+    page.rect(7, H - 9, W - 14, 2, line)
+    page.rect(14, 30, W - 28, 1, line)  # under the title row
+    for x in (128, 278):  # between the columns
+        page.rect(x, 35, 1, H - 48, line)
+    for col in range(2):
+        page.crop(col * 228, 0, 228, CUT).save(f"ui/single_0_{col}")
+        page.crop(col * 228, CUT, 228, H - CUT).save(f"ui/single_1_{col}")
+    for name, w, h in (("138", 138, 72), ("158", 158, 110)):
+        frame = Img(w, h, face)
+        for (x, y, ww, hh) in ((0, 0, w, 1), (0, h - 1, w, 1), (0, 0, 1, h), (w - 1, 0, 1, h)):
+            frame.rect(x, y, ww, hh, rim)
+        frame.save(f"ui/frame_{name}")
+    row = Img(108, 18, hexc("#F4DF9C"))
+    for (x, y, w, h) in ((0, 0, 108, 1), (0, 17, 108, 1), (0, 0, 1, 18), (107, 0, 1, 18)):
+        row.rect(x, y, w, h, hexc("#B07A1E"))
+    row.save("ui/row_108")
+    bevel(158, 18, hexc("#3B2A1A"), OUTLINE, hexc("#2A1C10"), hexc("#5A4630")).save("ui/field_158")
+    for w in (108, 158):
+        bar_bg(w).save(f"ui/bar_{w}")
+    for w in (108, 138):
+        Img(w, 1, line).save(f"ui/rule_{w}")
+
+
 def orange_tabs():
     """퀘스트 일지의 마을 탭(퀘스트 탭은 빨강): 켜진 탭 + 이음새, 꺼진 탭. 빨강·초록 탭과 같은 음영 규칙."""
     orange = hexc("#C8701E")
@@ -781,5 +841,9 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["orange-tabs"]:  # only the quest journal's 마을 tab art
         orange_tabs()
+    elif sys.argv[1:] == ["quest-journal"]:  # only the quest journal art
+        quest_journal_glyphs()
+    elif sys.argv[1:] == ["item-dex"]:  # only the item dex page art
+        item_dex_glyphs()
     else:
         main()

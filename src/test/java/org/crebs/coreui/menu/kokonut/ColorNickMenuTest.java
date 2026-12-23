@@ -3,33 +3,23 @@ package org.crebs.coreui.menu.kokonut;
 import kr.gomsv.kokonutCore.api.nickname.NickColor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.entity.Player;
-import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.element.GlyphElement;
 import org.crebs.coreui.menu.element.HotspotElement;
-import org.crebs.coreui.menu.element.LabelElement;
+import org.crebs.coreui.menu.render.TextWidths;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
+import static org.crebs.coreui.menu.kokonut.Frames.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Frames of the title screen's tab row and the 색 닉네임 tab, built offline with stand-in glyphs. */
+/** Frames of the 색 닉네임 screen, and the title line of the 칭호 screen. */
 class ColorNickMenuTest {
-    /** Every glyph exists (16 px, all text-line offsets), as with a fully loaded pack. */
-    private static final Map<String, Glyph> GLYPHS = new HashMap<>() {
-        @Override public Glyph get(Object key) { return new Glyph((String) key, 16, 16, 8, 16); }
-        @Override public boolean containsKey(Object key) { return true; }
-    };
-    private static final Player PLAYER = (Player) Proxy.newProxyInstance(ColorNickMenuTest.class.getClassLoader(),
-            new Class<?>[]{Player.class}, (proxy, method, args) -> null);
-    private static final List<NickColor> ALL = NickColor.ALL;
+    private static final List<NickColor> COLORS = NickColor.ALL;
 
     private static NickColor c(String id) {
         return NickColor.byId(id);
@@ -49,194 +39,181 @@ class ColorNickMenuTest {
         public void clearSearch(Player p) { calls.add("clearSearch"); }
         public void equip(Player p, TitleMenu.Title title) { calls.add("equip #" + title.id()); }
         public void colorNick(Player p) { calls.add("colorNick"); }
+        public void rim(Player p) { calls.add("rim"); }
         public void damageSkin(Player p) { calls.add("damageSkin"); }
     }
 
-    private static ColorNickMenu.View view(List<NickColor> owned, NickColor equipped, NickColor selected,
-                                           int page, boolean ready, boolean busy) {
-        return new ColorNickMenu.View("코코넛", null, null, ready, busy, owned, equipped, selected, page, false);
+    private static CoreMenu color(List<NickColor> owned, NickColor equipped, NickColor selected, boolean ready, boolean busy, Log log) {
+        return ColorNickMenu.build(ALL, new ColorNickMenu.View("코코넛", null, ready, busy, owned, equipped, selected, 0, true, true), log);
     }
 
-    /** Distinct letter colors of a label (a gradient has several). */
-    private static java.util.Set<net.kyori.adventure.text.format.TextColor> colors(Component component) {
-        java.util.Set<net.kyori.adventure.text.format.TextColor> out = new java.util.HashSet<>();
-        if (component instanceof net.kyori.adventure.text.TextComponent text && !text.content().isEmpty() && component.color() != null)
-            out.add(component.color());
-        for (Component child : component.children()) out.addAll(colors(child));
+    private static CoreMenu title(List<TitleMenu.Title> titles, Long equipped, TitleMenu.Title selected, boolean color, boolean skin, Log log) {
+        return TitleMenu.build(ALL, new TitleMenu.View(Component.text("코코넛"), null, true, false, titles, titles, equipped, selected, 0, "", color, skin, true), log);
+    }
+
+    /** The swatch of a color: its own hotspot, by the tooltip. */
+    private static HotspotElement swatch(CoreMenu menu, NickColor color) {
+        return menu.getElements().stream().filter(HotspotElement.class::isInstance).map(HotspotElement.class::cast)
+                .filter(h -> h.hover() != null && net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                        .serialize((Component) h.hover().asHoverEvent().value()).startsWith(color.label() + "\n")).findFirst().orElseThrow();
+    }
+
+    @Test
+    void theTitleLineLeadsToTheOtherScreens() {
+        Log log = new Log();
+        CoreMenu menu = color(COLORS, null, c("black"), true, false, log);
+        assertEquals(ColorNickMenu.ID, menu.getId());
+        click(menu, "칭호");
+        click(menu, "데미지 스킨");
+        assertFalse(clickable(menu, "색 닉네임"), "the open screen is not a button");
+        assertFalse(texts(menu).contains("잔상"), "no such plugin");
+        assertEquals(List.of("titles", "damageSkin"), log.calls);
+    }
+
+    @Test
+    void aDarkNameHasALightEdgeThatCanBeTurnedOff() {
+        Log log = new Log();
+        CoreMenu dark = color(COLORS, null, c("dark_blue"), true, false, log);
+        var copies = labels(dark).stream().filter(l -> l.properties().label().color() != null && (l.properties().label().color().value() & 0xFFFFF0) == 0xB4C0C0).toList();
+        assertEquals(8, copies.size());
+        assertEquals(java.util.stream.IntStream.range(0xB4C0C8, 0xB4C0D0).boxed().toList(), copies.stream().map(l -> l.properties().label().color().value()).toList(), "large: a whole pixel each way");
+        copies.forEach(copy -> assertEquals(copies.getFirst().bounds(), copy.bounds()));
+        click(dark, "테두리");
+        assertEquals(List.of("rim"), log.calls);
+
+        CoreMenu plain = ColorNickMenu.build(ALL, new ColorNickMenu.View("코코넛", null, true, false, COLORS, null, c("dark_blue"), 0, true, false), log);
+        assertTrue(labels(plain).stream().noneMatch(l -> l.properties().label().color() != null && (l.properties().label().color().value() & 0xFFFFF0) == 0xB4C0C0));
+        assertTrue(clickable(plain, "테두리"), "to turn it on again");
+        assertFalse(texts(color(COLORS, null, c("gold"), true, false, log)).contains("테두리"), "nothing dark, nothing to turn off");
+        String quads = read(SHADER);
+        assertTrue(quads.contains("CORE_RIM = ivec2(180, 192);"));
+    }
+
+    private static final java.nio.file.Path SHADER = java.nio.file.Path.of("src/main/resources/resource-pack/assets/coreui/shaders/include/stretch_quads.glsl");
+
+    private static String read(java.nio.file.Path file) {
+        try {
+            return java.nio.file.Files.readString(file);
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+    }
+
+    @Test
+    void everyColorHasASwatchOnOnePageAndCanBeTriedOn() {
+        Log log = new Log();
+        CoreMenu menu = color(COLORS.subList(0, 9), c("dark_blue"), c("dark_blue"), true, false, log);
+        assertTrue(texts(menu).contains("9 / " + COLORS.size() + "개"));
+        for (NickColor color : COLORS) swatch(menu, color).onClick().accept(PLAYER);
+        assertEquals(COLORS.stream().map(color -> "select " + color).toList(), log.calls);
+        assertEquals(1, ids(menu).stream().filter("wear/cell_on"::equals).count());
+        assertEquals(1, ids(menu).stream().filter("wear/worn"::equals).count());
+        assertEquals(COLORS.size() - 9, ids(menu).stream().filter("wear/cell"::equals).count(), "colors the player does not own are small");
+        assertTrue(COLORS.size() <= ColorNickMenu.CELLS, "more colors than one page holds: check the pager");
+        assertEquals(COLORS.size(), COLORS.stream().map(NickColor::label).distinct().count());
+    }
+
+    /** Every letter with its color, however the component is nested. */
+    private static List<String> letters(Component component, TextColor inherited) {
+        TextColor color = component.color() == null ? inherited : component.color();
+        List<String> out = new ArrayList<>();
+        if (component instanceof net.kyori.adventure.text.TextComponent text) for (char letter : text.content().toCharArray()) out.add(letter + " " + color);
+        for (Component child : component.children()) out.addAll(letters(child, color));
         return out;
     }
 
-    private static List<String> texts(CoreMenu menu) {
-        return menu.getElements().stream().filter(LabelElement.class::isInstance)
-                .map(e -> PlainTextComponentSerializer.plainText().serialize(e.properties().label())).toList();
-    }
-
-    private static List<String> images(CoreMenu menu) {
-        return menu.getElements().stream().filter(GlyphElement.class::isInstance).map(e -> ((GlyphElement) e).glyph().id()).toList();
-    }
-
-    /** Clicks the hotspot that covers ({@code x}, {@code y}); fails when there is none. */
-    private static void click(CoreMenu menu, int x, int y) {
-        for (var element : menu.getElements()) {
-            if (!(element instanceof HotspotElement spot)) continue;
-            var b = spot.properties().bounds();
-            if (x >= b.x() && x < b.x() + b.width() && y >= b.y() && y < b.y() + b.height()) {
-                spot.onClick().accept(PLAYER);
-                return;
-            }
+    @Test
+    void theNameOverTheCharacterIsLargeAndInTheColor() {
+        for (NickColor color : List.of(c("aqua"), c("a75a02"), c("gradient1"))) {
+            CoreMenu menu = color(COLORS, null, color, true, false, new Log());
+            var name = labels(menu).stream().filter(label -> text(label).equals("코코넛")).findFirst().orElseThrow();
+            Component shown = name.properties().label();
+            assertTrue(TextWidths.isBig(shown));
+            assertEquals(letters(color.apply("코코넛"), null), letters(shown, null));
+            assertEquals(DressingRoom.CENTRE, name.bounds().x() + name.bounds().width() / 2, 1);
         }
-        fail("no hotspot at " + x + "," + y);
-    }
-
-    private static boolean clickable(CoreMenu menu, int x, int y) {
-        return menu.getElements().stream().filter(HotspotElement.class::isInstance).map(e -> e.properties().bounds())
-                .anyMatch(b -> x >= b.x() && x < b.x() + b.width() && y >= b.y() && y < b.y() + b.height());
     }
 
     @Test
-    void tabRowGoesBackToTitlesAndKeepsColorTabActive() {
+    void aSwatchIsTheColorAndAGradientRunsThroughItsStops() {
+        CoreMenu menu = color(COLORS, null, null, true, false, new Log());
+        List<TextColor> tints = images(menu).stream().filter(image -> image.glyph().id().startsWith("wear/swatch_")).map(GlyphElement::tint).toList();
+        assertTrue(tints.contains(NamedTextColor.AQUA));
+        assertTrue(tints.contains(c("a75a02").first()));
+        for (NickColor color : COLORS) assertTrue(tints.containsAll(List.of(color.first(), color.stops().getLast())), color.id());
+        TextColor black = TextColor.color(0), white = TextColor.color(0xFFFFFF), red = TextColor.color(0xFF0000);
+        assertEquals(black, ColorNickMenu.at(List.of(black, red, white), 0));
+        assertEquals(red, ColorNickMenu.at(List.of(black, red, white), 0.5f));
+        assertEquals(white, ColorNickMenu.at(List.of(black, red, white), 1));
+    }
+
+    @Test
+    void theButtonsFollowTheSelection() {
         Log log = new Log();
-        CoreMenu menu = ColorNickMenu.build(GLYPHS, view(ALL, null, c("black"), 0, true, false), log);
-        assertEquals(ColorNickMenu.ID, menu.getId());
-        assertTrue(images(menu).containsAll(List.of("menu/ui/tab_off", "menu/ui/tab_green", "menu/ui/tab_green_join")));
-        assertTrue(texts(menu).containsAll(List.of("칭호", "색 닉네임")));
-        click(menu, 20, 5);
-        assertEquals(List.of("titles"), log.calls);
-        assertFalse(clickable(menu, 120, 5), "the active tab is not a button");
-    }
-
-    @Test
-    void listsOwnedColorsEightPerPageWithEquippedMark() {
-        Log log = new Log();
-        CoreMenu first = ColorNickMenu.build(GLYPHS, view(ALL, c("dark_blue"), c("black"), 0, true, false), log);
-        assertTrue(texts(first).containsAll(List.of("43 / 43개", "1/6", "남색 · 장착 중", "회색")));
-        assertFalse(texts(first).contains("진회색"), "the ninth color is on the next page");
-        assertEquals(1, images(first).stream().filter("dex/ui/slot_selected"::equals).count());
-
-        click(first, 20, 75);  // second row
-        click(first, 200, 262); // ">"
-        assertEquals(List.of("select dark_blue", "page 1"), log.calls);
-        assertFalse(clickable(first, 150, 262), "no previous page on the first page");
-
-        CoreMenu second = ColorNickMenu.build(GLYPHS, view(ALL, c("dark_blue"), c("white"), 1, true, false), log);
-        assertTrue(texts(second).containsAll(List.of("2/6", "진회색", "하양")));
-        CoreMenu last = ColorNickMenu.build(GLYPHS, view(ALL, null, c("gradient11"), 5, true, false), log);
-        assertTrue(texts(last).containsAll(List.of("6/6", "그라데이션 11")));
-        assertFalse(clickable(last, 200, 262), "no next page on the last page");
-    }
-
-    @Test
-    void namesAreDrawnInTheirColor() {
-        CoreMenu menu = ColorNickMenu.build(GLYPHS, view(List.of(c("aqua")), null, c("aqua"), 0, true, false), new Log());
-        long colored = menu.getElements().stream().filter(LabelElement.class::isInstance).map(e -> e.properties().label())
-                .filter(t -> t.equals(Component.text("코코넛", NamedTextColor.AQUA))).count();
-        assertEquals(3, colored, "row, name plate and detail line");
-    }
-
-    @Test
-    void equipAndUnequipButtonsFollowTheSelection() {
-        Log log = new Log();
-        // Selected but not equipped, nothing equipped: 장착 only.
-        CoreMenu plain = ColorNickMenu.build(GLYPHS, view(ALL, null, c("red"), 1, true, false), log);
-        click(plain, 400, 262);
-        assertFalse(clickable(plain, 330, 262), "nothing to unequip");
-        // Another color equipped: 장착 and 해제.
-        CoreMenu other = ColorNickMenu.build(GLYPHS, view(ALL, c("gold"), c("red"), 1, true, false), log);
-        click(other, 400, 262);
-        click(other, 330, 262);
+        CoreMenu plain = color(COLORS, null, c("red"), true, false, log);
+        click(plain, "장착");
+        assertFalse(texts(plain).contains("해제"), "nothing to take off");
+        CoreMenu other = color(COLORS, c("gold"), c("red"), true, false, log);
+        click(other, "장착");
+        click(other, "해제");
         assertEquals(List.of("equip red", "equip red", "unequip"), log.calls);
-        // The selected color is the equipped one: "장착 중" is dead, 해제 works.
-        CoreMenu on = ColorNickMenu.build(GLYPHS, view(ALL, c("red"), c("red"), 1, true, false), log);
-        assertFalse(clickable(on, 400, 262));
-        assertTrue(clickable(on, 330, 262));
-        assertTrue(texts(on).contains("빨강 · 장착 중"));
+        CoreMenu on = color(COLORS, c("red"), c("red"), true, false, log);
+        assertFalse(texts(on).contains("장착"));
+        assertTrue(clickable(on, "해제"));
+        CoreMenu locked = color(COLORS.subList(0, 3), c("black"), c("red"), true, false, log);
+        assertFalse(clickable(locked, "미보유"), "trying on does not give it");
+        assertTrue(clickable(locked, "해제"));
     }
 
     @Test
-    void busyAndLoadingFramesOfferNoChange() {
-        CoreMenu busy = ColorNickMenu.build(GLYPHS, view(ALL, c("gold"), c("red"), 1, true, true), new Log());
+    void savingAndLoadingFramesOfferNoChange() {
+        CoreMenu busy = color(COLORS, c("gold"), c("red"), true, true, new Log());
         assertTrue(texts(busy).contains("처리 중"));
-        assertFalse(clickable(busy, 400, 262));
-        assertFalse(clickable(busy, 330, 262));
-
-        CoreMenu loading = ColorNickMenu.build(GLYPHS, view(List.of(), null, null, 0, false, false), new Log());
-        assertTrue(texts(loading).containsAll(List.of("색상 정보를 불러오는 중입니다", "잠시만 기다려 주십시오")));
-        assertFalse(clickable(loading, 400, 262));
+        assertFalse(clickable(busy, "처리 중"));
+        assertFalse(texts(busy).contains("해제"));
+        CoreMenu loading = color(List.of(), null, null, false, false, new Log());
+        assertTrue(texts(loading).contains("색상 정보를 불러오는 중입니다"));
+        assertFalse(texts(loading).contains("장착"));
     }
 
     @Test
-    void emptyPaletteExplainsItself() {
-        CoreMenu menu = ColorNickMenu.build(GLYPHS, view(List.of(), null, null, 0, true, false), new Log());
-        assertTrue(texts(menu).containsAll(List.of("0 / 43개", "보유한 색상이 없습니다", "1/1")));
+    void whatIsTriedOnStaysThenTheEquippedThenTheFirst() {
+        assertEquals(c("white"), ColorNickMenu.pick(COLORS, c("white"), c("black")));
+        assertEquals(c("dark_green"), ColorNickMenu.pick(COLORS, null, c("dark_green")));
+        assertEquals(c("red"), ColorNickMenu.pick(List.of(c("red")), null, null));
+        assertNull(ColorNickMenu.pick(List.of(), null, null));
     }
 
     @Test
-    void pickKeepsSelectionThenEquippedThenFirstRow() {
-        assertEquals(c("white"), ColorNickMenu.pick(ALL, 0, c("white"), c("black")));
-        assertEquals(c("dark_green"), ColorNickMenu.pick(ALL, 0, null, c("dark_green")));
-        assertEquals(c("dark_gray"), ColorNickMenu.pick(ALL, 1, null, c("dark_green")));
-        // A color whose permission was taken away is no longer selectable.
-        assertEquals(c("red"), ColorNickMenu.pick(List.of(c("red")), 0, c("blue"), null));
-        assertNull(ColorNickMenu.pick(List.of(), 0, c("blue"), c("blue")));
-    }
-
-    @Test
-    void everyPaletteColorHasItsOwnLabel() {
-        assertEquals(ALL.size(), ALL.stream().map(NickColor::label).distinct().count());
-    }
-
-    @Test
-    void titleScreenShowsColorTabOnlyWhenAvailable() {
-        var title = TitleMenu.Title.of(7, "<gold>개척자", "첫 발걸음");
+    void titlesListAndWearTheChosenOne() {
+        var gold = TitleMenu.Title.of(7, "<gold>개척자", "첫 발걸음");
+        var plain = TitleMenu.Title.of(12, "손님", "");
         Log log = new Log();
-        CoreMenu with = TitleMenu.build(GLYPHS, new TitleMenu.View("코코넛", null, null, true, false,
-                List.of(title), List.of(title), null, title, 0, "", true, false), log);
-        assertTrue(images(with).contains("menu/ui/tab_green_off"));
-        assertTrue(texts(with).contains("색 닉네임"));
-        click(with, 120, 5);
-        assertEquals(List.of("colorNick"), log.calls);
+        CoreMenu menu = title(List.of(gold, plain), 7L, plain, true, true, log);
+        assertTrue(texts(menu).containsAll(List.of("2개", "개척자", "장착 중", "손님", "코코넛")));
+        click(menu, "개척자");
+        click(menu, "장착");
+        click(menu, "해제");
+        click(menu, "이름 · 초성으로 검색");
+        click(menu, "색 닉네임");
+        click(menu, "데미지 스킨");
+        assertEquals(List.of("select #7", "equip #12", "unequip", "search", "colorNick", "damageSkin"), log.calls);
 
-        CoreMenu without = TitleMenu.build(GLYPHS, new TitleMenu.View("코코넛", null, null, true, false,
-                List.of(title), List.of(title), null, title, 0, "", false, false), log);
-        assertFalse(images(without).contains("menu/ui/tab_green_off"));
-        assertFalse(clickable(without, 120, 5));
+        CoreMenu worn = title(List.of(gold, plain), 7L, gold, false, false, log);
+        assertEquals(2, texts(worn).stream().filter("개척자"::equals).count(), "in the list and over the character");
+        assertTrue(texts(worn).contains("첫 발걸음"));
+        assertFalse(texts(worn).contains("장착"));
+        assertFalse(texts(worn).contains("색 닉네임"));
+        assertFalse(texts(worn).contains("데미지 스킨"));
+
+        CoreMenu none = title(List.of(), null, null, true, true, log);
+        assertTrue(texts(none).containsAll(List.of("보유한 칭호가 없습니다", "코코넛")));
     }
 
     @Test
-    void damageSkinTabSitsAfterTheOtherTabsWhenAvailable() {
-        var title = TitleMenu.Title.of(7, "<gold>개척자", "첫 발걸음");
-        Log log = new Log();
-        // Title screen with the color tab: 칭호 · 색 닉네임 · 데미지 스킨.
-        CoreMenu both = TitleMenu.build(GLYPHS, new TitleMenu.View("코코넛", null, null, true, false,
-                List.of(title), List.of(title), null, title, 0, "", true, true), log);
-        assertTrue(texts(both).contains("데미지 스킨"));
-        click(both, 210, 5);
-        // Without the color tab it moves into the second slot.
-        CoreMenu alone = TitleMenu.build(GLYPHS, new TitleMenu.View("코코넛", null, null, true, false,
-                List.of(title), List.of(title), null, title, 0, "", false, true), log);
-        click(alone, 120, 5);
-        assertFalse(clickable(alone, 210, 5));
-        // Color screen: third slot.
-        CoreMenu color = ColorNickMenu.build(GLYPHS, new ColorNickMenu.View("코코넛", null, null, true, false,
-                ALL, null, c("black"), 0, true), log);
-        click(color, 210, 5);
-        assertEquals(List.of("damageSkin", "damageSkin", "damageSkin"), log.calls);
-
-        CoreMenu none = ColorNickMenu.build(GLYPHS, view(ALL, null, c("black"), 0, true, false), log);
-        assertFalse(texts(none).contains("데미지 스킨"));
-        assertFalse(clickable(none, 210, 5));
-    }
-
-    @Test
-    void hexAndGradientColorsGetTintedDyesAndColoredNames() {
-        NickColor hex = c("a75a02"), gradient = c("gradient1");
-        CoreMenu menu = ColorNickMenu.build(GLYPHS, view(List.of(hex, gradient), gradient, gradient, 0, true, false), new Log());
-        var tints = menu.getElements().stream().filter(GlyphElement.class::isInstance).map(e -> (GlyphElement) e)
-                .filter(e -> e.glyph().id().equals("item/white_dye")).map(GlyphElement::tint).toList();
-        assertEquals(List.of(hex.first(), gradient.first()), tints);
-        assertTrue(texts(menu).containsAll(List.of("#A75A02", "그라데이션 1 · 장착 중", "그라데이션 · 2색")));
-        long gradientNames = menu.getElements().stream().filter(LabelElement.class::isInstance).map(e -> e.properties().label())
-                .filter(t -> PlainTextComponentSerializer.plainText().serialize(t).equals("코코넛") && colors(t).size() > 1).count();
-        assertTrue(gradientNames >= 3, "row, name plate, detail and current lines use the gradient");
+    void aTitleTooWideForTheStageBecomesSmaller() {
+        var wide = TitleMenu.Title.of(1, "<gold>" + "아주 긴 칭호 이름 ".repeat(2), "");
+        CoreMenu menu = title(List.of(wide), null, wide, true, true, new Log());
+        for (var label : labels(menu)) assertTrue(label.bounds().x() >= 0 && label.bounds().x() + label.bounds().width() <= TitleMenu.WIDTH, text(label));
     }
 }

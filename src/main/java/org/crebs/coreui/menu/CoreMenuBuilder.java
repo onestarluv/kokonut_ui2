@@ -137,8 +137,16 @@ public final class CoreMenuBuilder {
             height = PlayerHeadElement.SIZE;
         }
 
+        private Integer effect;
+
+        /** Shadow colour (ARGB) by which the text shader draws the body instead of the face; see {@link PlayerHeadElement}. */
+        public PlayerHeadBuilder effect(int argb) {
+            effect = argb;
+            return this;
+        }
+
         protected PlayerHeadBuilder self() { return this; }
-        protected MenuElement create() { return new PlayerHeadElement(properties(), head); }
+        protected MenuElement create() { return new PlayerHeadElement(properties(), head, effect); }
     }
 
     public GlyphBuilder glyph(String id, org.crebs.coreui.glyph.Glyph glyph) {

@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src", "main", "resources", "resource-pack", "assets", "coreui")
 FONT = os.path.join(RES, "font", "galmuri11.ttf")      # 크기 10 에서 픽셀이 딱 맞는다
-BOLD = os.path.join(ROOT, "tools", "fonts", "galmuri11_bold.ttf")  # 크기 12 에서 딱 맞는다
+BOLD = os.path.join(ROOT, "src", "main", "resources", "resource-pack", "assets", "coreui", "font", "galmuri11_bold.ttf")  # 크기 12 에서 딱 맞는다
 OUT = os.path.join(RES, "textures", "glyphs", "screen_warning.png")
 
 W, H = 216, 44

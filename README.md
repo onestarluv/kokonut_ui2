@@ -172,18 +172,19 @@ The ZIP contains shared assets and shader overlays for `1.21.11`, `26.1.x`, `26.
 
 ## Main Menu (`/메인메뉴`)
 
-`org.crebs.coreui.menu.kokonut.MainMenu`: one row of seven compact buttons (icon + name) in the dex's book style
-(320×152 GUI px): 이동 · 도감 · 꾸미기 · 장신구 · 퀘스트 · 우편함 · 설정. Permission `coreui.mainmenu` (operators while it
-is a prototype). `/메뉴` stays Kokonut-Core's utility menu.
+`org.crebs.coreui.menu.kokonut.MainMenu`: no window. A bar of nine cells (icon + name) along the bottom of the canvas
+(480×292 GUI px): 이동 · 도감 · 숙련도 · 꾸미기 · 퀘스트 · 우편함 · 장신구 · 펫 · 설정. Above it the face, equipped title and nickname
+on the left and the links (`links.<id>` in config.yml) on the right; at the top the title, the 마을 tab, the balances and
+the close button. Permission `coreui.mainmenu` (operators while it is a prototype). `/메뉴` stays Kokonut-Core's utility menu.
 
-- 도감 opens `/도감`; 장신구 runs `/장신구` (Kokonut-Accessories); 우편함 opens Kokonut-Mail's mailbox.
-  이동 · 꾸미기 · 퀘스트 · 설정 only reply "준비 중" for now. The 우편함 card shows a red badge with
-  `MailboxService.unclaimedCount` (memory only, may lag up to Kokonut-Mail's 20 s poll; hidden when unknown).
-- Profile row: name, the equipped title from Core's `TitleLookup` (or the world), gold and kokonut from Core's
-  `CurrencyUtil.snapshot` (`…` while loading or without Core).
-- Icons: hand-drawn `art/icons` (ego, warp, collect, quest, post, gold, kokonut; same files as the Nexo `icon_*`
-  items) as `menu/icon/<name>` (16 px) and `menu/icon/<name>_32`; vanilla `menu/item/<key>` (32 px) for the rest.
-- Images: `bundled-glyphs/menu/ui/*` (panel_116, tab, card_40, well, chip, badge).
+- The cell under the pointer lights up: its tooltip is the glyph `menu/bar/hover_<id>`, which the text shader puts over
+  the cell (`HoverFrame.GlyphHover`). Links, 마을 and the close button use the shared hover frame.
+- 우편함 shows a red badge with `MailboxService.unclaimedCount` (memory only, may lag up to Kokonut-Mail's 20 s poll;
+  hidden when unknown). Balances come from Core's `CurrencyUtil.snapshot` and are left out while it loads.
+- Images: `py -I -X utf8 tools/main_menu_art.py <client jar>` writes `bundled-glyphs/menu/bar/*` and their entries in
+  `bundled-glyphs.yml` (rerun after an icon changes and after `tools/dex_glyphs.py`). Icons: `menu/icon/<name>_32`,
+  vanilla experience bottle, totem and wolf spawn egg, coins from `Kokonut_HUD/art/icons`.
+- Previews: `docs/main-preview-*.png` (`tools/MenuPreview.java ... main`, `-Dbackdrop=<png>` puts a game picture behind).
 
 ## Titles and Nickname Colors (`/칭호`, `/별명색`)
 
@@ -191,19 +192,27 @@ With Kokonut-Core installed, CoreUi registers a `TitleView` and a `ColorNickView
 `/별명색` opens `ColorNickMenu` (same book) instead of Core's chest GUIs. Core keeps ownership, saving and the
 chat messages (`TitleCatalog`, `ColorNickCatalog`); Core's chest GUI is the fallback while the glyphs are not loaded.
 
-- Tab row, as on the village screen: 칭호 (red) and 색 닉네임 (green). The active tab is joined to the book
-  (`menu/ui/tab` + `tab_join`, `tab_green` + `tab_green_join`); the other one is dimmed (`tab_off`,
-  `tab_green_off`) and switches screens. With a Core that has no nickname colors the title screen has no second tab.
-- 색 닉네임: the owned colors (Core's `NickColor`: vanilla's 16, 16 hex colors and 11 gradients; permission
-  `kokonut.colornick.<id>`) eight per page, each with the player's name in that color on a dark backing, its name
-  and a dye icon (vanilla dyes; a white dye tinted to the color for hex colors and gradients); the right page shows the name plate
-  preview and 장착 / 해제, exactly like titles ("처리 중" while Core saves, then the screen redraws).
-- Tests: `gradlew test` builds both screens offline (`ColorNickMenuTest`: tabs, paging, equip/unequip buttons,
-  loading and empty states). Preview images: `tools/MenuPreview.java` writes `docs/colornick-preview-*.png`.
+- 칭호, 색 닉네임, 데미지 스킨 and 잔상 share one layout (`DressingRoom`): the list on the left, on the right the player's own
+  3D character (skin and slim/wide arms), drawn by the text shader from the head glyph. A missing plugin hides its title.
+- Dark colours get a light edge: eight copies of the text in `0xB4C0C0`+n, moved by the text shader (`coreRim`). The 테두리
+  button, shown only while the name is dark, turns it off for that player until the server restarts.
+- Titles are searched by name or initials.
+- Tests: `ColorNickMenuTest`, `DressingRoomTest`. Pictures with the character: `tools/SmithyFxPreview.java wear`.
 
-| 칭호 탭 | 색 닉네임 탭 |
+| 칭호 | 색 닉네임 |
 | :---: | :---: |
 | ![](docs/colornick-preview-titles.png) | ![](docs/colornick-preview-list.png) |
+
+## Pets (`/펫`)
+
+`PetMenu` shows each pet's own model: its face in the list, the whole pet moving in its idle animation on the stage.
+
+- `pack/PetGlyphs` reads `plugins/Kokonut_Pets/Pets/**.yml` and `plugins/Kokonut_Model/models/**.bbmodel` whenever the pack is
+  generated and packs boxes, movement and texture into one picture per pet (`pet/model/<id>`, `pet/icon/<id>`), which the text shader
+  draws. After adding or changing a pet or its model run `/coreui reload`. A pet without a readable model keeps its spawn egg.
+- The models are purchased assets: the pictures exist only in the server's pack, never in this repository.
+- Tests: `PetGlyphsTest` (also compares the constants with the shader), `PetMenuTest`. All pets on one sheet:
+  `tools/SmithyFxPreview.java pets`.
 
 ## Mailbox (`/우편함`)
 
@@ -222,7 +231,11 @@ coupon editor; it falls back to its chest GUI when this view cannot open (glyphs
 
 ## Item Dex (`/도감`)
 
-A book-style item collection menu (광물·농작물·식물·물고기·유물·기타) with dex, reward and statistics pages.
+A book-style item collection menu on one wide page with three columns: categories (progress %, next overall reward),
+the selected item (picture, name, where / how / price, 최근 등록), and the grid (search by name, initials or place,
+못 얻은 것만, pages) over the category's reward track. The 보상 button swaps in the reward lists.
+Previews: `docs/dex-preview-*.png` (`tools/MenuPreview.java ... dex`); page art: `py tools/dex_glyphs.py item-dex`;
+`ItemDexLayoutTest` checks the page seam (y 234) and text rules.
 It currently shows **sample data** (`DexCatalog.SAMPLE`, minerals only), so `coreui.dex` defaults to operators.
 
 - Code: `org.crebs.coreui.menu.dex.ItemDexMenu` (layout, clicks) and `DexCatalog` (data records + sample).

@@ -18,6 +18,8 @@ import java.util.logging.Logger;
  * <ul>
  *   <li>{@code damage/digit/<skin>/<0-9>}: kokonut_damage's {@code assets/skins/<skin>.png}, ten equal cells
  *       {@code 0123456789} side by side, each cut out and trimmed to its visible columns, drawn {@value #DIGIT_HEIGHT} px tall.</li>
+ *   <li>{@code damage/pop/<skin>/<0-9>}: the same cell in the size of its image, with the corner marks by which the text shader
+ *       lets it rise and vanish over the struck zombie (menu/kokonut/DressingRoom).</li>
  *   <li>{@code damage/icon/<skin>}: the skin coupon icon from Nexo's pack ({@code textures/damage_skin/<skin>.png}),
  *       {@value #ICON_SIZE} px.</li>
  * </ul>
@@ -74,13 +76,25 @@ final class DamageSkinGlyphs {
             BufferedImage cut = strip.getSubimage(digit * cell + left, 0, right - left + 1, height);
             int width = Math.max(1, Math.round((float) cut.getWidth() * DIGIT_HEIGHT / height));
             out.add(new Entry("damage/digit/" + skin + "/" + digit, png(cut), width, DIGIT_HEIGHT));
+            if (cut.getWidth() <= 254 && height <= 254)
+                out.add(new Entry("damage/pop/" + skin + "/" + digit, png(marked(cut)), cut.getWidth() + 2, height + 2));
         }
+        return out;
+    }
+
+    /** The image inside a border whose corners carry its size: (248, width - 1, height - 1, alpha 1), see stretch_quads.glsl. */
+    static BufferedImage marked(BufferedImage image) {
+        int w = image.getWidth() + 2, h = image.getHeight() + 2;
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) out.setRGB(x + 1, y + 1, image.getRGB(x, y));
+        for (int corner = 0; corner < 4; corner++)
+            out.setRGB((corner & 1) * (w - 1), (corner >> 1) * (h - 1), 1 << 24 | 248 << 16 | (w - 1) << 8 | h - 1);
         return out;
     }
 
     /** Writes the textures and fonts; ids already in {@code loaded} (Glyphs/ PNGs) are kept. */
     static void write(net.outmoded.packer.ResourcePack pack, com.google.gson.Gson gson, List<Entry> entries,
-                      Map<String, Glyph> loaded, FontWriter fonts) throws IOException {
+                      Map<String, Glyph> loaded, int mask, FontWriter fonts) throws IOException {
         for (Entry entry : entries) {
             if (loaded.containsKey(entry.id())) continue;
             String texture = "assets/coreui/textures/custom/" + entry.id() + ".png";
@@ -89,7 +103,7 @@ final class DamageSkinGlyphs {
             }
             // Ascent 8 like the bundled UI kit: the glyph's top lands on the element's y.
             fonts.write(entry.id(), "coreui:custom/" + entry.id() + ".png", entry.height(), 8);
-            loaded.put(entry.id(), new Glyph(entry.id(), entry.width(), entry.height(), 8, entry.width() + 1));
+            loaded.put(entry.id(), new Glyph(entry.id(), entry.width(), entry.height(), 8, entry.width() + 1, mask));
         }
     }
 
@@ -129,12 +143,11 @@ final class DamageSkinGlyphs {
         }
     }
 
-    private static byte[] png(BufferedImage image) throws IOException {
-        // Copy into ARGB first: sub-images and palette PNGs are written as-is otherwise.
+    static byte[] png(BufferedImage image) throws IOException {
+        // Copy into ARGB first: sub-images and palette PNGs are written as-is otherwise. Pixel by pixel, since drawing it
+        // would lose the colours of the nearly transparent corner marks.
         BufferedImage argb = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        var graphics = argb.createGraphics();
-        graphics.drawImage(image, 0, 0, null);
-        graphics.dispose();
+        for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++) argb.setRGB(x, y, image.getRGB(x, y));
         var bytes = new ByteArrayOutputStream();
         ImageIO.write(argb, "png", bytes);
         return bytes.toByteArray();

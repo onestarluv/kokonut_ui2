@@ -34,15 +34,15 @@ public final class GemCutting {
 
     /**
      * Result grades by score, lowest first. {@code icon} is the vanilla item drawn for the gem (32 px
-     * {@code village/icon/<icon>}, temporary art); {@code color} is the grade's text colour on parchment.
+     * {@code village/icon/<icon>}, temporary art); {@code color} is the grade's text colour.
      */
     public enum Grade {
-        COMMON("일반", Integer.MIN_VALUE, "amethyst_shard", 0x7A6446),
-        UNCOMMON("고급", 4, "emerald", 0x3E7A22),
-        RARE("희귀", 8, "diamond", 0x2F64A8),
-        EPIC("영웅", 11, "ender_pearl", 0x7B3FA8),
-        LEGENDARY("전설", 14, "heart_of_the_sea", 0xC0651A),
-        MYTHIC("신화", 17, "nether_star", 0xB02040);
+        COMMON("일반", Integer.MIN_VALUE, "amethyst_shard", 0xA9B4BE),
+        UNCOMMON("고급", 4, "emerald", 0x9BE07A),
+        RARE("희귀", 8, "diamond", 0x7FB8FF),
+        EPIC("영웅", 11, "ender_pearl", 0xCF9BFF),
+        LEGENDARY("전설", 14, "heart_of_the_sea", 0xFFB765),
+        MYTHIC("신화", 17, "nether_star", 0xFF8FA8);
 
         public final String label;
         /** Lowest score of this grade ({@link Integer#MIN_VALUE} for 일반). */

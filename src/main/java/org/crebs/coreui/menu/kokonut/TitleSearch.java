@@ -5,7 +5,7 @@ import java.util.function.Function;
 
 /**
  * Title search: case and space insensitive "contains" on the title, Hangul initial consonants ("ㅋㅋㄴ" finds
- * "코코넛"), {@code #12} for a title number, then the description. Title hits come first, in their original order.
+ * "코코넛"), then the description. Title hits come first, in their original order.
  */
 public final class TitleSearch {
     private static final String INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
@@ -13,8 +13,8 @@ public final class TitleSearch {
     private TitleSearch() {
     }
 
-    /** What the search compares: plain title and description text (no tags) and the title number. */
-    public record Target(long id, String title, String description) { }
+    /** What the search compares: plain title and description text (no tags). */
+    public record Target(String title, String description) { }
 
     public static <T> List<T> filter(List<T> items, String query, Function<T, Target> target) {
         String q = normalize(query);
@@ -30,10 +30,6 @@ public final class TitleSearch {
 
     /** Lower rank = better: 0 title prefix, 1 title contains, 2 initials, 3 description; -1 no match. */
     static int score(String q, Target t) {
-        if (q.startsWith("#")) {
-            String digits = q.substring(1);
-            return !digits.isEmpty() && digits.chars().allMatch(Character::isDigit) && digits.equals(Long.toString(t.id())) ? 0 : -1;
-        }
         String title = normalize(t.title());
         if (title.startsWith(q)) return 0;
         if (title.contains(q)) return 1;

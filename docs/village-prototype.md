@@ -5,7 +5,7 @@
 
 | 메인 메뉴 | 마을 | 주민 목록 · 추방 확인 | 마을 설정 | 마을 아이콘 고르기 | 마을 없음 · 받은 초대 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| ![](village-preview-main-menu.png) | ![](village-preview-village.png) | ![](village-preview-village-members.png) | ![](village-preview-village-settings.png) | ![](village-preview-village-icon.png) | ![](village-preview-village-none.png) |
+| ![](main-preview-hover.png) | ![](village-preview-village.png) | ![](village-preview-village-members.png) | ![](village-preview-village-settings.png) | ![](village-preview-village-icon.png) | ![](village-preview-village-none.png) |
 
 미리보기의 갈색 네모는 8px 머리 자리입니다. 머리는 게임 클라이언트가 스킨으로 직접 그립니다.
 미리보기는 `tools/MenuPreview.java`가 `VillageStore.sample(...)` 샘플 데이터로 그립니다.

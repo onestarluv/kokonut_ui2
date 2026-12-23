@@ -12,14 +12,16 @@ import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.CoreMenuBuilder;
 import org.crebs.coreui.menu.render.TextWidths;
+import org.crebs.coreui.menu.style.Skin;
 import org.crebs.coreui.menu.style.ThemeColour;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * 감정표현 슬롯 편집 ({@code /감정표현 편집}, 휠의 "편집", 휠의 빈 칸). 왼쪽 = 내 휠 (칸을 눌러 고른다, 고른 칸은 금색 고리),
+ * 감정표현 슬롯 편집 ({@code /감정표현 편집}, 휠의 "편집", 휠의 빈 칸). 왼쪽 = 내 휠 (칸을 눌러 고른다, 고른 칸은 하늘색 고리),
  * 오른쪽 = 감정표현 목록 (분류 탭·쪽 넘김, 누르면 고른 칸에 넣는다. 다른 칸에 이미 있으면 두 칸을 맞바꾼다).
  * 목록 칸에 마우스를 올리면 휠 가운데에 큰 실루엣과 이름이 뜬다 (휠과 같은 툴팁 글리프 방식, {@link EmoteMenu#hoverGlyph}).
  * <p>
@@ -28,14 +30,17 @@ import java.util.function.Consumer;
  */
 public final class EmoteEditMenu {
     static final String ID = "kokonut-emote-edit";
-    static final int WIDTH = 480, HEIGHT = 252, ROWS = (HEIGHT + 8) / 9;
+    static final int WIDTH = Skin.WIDTH, HEIGHT = Skin.HEIGHT, ROWS = (HEIGHT + 8) / 9;
+    /** 툴팁 글리프의 x 는 480 폭 캔버스 기준이라, 그보다 좁은 메뉴는 가운데로 밀린 만큼 더한다. */
+    private static final int CANVAS_LEFT = Math.max(0, 480 - WIDTH) / 2;
     /** 휠 자리 (메뉴 기준). */
-    static final int WX = 14, WY = 22;
+    static final int WX = 13, WY = 46;
     /** 목록 칸: 왼쪽 위, 간격, 열·행 수. */
-    static final int GX = 236, GY = 22, PITCH = 47, COLS = 5, GRID_ROWS = 4, PER_PAGE = COLS * GRID_ROWS;
+    static final int GX = 221, GY = 57, PITCH = 45, COLS = 5, GRID_ROWS = 4, PER_PAGE = COLS * GRID_ROWS;
     static final int TILE = 40, RING = 44;
-    static final TextColor DIM = EmoteMenu.DIM, GOLD = EmoteMenu.GOLD, WHITE = TextColor.color(0xF0E6D2),
-            OFF = TextColor.color(0x6E655A);
+    /** 분류 줄. */
+    private static final int TAB_Y = 41;
+    static final TextColor DIM = Skin.DIM, ACCENT = Skin.ACCENT, WHITE = Skin.INK;
 
     /** 화면 상태: 분류 (-1 = 전체), 쪽, 고른 칸. */
     record State(int category, int page, int slot) { }
@@ -45,7 +50,7 @@ public final class EmoteEditMenu {
 
     public static void open(CoreUi coreUi, Player player, int slot) {
         Map<String, Glyph> g = coreUi.getGlyphs().all();
-        if (!EmoteMenu.ready(g)) {
+        if (!EmoteMenu.ready(g) || !Skin.ready(g, Skin.Field.TWO)) {
             Messages.send(player, "감정표현 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
             return;
         }
@@ -76,7 +81,9 @@ public final class EmoteEditMenu {
                           int pages, State state) {
         CoreMenuBuilder b = CoreMenu.builder(ID).title(Component.text("감정표현 편집")).theme(ThemeColour.DARK)
                 .noBackground().size(WIDTH, HEIGHT);
-        b.label("title", Component.text("감정표현 슬롯 편집", GOLD)).position(WX + 4, 6).size(120, 9).add();
+        Skin.field(b, g, Skin.Field.TWO);
+        Skin.tabs(b, 15, List.of(Skin.Tab.open("감정표현 편집"), new Skin.Tab("휠 열기", p -> EmoteMenu.open(coreUi, p))));
+        Skin.close(b, g, 440, p -> coreUi.close(p));
 
         // 왼쪽: 내 휠
         b.glyph("wheel", g.get("emote/ui/wheel")).position(WX, WY).add();
@@ -98,7 +105,7 @@ public final class EmoteEditMenu {
         }
         EmoteCatalog.Emote selected = EmoteMenu.emote(g, slots, state.slot());
         int ccx = WX + EmoteMenu.CENTER, ccy = WY + EmoteMenu.CENTER;
-        centered(b, "c1", (state.slot() + 1) + "번 칸", ccx, ccy - 16, GOLD);
+        centered(b, "c1", (state.slot() + 1) + "번 칸", ccx, ccy - 16, ACCENT);
         centered(b, "c2", selected == null ? "비어 있음" : selected.name(), ccx, ccy - 4, selected == null ? DIM : WHITE);
         if (selected != null) {
             button(b, "clear", "[ 비우기 ]", ccx, ccy + 12, DIM, Component.text("이 칸을 비웁니다"), p -> {
@@ -109,19 +116,22 @@ public final class EmoteEditMenu {
                 show(coreUi, p, state);
             });
         }
-        button(b, "back", "[ 휠 열기 ]", WX + EmoteMenu.CENTER, WY + EmoteMenu.SIZE + 8, GOLD,
-                Component.text("감정표현 휠로 돌아갑니다"), p -> EmoteMenu.open(coreUi, p));
 
         // 오른쪽: 분류 탭
         int tx = GX;
         List<String> categories = EmoteCatalog.categories();
         for (int c = -1; c < categories.size(); c++) {
             String name = c < 0 ? "전체" : categories.get(c);
-            Component text = Component.text(name, c == state.category() ? GOLD : OFF);
+            Component text = Component.text(name, c == state.category() ? WHITE : DIM);
             int w = TextWidths.width(text);
-            b.label("tab" + c, text).position(tx, 6).size(Math.max(1, w), 9).add();
+            b.label("cat" + c, text).position(tx, TAB_Y).size(Math.max(1, w), 9).add();
             int category = c;
-            b.hotspot("tabhit" + c).position(tx - 3, 3).size(w + 6, 15)
+            if (c == state.category()) {  // the accent line under it, from pieces of 64, 32 ... 1 px
+                int x = tx, left = w;
+                for (int piece = 64; piece >= 1; piece /= 2) for (; left >= piece; left -= piece, x += piece)
+                    b.glyph("open" + x, Objects.requireNonNull(g.get("dex/ui/fill_" + piece))).position(x, TAB_Y + 11).add();
+            }
+            b.hotspot("cathit" + c).position(tx - 3, TAB_Y - 3).size(w + 6, 15)
                     .onClick(p -> {
                         p.playSound(p, Sound.UI_BUTTON_CLICK, SoundCategory.MASTER, 0.3f, 1.6f);
                         show(coreUi, p, new State(category, 0, state.slot()));
@@ -149,19 +159,18 @@ public final class EmoteEditMenu {
         }
 
         // 쪽 넘김
-        int py = GY + GRID_ROWS * PITCH + 2;
+        int py = GY + GRID_ROWS * PITCH + 1;
         int right = GX + (COLS - 1) * PITCH + TILE;
         if (state.page() > 0) {
-            button(b, "prev", "◀ 이전", GX + 18, py, GOLD, null,
+            button(b, "prev", "◀ 이전", GX + 18, py, WHITE, null,
                     p -> show(coreUi, p, new State(state.category(), state.page() - 1, state.slot())));
         }
         if (state.page() < pages - 1) {
-            button(b, "next", "다음 ▶", right - 18, py, GOLD, null,
+            button(b, "next", "다음 ▶", right - 18, py, WHITE, null,
                     p -> show(coreUi, p, new State(state.category(), state.page() + 1, state.slot())));
         }
         centered(b, "pages", (state.page() + 1) + " / " + pages, (GX + right) / 2, py, DIM);
-        b.label("hint1", Component.text("칸을 고른 뒤 감정표현을 누르면 넣어집니다", DIM)).position(GX, py + 16).size(240, 9).add();
-        b.label("hint2", Component.text("G키 휠은 다시 접속하면 바뀝니다", DIM)).position(GX, py + 28).size(240, 9).add();
+        b.label("hint", Component.text("G키 휠은 다시 접속하면 바뀝니다", DIM)).position(GX, py + 16).size(right - GX, 9).add();
         return b.build();
     }
 
@@ -169,7 +178,7 @@ public final class EmoteEditMenu {
     private static HoverEventSource<?> preview(Map<String, Glyph> g, EmoteCatalog.Emote e) {
         Glyph big = g.get("emote/big/" + e.glyphPath());
         if (big == null) return Component.text(e.name());
-        int cx = WX + EmoteMenu.CENTER, cy = WY + EmoteMenu.CENTER;
+        int cx = CANVAS_LEFT + WX + EmoteMenu.CENTER, cy = WY + EmoteMenu.CENTER;
         Component name = Component.empty()
                 .append(EmoteMenu.hoverGlyph(g.get("emote/hover/disc"), cx - EmoteMenu.DISC / 2, cy - EmoteMenu.DISC / 2, ROWS))
                 .append(EmoteMenu.hoverGlyph(big, cx - EmoteMenu.BIG_W / 2, cy - EmoteMenu.BIG_H / 2 - 2, ROWS));
