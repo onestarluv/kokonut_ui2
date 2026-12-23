@@ -153,7 +153,7 @@ public final class MenuRenderer {
         int subpixels = Math.round(TextWidths.exactWidth(text) * TextWidths.SUBPIXELS);
         String pad = TextWidths.wholePixelPad(subpixels);
         int whole = (subpixels + TextWidths.padSixteenths(pad)) / TextWidths.SUBPIXELS;
-        int textStart = -(whole / 2);
+        int textStart = -Math.round(subpixels / (2f * TextWidths.SUBPIXELS));  // of the text alone: the pad can be wider than it
         label = label.append(space(textStart - cursor)).append(Component.empty().font(font).append(text));
         if (!pad.isEmpty()) label = label.append(Component.text(pad).font(font));
         return label.append(space(-(textStart + whole)));

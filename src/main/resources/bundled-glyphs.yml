@@ -4884,6 +4884,8 @@ glyphs:
     ascent: 8
   wear/cell:
     ascent: 8
+  wear/cell_18:
+    ascent: 8
   wear/cell_on:
     ascent: 8
   wear/ground:
@@ -4946,13 +4948,9 @@ glyphs:
     ascent: 8
   wear/shadow:
     ascent: 8
-  wear/swatch_12_small:
+  wear/swatch_18:
     ascent: 8
-  wear/swatch_24:
-    ascent: 8
-  wear/swatch_2_small:
-    ascent: 8
-  wear/swatch_4:
+  wear/swatch_8:
     ascent: 8
   wear/switch:
     ascent: 8

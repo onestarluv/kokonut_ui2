@@ -107,13 +107,13 @@ def pieces():
         write(flat(w, h, WHITE, 0.11), f"wear/tile_{size}")
         write(flat(w, h, ACCENT, 0.30, ACCENT), f"wear/tile_{size}_on")
     write(flat(24, 24, WHITE, 0.11), "wear/cell")
-    frame = Image.new("RGBA", (28, 28), WHITE + (255,))
-    frame.paste((0, 0, 0, 0), (1, 1, 27, 27))
+    # The color list: a square, the cell of one not owned with its smaller square, and the frame round the chosen one.
+    write(flat(18, 18, WHITE, 0.11), "wear/cell_18")
+    frame = Image.new("RGBA", (22, 22), WHITE + (255,))
+    frame.paste((0, 0, 0, 0), (1, 1, 21, 21))
     write(frame, "wear/cell_on")
-    for step in (24, 4):
-        write(flat(step, 24, WHITE), f"wear/swatch_{step}")
-    for step in (12, 2):
-        write(flat(step, 12, WHITE), f"wear/swatch_{step}_small")
+    for size in (18, 8):
+        write(flat(size, size, WHITE), f"wear/swatch_{size}")
     # A tick on a dark square: the one being worn.
     worn = flat(9, 9, (20, 34, 46))
     for x, y in ((1, 4), (2, 5), (3, 6), (4, 5), (5, 4), (6, 3), (7, 2), (1, 3), (2, 4), (3, 5), (4, 4), (5, 3), (6, 2)):

@@ -710,9 +710,9 @@ public class MenuPreview {
         Class<?> nick = Class.forName("kr.gomsv.kokonutCore.api.nickname.NickColor");
         Method byId = nick.getMethod("byId", String.class);
         List<?> all = (List<?>) nick.getField("ALL").get(null);
-        Object gold = byId.invoke(null, "gold"), grad = byId.invoke(null, "gradient5"), blue = byId.invoke(null, "dark_blue");
+        Object gold = byId.invoke(null, "gold"), purple = byId.invoke(null, "9a68ff"), blue = byId.invoke(null, "dark_blue");
         Constructor<?> nickView = open(pkg + "ColorNickMenu$View");
-        out.put("color", frame(pkg + "ColorNickMenu", glyphs, nickView.newInstance("핑퐁", head, true, false, all, gold, grad, 0, true, true)));
+        out.put("color", frame(pkg + "ColorNickMenu", glyphs, nickView.newInstance("핑퐁", head, true, false, all, gold, purple, 0, true, true)));
         out.put("color-few", frame(pkg + "ColorNickMenu", glyphs, nickView.newInstance("핑퐁", head, true, false, all.subList(0, 9), gold, blue, 0, true, true)));
         out.put("color-plain", frame(pkg + "ColorNickMenu", glyphs, nickView.newInstance("핑퐁", head, true, false, all.subList(0, 9), gold, blue, 0, true, false)));
 

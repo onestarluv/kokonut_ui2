@@ -196,6 +196,7 @@ chat messages (`TitleCatalog`, `ColorNickCatalog`); Core's chest GUI is the fall
   3D character (skin and slim/wide arms), drawn by the text shader from the head glyph. A missing plugin hides its title.
 - Dark colours get a light edge: eight copies of the text in `0xB4C0C0`+n, moved by the text shader (`coreRim`). The 테두리
   button, shown only while the name is dark, turns it off for that player until the server restarts.
+- The colour list is Core's `NickColor.ALL` in its own order: one family per row, pale to deep, 100 on the page.
 - Titles are searched by name or initials.
 - Tests: `ColorNickMenuTest`, `DressingRoomTest`. Pictures with the character: `tools/SmithyFxPreview.java wear`.
 

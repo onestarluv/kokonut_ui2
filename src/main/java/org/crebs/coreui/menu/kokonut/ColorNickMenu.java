@@ -4,7 +4,6 @@ import kr.gomsv.kokonutCore.api.nickname.ColorNickCatalog;
 import kr.gomsv.kokonutCore.api.nickname.NickColor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.object.PlayerHeadObjectContents;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -20,34 +19,18 @@ import java.util.function.Consumer;
 import static org.crebs.coreui.menu.style.Skin.*;
 
 /**
- * Kokonut-Core nickname colors ({@link NickColor}: vanilla, hex and gradients), one of the 꾸미기 screens (see
+ * Kokonut-Core nickname colors ({@link NickColor}), one of the 꾸미기 screens (see
  * {@link TitleMenu}). Ownership ({@code kokonut.colornick.<color>}), the saved selection and the chat messages stay in
  * Core's {@link ColorNickCatalog}; this class only draws. Only load it after confirming Kokonut-Core is enabled.
  *
- * Left: a swatch for every color there is, small for those the player does not own (they can still be tried on); right:
+ * Left: a swatch for every color there is, one family per row from pale to deep, small for those the player does not own (they can still be tried on); right:
  * the player's character with the name in the chosen color ({@link DressingRoom}).
  */
 public final class ColorNickMenu {
     static final String ID = "kokonut-colornick";
-    /** Swatches in a row and on a page: 24 px each on a 29 px grid. */
-    static final int COLUMNS = 7, CELLS = 49;
-    private static final int LEFT = DressingRoom.LEFT, PAGE = DressingRoom.PAGE, TOP = DressingRoom.TOP, GRID_Y = 47, PITCH = 29;
-
-    /**
-     * The solid colors as a rainbow, one row of the list per line: red to brown, orange to green, mint to pale blue, blue to pink,
-     * then white to black.
-     */
-    private static final List<String> RAINBOW = List.of(
-            "fad3cf", "ffb1b1", "ff8b94", "red", "ff0000", "dark_red", "a75a02",
-            "ff7200", "gold", "ffbb00", "fff2cc", "yellow", "eeffb1", "dark_green",
-            "green", "9dffb4", "cfffe5", "dark_aqua", "aqua", "14ccff", "c8e1f7",
-            "blue", "dark_blue", "8b08fb", "dark_purple", "de9bff", "light_purple", "ffe1ff",
-            "white", "gray", "dark_gray", "black");
-    /** The gradients by the color they start with, in the same order. */
-    private static final List<String> GRADIENTS = List.of("gradient11", "gradient3", "gradient6", "gradient10", "gradient1", "gradient9",
-            "gradient7", "gradient4", "gradient5", "gradient2", "gradient8");
-    /** Every color in the order of the list; null = an empty cell, so that the gradients begin on a row of their own. */
-    static final List<NickColor> GRID = grid();
+    /** Swatches in a row and on a page: 18 px each on a 20 px grid. */
+    static final int COLUMNS = NickColor.SHADES, CELLS = 100;
+    private static final int LEFT = DressingRoom.LEFT, PAGE = DressingRoom.PAGE, TOP = DressingRoom.TOP, GRID_Y = 47, PITCH = 20;
 
     /** What one frame shows. {@code equipped} and {@code selected} may be null. */
     record View(String player, PlayerHeadObjectContents head, boolean ready, boolean busy,
@@ -110,25 +93,13 @@ public final class ColorNickMenu {
     }
 
     private static int pages() {
-        return Math.max(1, (GRID.size() + CELLS - 1) / CELLS);
-    }
-
-    /** Colors added to Core later come after the ones listed here. */
-    private static List<NickColor> grid() {
-        List<NickColor> grid = new java.util.ArrayList<>();
-        for (List<String> order : List.of(RAINBOW, GRADIENTS)) {
-            boolean gradients = order == GRADIENTS;
-            while (grid.size() % COLUMNS != 0) grid.add(null);
-            NickColor.ALL.stream().filter(color -> color.gradient() == gradients)
-                    .sorted(java.util.Comparator.comparingInt(color -> order.contains(color.id()) ? order.indexOf(color.id()) : order.size())).forEach(grid::add);
-        }
-        return java.util.Collections.unmodifiableList(grid);
+        return Math.max(1, (NickColor.ALL.size() + CELLS - 1) / CELLS);
     }
 
     /** The color being tried on, else the equipped one, else the first the player owns. */
     static NickColor pick(List<NickColor> owned, NickColor wanted, NickColor equipped) {
         if (wanted != null) return wanted;
-        return equipped != null ? equipped : GRID.stream().filter(color -> color != null && owned.contains(color)).findFirst().orElse(null);
+        return equipped != null ? equipped : owned.stream().findFirst().orElse(null);
     }
 
     /** Saves through Core (which sends the chat message), shows "처리 중" meanwhile and redraws when it finishes. */
@@ -158,15 +129,14 @@ public final class ColorNickMenu {
         c.right(v.owned().size() + " / " + NickColor.ALL.size() + "개", LEFT + PAGE, TOP, DIM);
         if (!v.ready()) c.centered("색상 정보를 불러오는 중입니다", LEFT, PAGE, 120, DIM);
         int from = v.page() * CELLS;
-        for (int i = 0; v.ready() && i < CELLS && from + i < GRID.size(); i++) {
-            NickColor color = GRID.get(from + i);
-            if (color == null) continue;
+        for (int i = 0; v.ready() && i < CELLS && from + i < NickColor.ALL.size(); i++) {
+            NickColor color = NickColor.ALL.get(from + i);
             boolean owned = v.owned().contains(color);
             int x = LEFT + i % COLUMNS * PITCH, y = GRID_Y + i / COLUMNS * PITCH;
             if (color.equals(v.selected())) c.image("wear/cell_on", x - 2, y - 2);
             swatch(c, color, x, y, owned);
-            if (color.equals(v.equipped())) c.image("wear/worn", x + 13, y + 13);
-            c.click(x - 2, y - 2, PITCH - 1, PITCH - 1, p -> act.select(p, color), HoverEvent.showText(color.apply(color.label())
+            if (color.equals(v.equipped())) c.image("wear/worn", x + 9, y + 9);
+            c.click(x - 1, y - 1, PITCH, PITCH, p -> act.select(p, color), HoverEvent.showText(color.apply(color.label())
                     .append(Component.text(color.equals(v.equipped()) ? "\n장착 중" : owned ? "\n보유" : "\n미보유", DIM))));
         }
         DressingRoom.pager(c, v.page(), v.pages(), act::page);
@@ -188,19 +158,9 @@ public final class ColorNickMenu {
         return c.b.build();
     }
 
-    /** The color as a 24 px square, a gradient in six steps; one the player does not own as a 12 px square in a faint cell. */
+    /** The color as an 18 px square; one the player does not own as an 8 px square in a faint cell. */
     private static void swatch(TitleMenu.Canvas c, NickColor color, int x, int y, boolean owned) {
-        if (!owned) c.image("wear/cell", x, y);
-        int steps = color.gradient() ? 6 : 1, inset = owned ? 0 : 6, step = (owned ? 24 : 12) / steps;
-        String piece = "wear/swatch_" + step + (owned ? "" : "_small");
-        for (int i = 0; i < steps; i++) c.tinted(piece, x + inset + i * step, y + inset, at(color.stops(), steps == 1 ? 0 : i / (steps - 1f)));
-    }
-
-    /** The color {@code t} (0 to 1) along a gradient with evenly spaced stops. */
-    static TextColor at(List<TextColor> stops, float t) {
-        if (stops.size() == 1) return stops.getFirst();
-        float along = Math.clamp(t, 0f, 1f) * (stops.size() - 1);
-        int i = Math.min((int) along, stops.size() - 2);
-        return TextColor.lerp(along - i, stops.get(i), stops.get(i + 1));
+        if (!owned) c.image("wear/cell_18", x, y);
+        c.tinted(owned ? "wear/swatch_18" : "wear/swatch_8", owned ? x : x + 5, owned ? y : y + 5, color.first());
     }
 }

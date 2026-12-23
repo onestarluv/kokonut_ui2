@@ -108,7 +108,7 @@ class ColorNickMenuTest {
         assertEquals(COLORS.stream().map(color -> "select " + color).toList(), log.calls);
         assertEquals(1, ids(menu).stream().filter("wear/cell_on"::equals).count());
         assertEquals(1, ids(menu).stream().filter("wear/worn"::equals).count());
-        assertEquals(COLORS.size() - 9, ids(menu).stream().filter("wear/cell"::equals).count(), "colors the player does not own are small");
+        assertEquals(COLORS.size() - 9, ids(menu).stream().filter("wear/cell_18"::equals).count(), "colors the player does not own are small");
         assertTrue(COLORS.size() <= ColorNickMenu.CELLS, "more colors than one page holds: check the pager");
         assertEquals(COLORS.size(), COLORS.stream().map(NickColor::label).distinct().count());
     }
@@ -123,21 +123,20 @@ class ColorNickMenuTest {
     }
 
     @Test
-    void everyColorHasOneCellAndTheGradientsBeginOnARowOfTheirOwn() throws Exception {
-        List<NickColor> shown = ColorNickMenu.GRID.stream().filter(java.util.Objects::nonNull).toList();
-        assertEquals(NickColor.ALL.size(), shown.size());
-        assertEquals(java.util.Set.copyOf(NickColor.ALL), java.util.Set.copyOf(shown));
-        int first = ColorNickMenu.GRID.indexOf(shown.stream().filter(NickColor::gradient).findFirst().orElseThrow());
-        assertEquals(0, first % 7);
-        assertTrue(ColorNickMenu.GRID.subList(first, ColorNickMenu.GRID.size()).stream().allMatch(NickColor::gradient));
-        assertEquals("fad3cf", shown.getFirst().id());
-        assertEquals(List.of("white", "gray", "dark_gray", "black"), ColorNickMenu.GRID.subList(28, 32).stream().map(NickColor::id).toList());
+    void eachFamilyIsOneRowOfTheList() throws Exception {
+        CoreMenu menu = color(COLORS, null, null, true, false, new Log());
+        for (int i = 0; i < COLORS.size(); i++) {
+            var cell = swatch(menu, COLORS.get(i)).bounds();
+            var first = swatch(menu, COLORS.get(i - i % NickColor.SHADES)).bounds();
+            assertEquals(first.y(), cell.y());
+            assertEquals(first.x() + i % NickColor.SHADES * 20, cell.x());
+        }
         org.crebs.coreui.menu.Backdrop.assertSolid(color(COLORS, null, c("aqua"), true, false, new Log()));
     }
 
     @Test
     void theNameOverTheCharacterIsLargeAndInTheColor() {
-        for (NickColor color : List.of(c("aqua"), c("a75a02"), c("gradient1"))) {
+        for (NickColor color : List.of(c("aqua"), c("a75a02"), c("9a68ff"))) {
             CoreMenu menu = color(COLORS, null, color, true, false, new Log());
             var name = labels(menu).stream().filter(label -> text(label).equals("코코넛")).findFirst().orElseThrow();
             Component shown = name.properties().label();
@@ -148,16 +147,12 @@ class ColorNickMenuTest {
     }
 
     @Test
-    void aSwatchIsTheColorAndAGradientRunsThroughItsStops() {
+    void aSwatchIsTheColor() {
         CoreMenu menu = color(COLORS, null, null, true, false, new Log());
         List<TextColor> tints = images(menu).stream().filter(image -> image.glyph().id().startsWith("wear/swatch_")).map(GlyphElement::tint).toList();
         assertTrue(tints.contains(NamedTextColor.AQUA));
         assertTrue(tints.contains(c("a75a02").first()));
-        for (NickColor color : COLORS) assertTrue(tints.containsAll(List.of(color.first(), color.stops().getLast())), color.id());
-        TextColor black = TextColor.color(0), white = TextColor.color(0xFFFFFF), red = TextColor.color(0xFF0000);
-        assertEquals(black, ColorNickMenu.at(List.of(black, red, white), 0));
-        assertEquals(red, ColorNickMenu.at(List.of(black, red, white), 0.5f));
-        assertEquals(white, ColorNickMenu.at(List.of(black, red, white), 1));
+        assertEquals(COLORS.stream().map(NickColor::first).toList(), tints);
     }
 
     @Test
