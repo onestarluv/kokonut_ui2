@@ -62,10 +62,7 @@ public final class CoreUi extends JavaPlugin {
         // 플레이어 설정 (메인 메뉴 → 설정) 과 인벤토리 판매가 로어 (패킷에만 붙임)
         org.crebs.coreui.menu.kokonut.PlayerSettings.enable(this);
         org.crebs.coreui.menu.kokonut.SellPriceLore.enable(this);
-        for (Player online : getServer().getOnlinePlayers()) {
-            UUID id = online.getUniqueId();
-            getServer().getScheduler().runTaskAsynchronously(this, () -> org.crebs.coreui.menu.emote.EmoteSlots.load(id));
-        }
+        for (Player online : getServer().getOnlinePlayers()) org.crebs.coreui.menu.emote.EmoteSlots.ensure(online.getUniqueId());
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
         // 판매 상자 (Nexo 블록 sell_box): 넣은 아이템이 5분 뒤 팔리고, 상자 위에 판매 대기 금액을 띄운다.
         org.crebs.coreui.menu.shipping.ShippingBins.enable(this);

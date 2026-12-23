@@ -9,6 +9,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.crebs.coreui.CoreUi;
 import org.jspecify.annotations.Nullable;
@@ -121,6 +122,12 @@ public final class EmoteDialogSwap implements Listener {
         } catch (ReflectiveOperationException | RuntimeException failure) {
             warnOnce("G 키 감정표현 휠(플레이어별)을 만들지 못했습니다", failure);
         }
+    }
+
+    /** 접속 직전에 읽지 못했으면 (DB 끊김, 같은 계정 겹친 접속) 뒤에서 다시 읽는다. */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        EmoteSlots.ensure(event.getPlayer().getUniqueId());
     }
 
     @EventHandler

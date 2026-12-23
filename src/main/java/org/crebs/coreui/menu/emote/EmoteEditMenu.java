@@ -109,9 +109,7 @@ public final class EmoteEditMenu {
         centered(b, "c2", selected == null ? "비어 있음" : selected.name(), ccx, ccy - 4, selected == null ? DIM : WHITE);
         if (selected != null) {
             button(b, "clear", "[ 비우기 ]", ccx, ccy + 12, DIM, Component.text("이 칸을 비웁니다"), p -> {
-                String[] now = EmoteSlots.get(p.getUniqueId());
-                now[state.slot()] = null;
-                EmoteSlots.set(p.getUniqueId(), now);
+                EmoteSlots.put(p.getUniqueId(), state.slot(), null);
                 p.playSound(p, Sound.ITEM_BUNDLE_REMOVE_ONE, SoundCategory.MASTER, 0.6f, 1f);
                 show(coreUi, p, state);
             });
@@ -194,9 +192,7 @@ public final class EmoteEditMenu {
             p.playSound(p, Sound.UI_BUTTON_CLICK, SoundCategory.MASTER, 0.3f, 1.2f);
             return;
         }
-        if (existing >= 0) slots[existing] = slots[state.slot()];
-        slots[state.slot()] = e.id();
-        EmoteSlots.set(p.getUniqueId(), slots);
+        EmoteSlots.put(p.getUniqueId(), state.slot(), e.id());
         p.playSound(p, Sound.ITEM_BUNDLE_INSERT, SoundCategory.MASTER, 0.6f, 1.1f);
         show(coreUi, p, state);
     }

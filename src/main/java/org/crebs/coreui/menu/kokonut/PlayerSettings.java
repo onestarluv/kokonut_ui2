@@ -14,17 +14,14 @@ import org.jspecify.annotations.Nullable;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /**
  * 플레이어별 켜기/끄기 설정 (메인 메뉴 → 설정, {@link SettingsMenu}).
  * <p>
  * Kokonut-Core 가 켜져 있으면 MySQL 표 {@code <접두사>ui_settings} 에 {@code key=1,key=0} 문자열로 저장해 서버끼리 같다
- * ({@link MysqlSettingsStore}). 접속 직전에 읽어 두고, 바꾸면 바로 캐시에 넣고 저장은 한 줄로 선 작업자 스레드가 한다.
+ * ({@link MysqlPlayerText}). 접속 직전에 읽어 두고, 바꾸면 바로 반영하고 저장은 뒤에서 한다 ({@link PlayerSaves}: 읽지 못한 동안
+ * 바꾼 설정은 읽은 뒤에 저장된 설정 위에 적용한다).
  * Core 가 없으면 이 서버 메모리에만 있다. {@link #on} 은 어느 스레드에서나 읽어도 된다 (패킷 스레드 포함).
  */
 public final class PlayerSettings implements Listener {
@@ -73,15 +70,7 @@ public final class PlayerSettings implements Listener {
         }
     }
 
-    interface Store {
-        @Nullable String load(UUID player) throws Exception;
-
-        void save(UUID player, String values) throws Exception;
-    }
-
-    private static final Map<UUID, Map<Setting, Boolean>> CACHE = new ConcurrentHashMap<>();
-    private static volatile @Nullable Store store;
-    private static volatile @Nullable ExecutorService worker;
+    private static volatile @Nullable PlayerSaves<Map<Setting, Boolean>> saves;
     private static volatile CoreUi plugin;
 
     private PlayerSettings() {
@@ -89,103 +78,64 @@ public final class PlayerSettings implements Listener {
 
     public static void enable(CoreUi coreUi) {
         plugin = coreUi;
-        coreUi.getServer().getPluginManager().registerEvents(new PlayerSettings(), coreUi);
-        worker = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "Kokonut_UI settings");
-            t.setDaemon(true);
-            return t;
-        });
+        PlayerSaves.Store store = null;
         if (coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
             try {
-                MysqlSettingsStore mysql = MysqlSettingsStore.create(coreUi);
-                if (mysql != null) {
-                    worker.execute(() -> {
-                        try {
-                            mysql.createTable();
-                            store = mysql;
-                        } catch (Exception failure) {
-                            coreUi.getLogger().log(Level.WARNING, "설정 표를 만들지 못했습니다 (이 서버 메모리에만 저장)", failure);
-                        }
-                    });
-                    // 플러그인이 켜질 때 이미 접속해 있던 플레이어
-                    for (var player : coreUi.getServer().getOnlinePlayers()) {
-                        UUID id = player.getUniqueId();
-                        worker.execute(() -> {
-                            read(id);
-                            coreUi.getServer().getScheduler().runTask(coreUi, () -> {
-                                if (player.isOnline()) mark(player);
-                            });
-                        });
-                    }
-                    return;
-                }
+                store = MysqlPlayerText.create(coreUi, "ui_settings", "settings", 1024);
             } catch (LinkageError olderCore) {
                 // 아래 경고
             }
         }
-        coreUi.getLogger().warning("Kokonut-Core DB 가 없어 플레이어 설정을 이 서버 메모리에만 저장합니다");
+        if (store == null) coreUi.getLogger().warning("Kokonut-Core DB 가 없어 플레이어 설정을 이 서버 메모리에만 저장합니다");
+        saves = new PlayerSaves<>("Kokonut_UI settings", store, Map.of(), PlayerSettings::parse, PlayerSettings::format,
+                (message, failure) -> coreUi.getLogger().log(Level.WARNING, "플레이어 설정: " + message, failure),
+                PlayerSettings::loadedLate, 10_000);
+        coreUi.getServer().getPluginManager().registerEvents(new PlayerSettings(), coreUi);
+        // 플러그인이 켜질 때 이미 접속해 있던 플레이어
+        for (var player : coreUi.getServer().getOnlinePlayers()) saves.ensure(player.getUniqueId());
     }
 
     public static void disable() {
-        ExecutorService w = worker;
-        if (w == null) return;
-        w.shutdown();
-        try {
-            w.awaitTermination(5, TimeUnit.SECONDS);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-        }
+        PlayerSaves<Map<Setting, Boolean>> s = saves;
+        if (s != null) s.close();
+    }
+
+    /** 접속한 뒤에야 설정을 읽었다 (작업자 스레드): 메타데이터와 판매가 줄을 맞춘다. */
+    private static void loadedLate(UUID id) {
+        if (!plugin.isEnabled()) return;
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            Player player = plugin.getServer().getPlayer(id);
+            if (player == null) return;
+            mark(player);
+            SellPriceLore.refresh(player);
+        });
     }
 
     /** 켜져 있는지. 읽은 적이 없으면 기본값. 어느 스레드에서나. */
     public static boolean on(UUID player, Setting setting) {
-        Map<Setting, Boolean> values = CACHE.get(player);
-        Boolean value = values == null ? null : values.get(setting);
-        return value == null ? setting.defaultOn : value;
+        PlayerSaves<Map<Setting, Boolean>> s = saves;
+        return s == null ? setting.defaultOn : s.get(player).getOrDefault(setting, setting.defaultOn);
     }
 
     /** 바꾸고 (메인 스레드) 뒤에서 저장한다. */
     public static void set(UUID player, Setting setting, boolean on) {
-        Map<Setting, Boolean> values = CACHE.computeIfAbsent(player, id -> new ConcurrentHashMap<>());
-        values.put(setting, on);
+        PlayerSaves<Map<Setting, Boolean>> s = saves;
+        if (s == null) return;
+        s.edit(player, values -> {
+            Map<Setting, Boolean> now = new EnumMap<>(Setting.class);
+            now.putAll(values);
+            now.put(setting, on);
+            return now;
+        });
         Player online = plugin.getServer().getPlayer(player);
         if (online != null) mark(online);
-        Store s = store;
-        ExecutorService w = worker;
-        if (s == null || w == null || w.isShutdown()) return;
-        String text = format(values);
-        w.execute(() -> {
-            try {
-                s.save(player, text);
-            } catch (Exception failure) {
-                plugin.getLogger().log(Level.WARNING, "설정을 저장하지 못했어요: " + player, failure);
-            }
-        });
-    }
-
-    /** DB 에서 읽어 캐시에 넣는다 (작업자 스레드에서). */
-    private static void read(UUID player) {
-        Store s = store;
-        if (s == null) return;
-        try {
-            String text = s.load(player);
-            if (text != null) CACHE.put(player, parse(text));
-        } catch (Exception failure) {
-            plugin.getLogger().log(Level.WARNING, "설정을 읽지 못했어요: " + player, failure);
-        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPreLogin(AsyncPlayerPreLoginEvent event) {
         if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) return;
-        ExecutorService w = worker;
-        if (store == null || w == null || w.isShutdown()) return;
-        UUID id = event.getUniqueId();
-        try {
-            w.submit(() -> read(id)).get(5, TimeUnit.SECONDS);
-        } catch (Exception failure) {
-            plugin.getLogger().log(Level.WARNING, "설정을 읽지 못했어요: " + id, failure);
-        }
+        PlayerSaves<Map<Setting, Boolean>> s = saves;
+        if (s != null) s.login(event.getUniqueId());
     }
 
     /** 꺼진 설정의 메타데이터를 달고 켜진 설정의 것은 뗀다 (메인 스레드). */
@@ -200,15 +150,18 @@ public final class PlayerSettings implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoin(PlayerJoinEvent event) {
         mark(event.getPlayer());
+        PlayerSaves<Map<Setting, Boolean>> s = saves;
+        if (s != null) s.ensure(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        CACHE.remove(event.getPlayer().getUniqueId());
+        PlayerSaves<Map<Setting, Boolean>> s = saves;
+        if (s != null) s.forget(event.getPlayer().getUniqueId());
     }
 
     static Map<Setting, Boolean> parse(String text) {
-        Map<Setting, Boolean> values = new ConcurrentHashMap<>();
+        Map<Setting, Boolean> values = new EnumMap<>(Setting.class);
         for (String part : text.split(",")) {
             int eq = part.indexOf('=');
             if (eq < 0) continue;
@@ -220,7 +173,7 @@ public final class PlayerSettings implements Listener {
 
     static String format(Map<Setting, Boolean> values) {
         StringBuilder out = new StringBuilder();
-        for (var e : new EnumMap<>(values).entrySet()) {
+        for (var e : values.entrySet()) {
             if (!out.isEmpty()) out.append(',');
             out.append(e.getKey().key).append('=').append(e.getValue() ? '1' : '0');
         }
