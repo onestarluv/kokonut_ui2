@@ -11,7 +11,7 @@
 - `/coreui furniture` — 자기 화면 열기 (권한 `coreui.demo`, OP)
 - `/coreui furniture <플레이어>` — 다른 사람에게 열어 주기 (권한 `coreui.furniture.others`, 콘솔용)
 - **가구 제작대 우클릭**: Nexo 가구 `tmf_worktable`의 `clickActions`가 콘솔에서 위 명령을 실행합니다.
-  테스트 서버 `plugins/Nexo/items/toomanyfurniture.yml` (`D:/kokonut/tools/toomanyfurniture/tmf_convert.py`가 생성):
+  테스트 서버 `plugins/Nexo/items/furniture/toomanyfurniture.yml` (`D:/kokonut/tools/toomanyfurniture/tmf_convert.py`가 생성):
 
   ```yaml
   clickActions:

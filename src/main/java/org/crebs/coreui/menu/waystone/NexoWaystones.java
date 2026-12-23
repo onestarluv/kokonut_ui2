@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Set;
 
 /**
- * The Nexo side of waystones ({@code plugins/Nexo/items/decor.yml} {@value Waystones#NEXO_ID}).
+ * The Nexo side of waystones ({@code plugins/Nexo/items/furniture/decor.yml} {@value Waystones#NEXO_ID}).
  * <ul>
  *   <li>Placing one registers it (named after the item's anvil name) and activates it for the placer.</li>
  *   <li>Right-clicking: the first time activates it for that player; after that opens the waystone screen.</li>

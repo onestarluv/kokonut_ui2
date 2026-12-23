@@ -13,7 +13,7 @@ import org.crebs.coreui.CoreUi;
 
 /**
  * Opens the shipping bin screen when a player right-clicks the Nexo block {@value ShippingBins#NEXO_ID}
- * ({@code plugins/Nexo/items/shop_blocks.yml}). Sneaking keeps the vanilla behaviour (placing a block against it).
+ * ({@code plugins/Nexo/items/furniture/shop_blocks.yml}). Sneaking keeps the vanilla behaviour (placing a block against it).
  * Breaking the bin drops every stack still waiting in it, so nothing in a broken bin sells.
  * Only loaded while Nexo is enabled.
  */

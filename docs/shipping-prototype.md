@@ -1,6 +1,6 @@
 # 판매 상자 (스타듀밸리 수송상자 방식)
 
-Nexo 블록 `sell_box`(판매 상자, 테스트 서버 `plugins/Nexo/items/shop_blocks.yml`)를 우클릭하면 Kokonut_UI 다이얼로그 화면(`menu/shipping/ShippingMenu`)이 열립니다. 가구 제작대·서버 이동과 같은 **바닐라 컨테이너 스타일**(`VanillaCanvas`, 회색 패널·움푹한 칸)입니다. 넣은 아이템은 **5분마다 정각(6:00, 6:05, 6:10 … 6:55)에 한꺼번에 팔리고**, 넣은 사람이 돈을 받습니다. 기존 상점 화면(`ShopMenu`)과 판매 단가 구간(`SellTiers`·`DailySales`)은 쓰지 않습니다.
+Nexo 블록 `sell_box`(판매 상자, 테스트 서버 `plugins/Nexo/items/furniture/shop_blocks.yml`)를 우클릭하면 Kokonut_UI 다이얼로그 화면(`menu/shipping/ShippingMenu`)이 열립니다. 가구 제작대·서버 이동과 같은 **바닐라 컨테이너 스타일**(`VanillaCanvas`, 회색 패널·움푹한 칸)입니다. 넣은 아이템은 **5분마다 정각(6:00, 6:05, 6:10 … 6:55)에 한꺼번에 팔리고**, 넣은 사람이 돈을 받습니다. 기존 상점 화면(`ShopMenu`)과 판매 단가 구간(`SellTiers`·`DailySales`)은 쓰지 않습니다.
 
 | 처음 (아직 넣은 것 없음) | 양파를 넣은 뒤 |
 | :---: | :---: |
