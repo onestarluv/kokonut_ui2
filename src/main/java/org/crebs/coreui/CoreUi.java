@@ -290,6 +290,38 @@ public final class CoreUi extends JavaPlugin {
                 }
                 return true;
             }
+            if (args.length >= 1 && args.length <= 3 && args[0].equalsIgnoreCase("trade")) {
+                // /coreui trade [list|reroll|upgrade]          : trade screens (sample data for now, coreui.demo)
+                // /coreui trade <list|reroll|upgrade> <player> : for someone else; the trade NPC runs this from the console
+                //                                                (coreui.trade.others)
+                var page = args.length == 1 ? org.crebs.coreui.menu.trade.TradeMenu.Page.LIST : org.crebs.coreui.menu.trade.TradeMenu.Page.of(args[1]);
+                Player target;
+                if (page == null || args.length < 3 && !(sender instanceof Player)) {
+                    Messages.send(sender, "Usage: /coreui trade <list|reroll|upgrade> [player]");
+                    return true;
+                }
+                if (args.length == 3) {
+                    if (!sender.hasPermission("coreui.trade.others")) {
+                        Messages.send(sender, "You do not have permission to open the trade screens for other players");
+                        return true;
+                    }
+                    target = getServer().getPlayerExact(args[2]);
+                    if (target == null) {
+                        Messages.send(sender, "플레이어 '" + args[2] + "'이(가) 접속해 있지 않습니다.");
+                        return true;
+                    }
+                } else {
+                    if (!sender.hasPermission("coreui.demo")) {
+                        Messages.send(sender, "You do not have permission to open the trade prototype");
+                        return true;
+                    }
+                    target = (Player) sender;
+                }
+                if (!org.crebs.coreui.menu.trade.TradeMenu.open(this, target, page)) {
+                    Messages.send(sender, "무역 화면 이미지를 아직 불러오지 못했습니다. 잠시 후 다시 시도하거나 /coreui reload 하십시오.");
+                }
+                return true;
+            }
             if (args.length == 1 && args[0].equalsIgnoreCase("travel")) {
                 // /coreui travel : server travel screen (coreui.demo until it is opened to everyone)
                 if (!sender.hasPermission("coreui.demo")) {
@@ -391,7 +423,7 @@ public final class CoreUi extends JavaPlugin {
                 Messages.send(sender, "CoreUi demo opened. Apply plugins/CoreUi/Pack/CoreUi.zip to your client resource packs");
                 return true;
             }
-            Messages.send(sender, "Usage: /coreui demo [light|dark] | /coreui quest [npc <giver> [player]] | /coreui skill | /coreui gem | /coreui travel | /coreui furniture [player] | /coreui smithy [player] | /coreui shop <id> [player] | /coreui reload");
+            Messages.send(sender, "Usage: /coreui demo [light|dark] | /coreui quest [npc <giver> [player]] | /coreui skill | /coreui gem | /coreui travel | /coreui furniture [player] | /coreui smithy [player] | /coreui trade [list|reroll|upgrade] [player] | /coreui shop <id> [player] | /coreui reload");
             return true;
         });
         Objects.requireNonNull(getCommand("coreui")).setTabCompleter((sender, command, label, args) -> {
@@ -400,6 +432,7 @@ public final class CoreUi extends JavaPlugin {
                 if (sender.hasPermission("coreui.demo")) { suggestions.add("demo"); suggestions.add("quest"); suggestions.add("skill"); suggestions.add("gem"); suggestions.add("travel"); }
                 if (sender.hasPermission("coreui.demo") || sender.hasPermission("coreui.furniture.others")) suggestions.add("furniture");
                 if (sender.hasPermission("coreui.demo") || sender.hasPermission("coreui.smithy.others")) suggestions.add("smithy");
+                if (sender.hasPermission("coreui.demo") || sender.hasPermission("coreui.trade.others")) suggestions.add("trade");
                 if (sender.hasPermission("coreui.shop") || sender.hasPermission("coreui.shop.others")) suggestions.add("shop");
                 if (sender.hasPermission("coreui.reload")) { suggestions.add("reload"); suggestions.add("sellore-debug"); }
                 return suggestions.stream().filter(value -> value.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
@@ -413,6 +446,10 @@ public final class CoreUi extends JavaPlugin {
             }
             if (args.length == 2 && args[0].equalsIgnoreCase("shop") && sender.hasPermission("coreui.shop")) {
                 return org.crebs.coreui.menu.shop.ShopRegistry.ids().stream()
+                        .filter(value -> value.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
+            }
+            if (args.length == 2 && args[0].equalsIgnoreCase("trade") && sender.hasPermission("coreui.demo")) {
+                return java.util.Arrays.stream(org.crebs.coreui.menu.trade.TradeMenu.Page.values()).map(org.crebs.coreui.menu.trade.TradeMenu.Page::word)
                         .filter(value -> value.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
             }
             if (args.length == 2 && args[0].equalsIgnoreCase("demo") && sender.hasPermission("coreui.demo")) {

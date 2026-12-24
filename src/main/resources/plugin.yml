@@ -23,7 +23,7 @@ commands:
     permission: coreui.emote
   coreui:
     description: Opens the CoreUi demo or rebuilds its resource pack
-    usage: /coreui demo [light|dark] | /coreui quest [npc <giver> [player]] | /coreui skill | /coreui gem | /coreui travel | /coreui furniture [player] | /coreui smithy [player] | /coreui shop <id> [player] | /coreui reload
+    usage: /coreui demo [light|dark] | /coreui quest [npc <giver> [player]] | /coreui skill | /coreui gem | /coreui travel | /coreui furniture [player] | /coreui smithy [player] | /coreui trade [list|reroll|upgrade] [player] | /coreui shop <id> [player] | /coreui reload
 permissions:
   coreui.demo:
     default: op
@@ -48,6 +48,9 @@ permissions:
   # /coreui furniture <player>: open the furniture workbench for another player (console: Nexo furniture click action).
   # The blacksmith NPC opens /coreui smithy <player> from the console.
   coreui.smithy.others:
+    default: op
+  # The trade NPC opens /coreui trade <list|reroll|upgrade> <player> from the console.
+  coreui.trade.others:
     default: op
   coreui.furniture.others:
     default: op

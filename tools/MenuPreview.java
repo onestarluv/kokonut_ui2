@@ -84,6 +84,10 @@ public class MenuPreview {
             dex(glyphs, out.replace("shop-preview", "dex-preview"), hotspots);
             return;
         }
+        if (List.of(args).contains("trade")) {  // only the trade screens: trade-preview-*.png
+            trade(glyphs, out.replace("shop-preview", "trade-preview"), hotspots);
+            return;
+        }
         if (List.of(args).contains("travel")) {  // only the server travel screens: travel-preview-*.png
             travel(glyphs, out.replace("shop-preview", "travel-preview"), hotspots);
             return;
@@ -352,6 +356,19 @@ public class MenuPreview {
             CoreMenu em = (CoreMenu) buildEdit.invoke(null, null, glyphs, slots, list, pages, newState.newInstance(category, f[2], f[3]));
             render(em, hotspots, new File(out + "-" + f[0] + ".png"));
             System.out.println("wrote " + out + "-" + f[0] + ".png (" + em.getElements().size() + " elements)");
+        }
+    }
+
+    /** The three trade screens with the example board, and the reroll with nothing in its way. */
+    static void trade(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+        var menu = org.crebs.coreui.menu.trade.TradeMenu.class;
+        var noop = (org.crebs.coreui.menu.trade.TradeMenu.Actions) Proxy.newProxyInstance(menu.getClassLoader(),
+                new Class<?>[]{org.crebs.coreui.menu.trade.TradeMenu.Actions.class}, (p, m, a) -> null);
+        var purse = new org.crebs.coreui.menu.shop.ShopCatalog.Wallet(182_400, 18, 7);
+        for (var page : org.crebs.coreui.menu.trade.TradeMenu.Page.values()) {
+            CoreMenu m = org.crebs.coreui.menu.trade.TradeMenu.build(glyphs, org.crebs.coreui.menu.trade.TradeBoard.sample(), purse, page, noop);
+            render(m, hotspots, new File(out + "-" + page.word() + ".png"));
+            System.out.println("wrote " + out + "-" + page.word() + ".png (" + m.getElements().size() + " elements)");
         }
     }
 

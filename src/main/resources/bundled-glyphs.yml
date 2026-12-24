@@ -5481,3 +5481,45 @@ glyphs:
   skin/two_1_1:
     ascent: 8
     offsets: [4]
+  trade/btn_main:
+    ascent: 8
+  trade/btn_off:
+    ascent: 8
+  trade/end:
+    ascent: 8
+  trade/fill_1:
+    ascent: 8
+  trade/fill_16:
+    ascent: 8
+  trade/fill_2:
+    ascent: 8
+  trade/fill_32:
+    ascent: 8
+  trade/fill_4:
+    ascent: 8
+  trade/fill_8:
+    ascent: 8
+  trade/gauge:
+    ascent: 8
+  trade/marks:
+    ascent: 8
+  trade/row_0:
+    ascent: 8
+  trade/row_1:
+    ascent: 8
+  trade/row_off_0:
+    ascent: 8
+  trade/row_off_1:
+    ascent: 8
+  trade/row_on_0:
+    ascent: 8
+  trade/row_on_1:
+    ascent: 8
+  trade/step_off:
+    ascent: 8
+  trade/step_on:
+    ascent: 8
+  trade/up_0:
+    ascent: 8
+  trade/up_1:
+    ascent: 8
