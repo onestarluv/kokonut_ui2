@@ -158,7 +158,7 @@ public final class NicknameMenu {
         // The field reaches below the canvas, behind the native field and buttons (the client clips the rest).
         c.image("nickname/ui/panel_0", 0, 0);
         c.image("nickname/ui/panel_1", WIDTH / 2, 0);
-        Skin.tabs(c.b, PAD, List.of(Tab.open("이름 변경")));
+        Skin.tabs(c.b, g, PAD, List.of(Tab.open("이름 변경")));
         Skin.close(c.b, g, PAD + FIELD_W, act::close);
 
         c.text("다른 플레이어에게도 보이는 이름이니 신중하게 골라 주십시오", PAD, 32, BODY);

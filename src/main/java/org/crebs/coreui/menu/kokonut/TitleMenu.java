@@ -343,7 +343,7 @@ public final class TitleMenu {
 
         void chrome(Consumer<Player> close, Tab... tabs) {
             Skin.field(b, g, Field.TWO);
-            Skin.tabs(b, LEFT, List.of(tabs));
+            Skin.tabs(b, g, LEFT, List.of(tabs));
             Skin.close(b, g, RIGHT + PAGE, close);
         }
 

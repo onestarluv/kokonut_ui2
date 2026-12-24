@@ -8,7 +8,7 @@
 
 ## 여는 방법
 
-- 무역 NPC(마르코, 대화 id `trader`, `Kokonut_Talk`)의 선택지 **무역 목록 · 목록 리롤 · 무역선 업그레이드**
+- 무역 NPC(마르코, 대화 id `trader`, `Kokonut_Talk`)의 선택지 **무역하기** → 무역 목록. 리롤과 업그레이드는 화면 위 탭으로 갑니다.
 - `/coreui trade [list|reroll|upgrade]` (권한 `coreui.demo`), 다른 사람에게 열기 `/coreui trade <화면> <플레이어>` (`coreui.trade.others`, NPC는 콘솔로 실행)
 
 ## 코드 (`menu/trade/`)

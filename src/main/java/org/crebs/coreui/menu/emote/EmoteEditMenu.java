@@ -82,7 +82,7 @@ public final class EmoteEditMenu {
         CoreMenuBuilder b = CoreMenu.builder(ID).title(Component.text("감정표현 편집")).theme(ThemeColour.DARK)
                 .noBackground().size(WIDTH, HEIGHT);
         Skin.field(b, g, Skin.Field.TWO);
-        Skin.tabs(b, 15, List.of(Skin.Tab.open("감정표현 편집"), new Skin.Tab("휠 열기", p -> EmoteMenu.open(coreUi, p))));
+        Skin.tabs(b, g, 15, List.of(Skin.Tab.open("감정표현 편집"), new Skin.Tab("휠 열기", p -> EmoteMenu.open(coreUi, p))));
         Skin.close(b, g, 440, p -> coreUi.close(p));
 
         // 왼쪽: 내 휠

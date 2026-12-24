@@ -27,8 +27,8 @@ public final class Skin {
     public static final int WIDTH = 456, HEIGHT = 292;
     /** The field reaches this much further to each side and fades out there, so that nothing stands on the fade. */
     public static final int MARGIN = 16;
-    /** Title line: top of the large text, of the small text beside it and of the 8 px close cross. */
-    public static final int TITLE_Y = 9, SMALL_Y = 15, CLOSE_Y = 12;
+    /** Title line: top of a lone large title, of the small names, of the line under the open one and of the 8 px close cross. */
+    public static final int TITLE_Y = 9, TAB_Y = 12, TAB_LINE_Y = 21, CLOSE_Y = 12;
 
     /**
      * A field and where its lower tiles start. A tile is painted over everything that starts on an earlier text line,
@@ -55,7 +55,7 @@ public final class Skin {
         public int[] seams() { return seams.clone(); }
     }
 
-    /** A name in the title line; {@code onClick} null = the open screen, drawn large. */
+    /** A name in the title line; {@code onClick} null = the open screen. */
     public record Tab(String label, Consumer<Player> onClick) {
         public static Tab open(String label) { return new Tab(label, null); }
     }
@@ -81,18 +81,29 @@ public final class Skin {
         b.inset(MARGIN, 0);
     }
 
-    /** Title line from {@code x}: the open screen large, the others small beside it; returns the right end. */
-    public static int tabs(CoreMenuBuilder b, int x, List<Tab> tabs) {
+    /**
+     * Title line from {@code x}; returns the right end. A lone name is a large title. Several are all small, so they keep
+     * their places and even gaps whichever is open: that one is white with a thin white line under it.
+     */
+    public static int tabs(CoreMenuBuilder b, Map<String, Glyph> g, int x, List<Tab> tabs) {
+        boolean title = tabs.size() == 1;
         for (int i = 0; i < tabs.size(); i++) {
             Tab tab = tabs.get(i);
             boolean open = tab.onClick() == null;
-            Component text = open ? TextWidths.big(tab.label(), INK) : Component.text(tab.label(), DIM);
+            Component text = title ? TextWidths.big(tab.label(), INK) : Component.text(tab.label(), open ? INK : DIM);
             int width = TextWidths.width(text);
-            b.label("tab" + i, text).position(x, open ? TITLE_Y : SMALL_Y).size(Math.max(1, width), 9).add();
+            b.label("tab" + i, text).position(x, title ? TITLE_Y : TAB_Y).size(Math.max(1, width), 9).add();
             if (!open) b.hotspot("tabhit" + i).position(x - 5, 8).size(width + 10, 18).onClick(tab.onClick()).framed().add();
+            else if (!title) line(b, g, "tabline", x, TAB_LINE_Y, width);
             x += width + 14;
         }
         return x - 14;
+    }
+
+    /** A white line, 1 px high. */
+    public static void line(CoreMenuBuilder b, Map<String, Glyph> g, String id, int x, int y, int width) {
+        for (int piece = 128, n = 0; piece >= 1; piece /= 2)
+            for (; width >= piece; width -= piece, x += piece) b.glyph(id + "_" + n++, glyph(g, "skin/line_" + piece)).position(x, y).add();
     }
 
     /** The close cross with its right end at {@code right}. */

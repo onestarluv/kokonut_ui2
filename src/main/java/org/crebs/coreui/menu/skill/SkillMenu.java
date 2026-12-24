@@ -201,10 +201,10 @@ public final class SkillMenu {
         return c.build();
     }
 
-    /** One name per skill in the title line, the closed ones with their level; a click opens that skill. */
+    /** One name and level per skill in the title line; a click opens that skill. */
     private static Skin.Tab[] tabs(Skill open, Map<SkillType, SkillProgress> progress, State state, Actions act) {
-        return SkillCatalog.ALL.stream().map(s -> s.id().equals(open.id()) ? Skin.Tab.open(s.name())
-                : new Skin.Tab(s.name() + " Lv." + progress.get(s.type()).level(), p -> act.go(p, state.skill(s.id()))))
+        return SkillCatalog.ALL.stream().map(s -> new Skin.Tab(s.name() + " Lv." + progress.get(s.type()).level(),
+                        s.id().equals(open.id()) ? null : p -> act.go(p, state.skill(s.id()))))
                 .toArray(Skin.Tab[]::new);
     }
 
@@ -216,8 +216,9 @@ public final class SkillMenu {
             int width = c.width(name);
             x -= width;
             boolean open = rewards == state.rewards();
-            c.text(name, x, Skin.SMALL_Y, open ? Skin.ACCENT : DIM);
-            if (!open) c.click(x - 5, 8, width + 10, 18, p -> act.go(p, state.page(rewards)), null);
+            c.text(name, x, Skin.TAB_Y, open ? INK : DIM);
+            if (open) Skin.line(c.b, c.g, "pageline", x, Skin.TAB_LINE_Y, width);
+            else c.click(x - 5, 8, width + 10, 18, p -> act.go(p, state.page(rewards)), null);
             x -= 14;
         }
     }

@@ -8,6 +8,20 @@ vanilla:
     ascent: 8
     advance: 17
     offsets: [2]
+  nexo/artisan_milk_can:
+    texture: kokonut:livestock/milk_can.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/artisan_truffle:
+    texture: kokonut:livestock/truffle.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
   nexo/breeze_coupon:
     texture: minecraft:damage_skin/breeze.png
     width: 16
@@ -861,6 +875,13 @@ vanilla:
     height: 16
     ascent: 8
     advance: 17
+    offsets: [2]
+  nexo/empty_can:
+    texture: kokonut:livestock/empty_can.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
     offsets: [2]
   nexo/enderite:
     texture: minecraft:gem/enderite.png
@@ -2199,6 +2220,13 @@ vanilla:
     ascent: 8
     advance: 14
     offsets: [2]
+  nexo/milk_can:
+    texture: kokonut:livestock/milk_can.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
   nexo/mythril_ore_block:
     texture: minecraft:mine_block/mythril_ore.png
     width: 16
@@ -2360,6 +2388,13 @@ vanilla:
     ascent: 8
     advance: 15
     offsets: [2]
+  nexo/premium_feed:
+    texture: kokonut:livestock/premium_feed.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 17
+    offsets: [2]
   nexo/pumpkin_coupon:
     texture: minecraft:damage_skin/pumpkin.png
     width: 16
@@ -2495,6 +2530,13 @@ vanilla:
     offsets: [2]
   nexo/topaz_raw:
     texture: minecraft:gem/topaz_raw.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/truffle:
+    texture: kokonut:livestock/truffle.png
     width: 16
     height: 16
     ascent: 8

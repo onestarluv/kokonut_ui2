@@ -5523,3 +5523,19 @@ glyphs:
     ascent: 8
   trade/up_1:
     ascent: 8
+  skin/line_1:
+    ascent: 8
+  skin/line_128:
+    ascent: 8
+  skin/line_16:
+    ascent: 8
+  skin/line_2:
+    ascent: 8
+  skin/line_32:
+    ascent: 8
+  skin/line_4:
+    ascent: 8
+  skin/line_64:
+    ascent: 8
+  skin/line_8:
+    ascent: 8

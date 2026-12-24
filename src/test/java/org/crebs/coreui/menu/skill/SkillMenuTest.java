@@ -247,7 +247,7 @@ class SkillMenuTest {
     void tabsOpenTheOtherSkills() {
         Log log = new Log();
         CoreMenu menu = menu(progress(SkillRules.xpToReach(12), 0, null, null), "A", false, -1, false, log);
-        has(menu, "농사", "Lv. 12 / 100", "가공 Lv.0", "낚시 Lv.0", "채광 Lv.0", "모험 Lv.0");
+        has(menu, "농사 Lv.12", "Lv. 12 / 100", "가공 Lv.0", "낚시 Lv.0", "채광 Lv.0", "모험 Lv.0");
         for (String other : List.of("가공 Lv.0", "낚시 Lv.0", "채광 Lv.0", "모험 Lv.0")) {
             var b = menu.getElements().stream().filter(LabelElement.class::isInstance)
                     .filter(e -> PlainTextComponentSerializer.plainText().serialize(e.properties().label()).equals(other)).findFirst().orElseThrow().properties().bounds();
@@ -255,5 +255,24 @@ class SkillMenuTest {
         }
         assertFalse(clickable(menu, 46, 14), "the open skill");
         assertEquals(List.of("processing", "fishing", "mining", "adventure"), log.calls.stream().map(c -> c.split(" ")[1]).toList());
+    }
+
+    @Test
+    void tabsStayInPlaceAndClearOfThePagesAtEveryLevel() {
+        for (int level : new int[]{0, 100}) {
+            Map<SkillType, SkillProgress> all = new EnumMap<>(SkillType.class);
+            for (SkillType type : SkillType.values()) all.put(type, progress(SkillRules.xpToReach(level), 100, null, null));
+            List<List<Integer>> places = SkillCatalog.ALL.stream().map(skill -> {
+                CoreMenu menu = SkillMenu.build(GLYPHS, new SkillMenu.View(all, -1, false), new State(skill.id(), null, false, false), new Log());
+                int pages = menu.getElements().stream().filter(LabelElement.class::isInstance)
+                        .filter(e -> PlainTextComponentSerializer.plainText().serialize(e.properties().label()).equals("기술")).findFirst().orElseThrow().bounds().x();
+                var tabs = menu.getElements().stream().filter(e -> e instanceof LabelElement && e.id().matches("tab\\d")).map(e -> e.bounds()).toList();
+                for (int i = 1; i < tabs.size(); i++) assertEquals(14, tabs.get(i).x() - tabs.get(i - 1).x() - tabs.get(i - 1).width(), "even gaps");
+                for (var tab : tabs) assertTrue(tab.x() + tab.width() + 10 <= pages, skill.id() + " at level " + level + ": " + tab + " reaches " + pages);
+                return tabs.stream().map(b -> b.x()).toList();
+            }).toList();
+            assertEquals(5, places.getFirst().size());
+            assertEquals(1, places.stream().distinct().count(), places.toString());
+        }
     }
 }

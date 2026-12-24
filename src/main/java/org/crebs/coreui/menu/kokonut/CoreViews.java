@@ -40,6 +40,30 @@ public final class CoreViews {
         } catch (LinkageError olderCore) {
             // Core without NicknameView: /닉네임 keeps Core's plain dialog.
         }
+        try {
+            Livestock.register(coreUi);
+        } catch (LinkageError olderCore) {
+            // Core without LivestockView: Kokonut-Contents says the screen is not available.
+        }
+    }
+
+    /** The animal and collector screens Kokonut-Contents opens. */
+    private static final class Livestock {
+        static void register(CoreUi coreUi) {
+            coreUi.getServer().getServicesManager().register(kr.gomsv.kokonutCore.api.livestock.LivestockView.class,
+                    new kr.gomsv.kokonutCore.api.livestock.LivestockView() {
+                @Override
+                public boolean animal(Player viewer, Animal animal, Actions actions) {
+                    return org.crebs.coreui.menu.livestock.LivestockMenu.animal(coreUi, viewer, animal, actions);
+                }
+
+                @Override
+                public boolean targets(Player viewer, java.util.List<Target> targets, java.util.@org.jspecify.annotations.Nullable UUID selected,
+                                       java.util.function.BiConsumer<Player, java.util.UUID> choose) {
+                    return org.crebs.coreui.menu.livestock.LivestockMenu.targets(coreUi, viewer, targets, selected, choose);
+                }
+            }, coreUi, ServicePriority.Normal);
+        }
     }
 
     /** {@code /닉네임} opens the 이름 변경 신청서 ({@link NicknameMenu}). */

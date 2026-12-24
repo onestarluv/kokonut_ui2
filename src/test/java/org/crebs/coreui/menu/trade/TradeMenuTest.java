@@ -69,6 +69,16 @@ class TradeMenuTest {
     }
 
     @Test
+    void theTabsStayInPlaceOnEveryPage() {
+        var places = java.util.Arrays.stream(Page.values()).map(page -> TradeMenu.build(GLYPHS, TradeBoard.sample(), RICH, page, new Log())
+                .getElements().stream().filter(e -> e instanceof LabelElement && e.id().matches("tab\\d")).map(e -> e.bounds()).toList()).toList();
+        for (var tabs : places) for (int i = 1; i < tabs.size(); i++)
+            assertEquals(14, tabs.get(i).x() - tabs.get(i - 1).x() - tabs.get(i - 1).width(), "even gaps");
+        assertEquals(3, places.getFirst().size());
+        assertEquals(1, places.stream().distinct().count(), places.toString());
+    }
+
+    @Test
     void theListOffersTheRewardAndOnlyTheNextShip() {
         assertEquals(List.of("page REROLL", "page UPGRADE", "close", "claim 3", "upgrade SLOTS"), clicks(TradeBoard.sample(), RICH, Page.LIST));
         assertEquals(List.of("page REROLL", "page UPGRADE", "close", "claim 3"), clicks(TradeBoard.sample(), new Wallet(249_999, 0, 0), Page.LIST));

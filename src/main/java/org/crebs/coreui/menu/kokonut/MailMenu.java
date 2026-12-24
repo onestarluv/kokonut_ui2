@@ -183,7 +183,7 @@ public final class MailMenu {
         MailPage page = view.page();
         long now = System.currentTimeMillis();
         Skin.field(c.b, g, Field.TWO);
-        Skin.tabs(c.b, LEFT, List.of(Tab.open("우편함")));
+        Skin.tabs(c.b, g, LEFT, List.of(Tab.open("우편함")));
         Skin.close(c.b, g, RIGHT + PAGE, act::close);
 
         // Left page: the mail list.

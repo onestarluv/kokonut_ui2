@@ -152,6 +152,7 @@ def bars():
         save(flat(w, 5, WHITE, 0.18), f"dex/ui/bar_{w}")
     for piece in (1, 2, 4, 8, 16, 32, 64, 128):
         save(flat(piece, 3, ACCENT), f"dex/ui/fill_{piece}")
+        save(flat(piece, 1, WHITE), f"skin/line_{piece}")
         save(flat(piece, 3, WHITE, 0.42), f"dex/ui/seen_{piece}")
         save(flat(piece, 3, GOLD), f"skill/ui/xp_{piece}")
 

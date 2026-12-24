@@ -80,6 +80,10 @@ public class MenuPreview {
             waystone(glyphs, out.replace("shop-preview", "waystone-preview"), hotspots);
             return;
         }
+        if (List.of(args).contains("livestock")) {  // only the animal and collector screens: livestock-preview-*.png (needs the Kokonut-Core jar)
+            livestock(glyphs, out.replace("shop-preview", "livestock-preview"), hotspots);
+            return;
+        }
         if (List.of(args).contains("dex")) {  // only the item dex: dex-preview-*.png
             dex(glyphs, out.replace("shop-preview", "dex-preview"), hotspots);
             return;
@@ -386,6 +390,31 @@ public class MenuPreview {
             render(m, hotspots, new File(out + "-" + f.getKey() + ".png"));
             System.out.println("wrote " + out + "-" + f.getKey() + ".png (" + m.getElements().size() + " elements)");
         }
+    }
+
+    /** One animal (owner, asking to unregister, crowded, someone else's) and the collector's list. */
+    static void livestock(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+        var menu = org.crebs.coreui.menu.livestock.LivestockMenu.class;
+        var animal = (org.crebs.coreui.menu.livestock.LivestockMenu.AnimalActions) Proxy.newProxyInstance(menu.getClassLoader(),
+                new Class<?>[]{org.crebs.coreui.menu.livestock.LivestockMenu.AnimalActions.class}, (p, m, a) -> null);
+        var target = (org.crebs.coreui.menu.livestock.LivestockMenu.TargetActions) Proxy.newProxyInstance(menu.getClassLoader(),
+                new Class<?>[]{org.crebs.coreui.menu.livestock.LivestockMenu.TargetActions.class}, (p, m, a) -> null);
+        record Frame(String name, kr.gomsv.kokonutCore.api.livestock.LivestockView.Animal animal, boolean confirm) {}
+        var milk = new kr.gomsv.kokonutCore.api.livestock.LivestockView.Product("장인의 우유", "milk_bucket");
+        var truffle = new kr.gomsv.kokonutCore.api.livestock.LivestockView.Product("송로버섯", "nexo/truffle");
+        UUID id = new UUID(0, 1);
+        for (Frame f : List.of(
+                new Frame("mine", new kr.gomsv.kokonutCore.api.livestock.LivestockView.Animal(id, "cow", "소", "코코넛", 12, 15, true, false, milk, true, true), false),
+                new Frame("confirm", new kr.gomsv.kokonutCore.api.livestock.LivestockView.Animal(id, "sheep", "양", "코코넛", 7, 15, false, false, null, false, true), true),
+                new Frame("empty", new kr.gomsv.kokonutCore.api.livestock.LivestockView.Animal(id, "mooshroom", "무시룸", "코코넛", -10, 15, false, true, null, false, true), false),
+                new Frame("other", new kr.gomsv.kokonutCore.api.livestock.LivestockView.Animal(id, "pig", "꿀꿀이", "다른사람", 9, 15, true, false, truffle, false, false), false))) {
+            render(org.crebs.coreui.menu.livestock.LivestockMenu.build(glyphs, f.animal(), f.confirm(), animal), hotspots, new File(out + "-" + f.name() + ".png"));
+        }
+        List<kr.gomsv.kokonutCore.api.livestock.LivestockView.Target> list = new ArrayList<>();
+        String[][] rows = {{"cow", "소", "동 3 · 북 2"}, {"chicken", "닭", "서 10 · 남 10"}, {"sniffer", "스니퍼", "바로 옆"}, {"goat", "염소", "북 7"}, {"frog", "개구리", "남 9"}};
+        for (int i = 0; i < rows.length; i++) list.add(new kr.gomsv.kokonutCore.api.livestock.LivestockView.Target(new UUID(0, i), rows[i][0], rows[i][1], i * 3, rows[i][2], i == 1 ? truffle : null));
+        render(org.crebs.coreui.menu.livestock.LivestockMenu.build(glyphs, list, new UUID(0, 0), new org.crebs.coreui.menu.livestock.LivestockMenu.State(new UUID(0, 1), 0), target),
+                hotspots, new File(out + "-targets.png"));
     }
 
     /** Waystone screen: opened at one (another chosen), the one it was opened at, scrolled down, and only one activated. */

@@ -185,7 +185,7 @@ public final class SettingsMenu {
         tabs.add(visualOpen ? new Tab("설정", p -> act.page(p, -1)) : Tab.open("설정"));
         if (visual) tabs.add(visualOpen ? Tab.open("시각 효과") : new Tab("시각 효과", p -> act.page(p, 0)));
         tabs.add(new Tab("메인 메뉴", act::main));
-        Skin.tabs(c.b, ROW_X, tabs);
+        Skin.tabs(c.b, g, ROW_X, tabs);
         Skin.close(c.b, g, ROW_X + ROW_W, act::close);
         return c;
     }

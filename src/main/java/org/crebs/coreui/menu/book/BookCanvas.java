@@ -54,7 +54,7 @@ public final class BookCanvas {
 
     public void chrome(Skin.Field field, Consumer<Player> close, Skin.Tab... tabs) {
         Skin.field(b, g, field);
-        Skin.tabs(b, LEFT, List.of(tabs));
+        Skin.tabs(b, g, LEFT, List.of(tabs));
         Skin.close(b, g, RIGHT + PAGE, close);
     }
 

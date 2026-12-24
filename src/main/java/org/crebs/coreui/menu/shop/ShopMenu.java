@@ -167,7 +167,7 @@ public final class ShopMenu {
 
         // Shop name, balances, close.
         Skin.field(c.b, g, Skin.Field.SHOP);
-        Skin.tabs(c.b, LEFT, List.of(Skin.Tab.open(shop.name())));
+        Skin.tabs(c.b, g, LEFT, List.of(Skin.Tab.open(shop.name())));
         Skin.close(c.b, g, 472, act::close);
         if (wallet != null) {
             int x = 450;

@@ -37,7 +37,9 @@ public class VanillaItemIcons {
                 String[] k = texture.contains(":") ? texture.split(":", 2) : new String[]{"minecraft", texture};
                 String path = "assets/" + k[0] + "/textures/" + k[1] + ".png";
                 var file = client.getEntry(path);
-                if (file == null || client.getEntry(path + ".mcmeta") != null) { skipped++; continue; }
+                if (file == null) { skipped++; continue; }
+                // Plants carry a .mcmeta that only sets their mipmaps; skip real animations only.
+                if (client.getEntry(path + ".mcmeta") != null && read(client, path + ".mcmeta").contains("\"animation\"")) { skipped++; continue; }
                 var image = ImageIO.read(client.getInputStream(file));
                 if (image == null || image.getWidth() != image.getHeight()) { skipped++; continue; }
                 int right = 0;
