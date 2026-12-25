@@ -81,6 +81,21 @@ class DamageSkinMenuTest {
     }
 
     @Test
+    void moreThanOnePageOfSkinsCanBeTurned() {
+        List<DamageSkinMenu.Skin> all = new ArrayList<>();
+        for (int i = 0; i < 14; i++) all.add(new DamageSkinMenu.Skin("s" + i, "스킨" + i));
+        var first = new DamageSkinMenu.View(null, true, all, 14, null, all.get(0), 0, false);
+        var second = new DamageSkinMenu.View(null, true, all, 14, null, all.get(12), 1, false);
+        assertEquals(2, first.pages());
+        assertTrue(clickable(DamageSkinMenu.build(pack(Set.of()), first, new Log()), "스킨11"));
+        assertFalse(clickable(DamageSkinMenu.build(pack(Set.of()), first, new Log()), "스킨12"));
+        CoreMenu last = DamageSkinMenu.build(pack(Set.of()), second, new Log());
+        assertTrue(texts(last).contains("14 / 14개"));
+        assertTrue(clickable(last, "스킨13"));
+        assertFalse(clickable(last, "스킨11"));
+    }
+
+    @Test
     void loadingAndEmptyFramesSaySo() {
         CoreMenu loading = build(Set.of(), false, List.of(), null, null, false, new Log());
         assertTrue(texts(loading).contains("데미지 스킨 정보를 불러오는 중입니다"));

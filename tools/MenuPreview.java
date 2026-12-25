@@ -768,8 +768,14 @@ public class MenuPreview {
         Constructor<?> newSkin = open(pkg + "DamageSkinMenu$Skin");
         List<Object> skins = new ArrayList<>();
         for (String[] s : new String[][]{{"default", "기본"}, {"breeze", "브리즈"}, {"halloween", "할로윈"}, {"heart", "하트"}, {"korean", "한글"},
-                {"pumpkin", "호박"}, {"sculk", "스컬크"}, {"soul", "영혼"}, {"tiger", "호랑이"}}) skins.add(newSkin.newInstance(s[0], s[1]));
-        out.put("damage", frame(pkg + "DamageSkinMenu", glyphs, open(pkg + "DamageSkinMenu$View").newInstance(head, true, skins, 9, "breeze", skins.get(3), 0, true)));
+                {"pumpkin", "호박"}, {"sculk", "스컬크"}, {"soul", "영혼"}, {"tiger", "호랑이"},
+                {"cherry", "벚꽃"}, {"amethyst", "자수정"}, {"bee", "꿀벌"}, {"bamboo", "대나무"}, {"christmas", "크리스마스"},
+                {"mushroom", "버섯"}, {"bone", "뼈"}, {"lava", "용암"}, {"redstone", "레드스톤"}, {"rainbow", "무지개"},
+                {"gold", "황금"}, {"wave", "파도"}, {"sheep", "양"}, {"panda", "판다"}, {"watermelon", "수박"},
+                {"starry", "별밤"}, {"cake", "케이크"}, {"tnt", "다이너마이트"}, {"neon", "네온"}, {"stonebrick", "돌벽돌"}}) skins.add(newSkin.newInstance(s[0], s[1]));
+        out.put("damage", frame(pkg + "DamageSkinMenu", glyphs, open(pkg + "DamageSkinMenu$View").newInstance(head, true, skins, 29, "breeze", skins.get(3), 0, true)));
+        out.put("damage-2", frame(pkg + "DamageSkinMenu", glyphs, open(pkg + "DamageSkinMenu$View").newInstance(head, true, skins, 29, "breeze", skins.get(12), 1, true)));
+        out.put("damage-3", frame(pkg + "DamageSkinMenu", glyphs, open(pkg + "DamageSkinMenu$View").newInstance(head, true, skins, 29, "breeze", skins.get(25), 2, true)));
 
         Constructor<?> newEffect = open(pkg + "AfterimageMenu$Effect");
         List<Object> effects = new ArrayList<>();
