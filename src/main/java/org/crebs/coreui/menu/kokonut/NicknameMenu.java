@@ -6,7 +6,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.event.HoverEventSource;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -22,6 +21,7 @@ import org.crebs.coreui.menu.style.ThemeColour;
 
 import java.util.*;
 import java.util.function.Consumer;
+import org.crebs.coreui.menu.MenuTasks;
 
 import static org.crebs.coreui.menu.style.Skin.*;
 
@@ -77,7 +77,7 @@ public final class NicknameMenu {
     public static boolean open(CoreUi coreUi, Player player) {
         NicknameEditor editor = coreUi.getServer().getServicesManager().load(NicknameEditor.class);
         if (editor == null || !ready(coreUi)) return false;
-        editor.current(player).thenAccept(current -> onMain(coreUi, () -> {
+        editor.current(player).thenAccept(current -> MenuTasks.onMain(coreUi, () -> {
             if (!player.isOnline()) return;
             player.playSound(player, Sound.ITEM_BOOK_PAGE_TURN, SoundCategory.PLAYERS, 0.6f, 1.2f);
             show(coreUi, editor, player, State.start(current));
@@ -114,7 +114,7 @@ public final class NicknameMenu {
         }
         State checking = state.with(Status.CHECKING, null);
         show(coreUi, editor, player, checking);
-        editor.check(player, state.input()).thenAccept(result -> onMain(coreUi, () -> {
+        editor.check(player, state.input()).thenAccept(result -> MenuTasks.onMain(coreUi, () -> {
             if (!stillShowing(coreUi, player, checking)) return;
             player.playSound(player, result.ok() ? Sound.BLOCK_NOTE_BLOCK_PLING : Sound.BLOCK_NOTE_BLOCK_BASS,
                     SoundCategory.PLAYERS, 0.5f, result.ok() ? 1.6f : 0.8f);
@@ -125,7 +125,7 @@ public final class NicknameMenu {
     private static void rename(CoreUi coreUi, NicknameEditor editor, Player player, State state) {
         State saving = state.with(Status.SAVING, null);
         show(coreUi, editor, player, saving);
-        editor.rename(player, state.input()).thenAccept(result -> onMain(coreUi, () -> {
+        editor.rename(player, state.input()).thenAccept(result -> MenuTasks.onMain(coreUi, () -> {
             if (result.ok()) {
                 if (stillShowing(coreUi, player, saving)) coreUi.close(player);
                 player.playSound(player, Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.PLAYERS, 0.6f, 1.4f);
@@ -142,11 +142,6 @@ public final class NicknameMenu {
     private static boolean stillShowing(CoreUi coreUi, Player player, State state) {
         return player.isOnline() && SHOWN.get(player) == state
                 && coreUi.getSession(player).map(s -> s.getMenu().getId().equals(ID)).orElse(false);
-    }
-
-    private static void onMain(CoreUi coreUi, Runnable task) {
-        if (Bukkit.isPrimaryThread()) task.run();
-        else Bukkit.getScheduler().runTask(coreUi, task);
     }
 
     /** One frame; pure apart from the callbacks, so the preview tool can build it with sample data. */

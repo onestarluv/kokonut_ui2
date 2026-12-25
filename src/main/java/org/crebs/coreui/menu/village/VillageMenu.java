@@ -12,7 +12,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.object.ObjectContents;
-import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -36,6 +35,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
+import org.crebs.coreui.menu.MenuTasks;
 
 import static org.crebs.coreui.menu.book.BookCanvas.*;
 
@@ -254,10 +254,10 @@ public final class VillageMenu {
         coreUi.removeSession(player);
         var once = ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(10)).build();
         ActionButton ok = ActionButton.builder(Component.text(saveLabel)).width(100)
-                .action(DialogAction.customClick((response, audience) -> onMain(coreUi,
+                .action(DialogAction.customClick((response, audience) -> MenuTasks.onMain(coreUi,
                         () -> save.accept(Objects.requireNonNullElse(response.getText(key), "").strip())), once)).build();
         ActionButton no = ActionButton.builder(Component.text("취소")).width(100)
-                .action(DialogAction.customClick((response, audience) -> onMain(coreUi, cancel), once)).build();
+                .action(DialogAction.customClick((response, audience) -> MenuTasks.onMain(coreUi, cancel), once)).build();
         var input = DialogInput.text(key, Component.text(label)).initial(initial).maxLength(maxLength).width(300);
         if (lines != null) input.multiline(TextDialogInput.MultilineOptions.create(lines[0], lines[1]));
         player.showDialog(Dialog.create(builder -> builder.empty()
@@ -309,11 +309,6 @@ public final class VillageMenu {
                     feedback(player, reply.message(), reply.ok());
                     reload(coreUi, backend, player, back);
                 }), () -> show(coreUi, backend, player, o, back));
-    }
-
-    private static void onMain(CoreUi coreUi, Runnable task) {
-        if (Bukkit.isPrimaryThread()) task.run();
-        else Bukkit.getScheduler().runTask(coreUi, task);
     }
 
     private static String money(long amount) {

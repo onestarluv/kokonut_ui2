@@ -15,7 +15,6 @@ import net.kyori.adventure.text.event.HoverEventSource;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -30,6 +29,7 @@ import org.crebs.coreui.menu.style.ThemeColour;
 import java.time.Duration;
 import java.util.*;
 import java.util.function.Consumer;
+import org.crebs.coreui.menu.MenuTasks;
 
 import static org.crebs.coreui.menu.style.Skin.*;
 
@@ -173,12 +173,12 @@ public final class TitleMenu {
         coreUi.removeSession(player);
         var once = ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(10)).build();
         ActionButton search = ActionButton.builder(Component.text("검색")).width(100)
-                .action(DialogAction.customClick((response, audience) -> onMain(coreUi, () -> {
+                .action(DialogAction.customClick((response, audience) -> MenuTasks.onMain(coreUi, () -> {
                     String query = Objects.requireNonNullElse(response.getText("query"), "").strip();
                     show(coreUi, catalog, colorTab, player, new State(query, 0, null));
                 }), once)).build();
         ActionButton cancel = ActionButton.builder(Component.text("취소")).width(100)
-                .action(DialogAction.customClick((response, audience) -> onMain(coreUi,
+                .action(DialogAction.customClick((response, audience) -> MenuTasks.onMain(coreUi,
                         () -> show(coreUi, catalog, colorTab, player, state)), once)).build();
         player.showDialog(Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(Component.text("칭호 검색"))
@@ -190,11 +190,6 @@ public final class TitleMenu {
                                 .initial(state.query()).maxLength(32).width(200).build()))
                         .build())
                 .type(DialogType.confirmation(search, cancel))));
-    }
-
-    private static void onMain(CoreUi coreUi, Runnable task) {
-        if (Bukkit.isPrimaryThread()) task.run();
-        else Bukkit.getScheduler().runTask(coreUi, task);
     }
 
     /** The four 꾸미기 screens in the order of the title line. */

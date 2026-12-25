@@ -17,6 +17,7 @@ import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.crebs.coreui.menu.MenuTasks;
 
 import static org.crebs.coreui.menu.style.Skin.*;
 
@@ -202,13 +203,13 @@ public final class PetMenu {
         String current = pet.nickname() == null ? "" : PLAIN.serialize(pet.nickname());
         int max = Math.max(1, catalog.maxNameLength());
         var confirm = io.papermc.paper.registry.data.dialog.ActionButton.builder(Component.text("확인")).width(100)
-                .action(io.papermc.paper.registry.data.dialog.action.DialogAction.customClick((response, audience) -> onMain(coreUi, () -> {
+                .action(io.papermc.paper.registry.data.dialog.action.DialogAction.customClick((response, audience) -> MenuTasks.onMain(coreUi, () -> {
                     String name = java.util.Objects.requireNonNullElse(response.getText("name"), "");
                     catalog.setName(player, pet.id(), name);
                     later(coreUi, back);
                 }), once)).build();
         var cancel = io.papermc.paper.registry.data.dialog.ActionButton.builder(Component.text("취소")).width(100)
-                .action(io.papermc.paper.registry.data.dialog.action.DialogAction.customClick((response, audience) -> onMain(coreUi, back), once)).build();
+                .action(io.papermc.paper.registry.data.dialog.action.DialogAction.customClick((response, audience) -> MenuTasks.onMain(coreUi, back), once)).build();
         player.showDialog(io.papermc.paper.dialog.Dialog.create(builder -> builder.empty()
                 .base(io.papermc.paper.registry.data.dialog.DialogBase.builder(Component.text(pet.plain() + " 이름"))
                         .canCloseWithEscape(true).pause(false)
@@ -219,11 +220,6 @@ public final class PetMenu {
                                 .initial(current.length() > max ? current.substring(0, max) : current).maxLength(max).width(200).build()))
                         .build())
                 .type(io.papermc.paper.registry.data.dialog.type.DialogType.confirmation(confirm, cancel))));
-    }
-
-    private static void onMain(CoreUi coreUi, Runnable task) {
-        if (org.bukkit.Bukkit.isPrimaryThread()) task.run();
-        else org.bukkit.Bukkit.getScheduler().runTask(coreUi, task);
     }
 
     private static void notSummoned(Player p) {

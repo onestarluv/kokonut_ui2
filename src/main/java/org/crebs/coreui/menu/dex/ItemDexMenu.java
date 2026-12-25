@@ -11,7 +11,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
@@ -26,6 +25,7 @@ import org.crebs.coreui.menu.shipping.ShippingTotals;
 
 import java.time.Duration;
 import java.util.*;
+import org.crebs.coreui.menu.MenuTasks;
 
 import static org.crebs.coreui.menu.book.BookCanvas.*;
 
@@ -105,10 +105,10 @@ public final class ItemDexMenu {
         ActionButton search = ActionButton.builder(Component.text("검색")).width(100)
                 .action(DialogAction.customClick((response, audience) -> {
                     String query = Objects.requireNonNullElse(response.getText("query"), "").strip();
-                    onMain(coreUi, () -> show(coreUi, player, catalog, state.search(query)));
+                    MenuTasks.onMain(coreUi, () -> show(coreUi, player, catalog, state.search(query)));
                 }, once)).build();
         ActionButton cancel = ActionButton.builder(Component.text("취소")).width(100)
-                .action(DialogAction.customClick((response, audience) -> onMain(coreUi, () -> show(coreUi, player, catalog, state)), once)).build();
+                .action(DialogAction.customClick((response, audience) -> MenuTasks.onMain(coreUi, () -> show(coreUi, player, catalog, state)), once)).build();
         player.showDialog(Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(Component.text("도감 검색"))
                         .canCloseWithEscape(true).pause(false)
@@ -119,11 +119,6 @@ public final class ItemDexMenu {
                                 .initial(state.query()).maxLength(32).width(200).build()))
                         .build())
                 .type(DialogType.confirmation(search, cancel))));
-    }
-
-    private static void onMain(CoreUi coreUi, Runnable task) {
-        if (Bukkit.isPrimaryThread()) task.run();
-        else Bukkit.getScheduler().runTask(coreUi, task);
     }
 
     /** The grid page (unfiltered) that shows {@code id}; 0 when it is not in the category. */

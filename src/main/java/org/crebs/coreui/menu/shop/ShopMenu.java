@@ -11,7 +11,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -32,6 +31,7 @@ import org.crebs.coreui.menu.style.Skin;
 import java.time.Duration;
 import java.util.*;
 import java.util.function.Consumer;
+import org.crebs.coreui.menu.MenuTasks;
 
 import static org.crebs.coreui.menu.style.Skin.*;
 
@@ -108,12 +108,12 @@ public final class ShopMenu {
         coreUi.removeSession(player);
         var once = ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(10)).build();
         ActionButton search = ActionButton.builder(Component.text("검색")).width(100)
-                .action(DialogAction.customClick((response, audience) -> onMain(coreUi, () -> {
+                .action(DialogAction.customClick((response, audience) -> MenuTasks.onMain(coreUi, () -> {
                     String query = Objects.requireNonNullElse(response.getText("query"), "").strip();
                     show(coreUi, player, shop, state.search(query));
                 }), once)).build();
         ActionButton cancel = ActionButton.builder(Component.text("취소")).width(100)
-                .action(DialogAction.customClick((response, audience) -> onMain(coreUi,
+                .action(DialogAction.customClick((response, audience) -> MenuTasks.onMain(coreUi,
                         () -> show(coreUi, player, shop, state)), once)).build();
         player.showDialog(Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(Component.text("상품 검색"))
@@ -125,11 +125,6 @@ public final class ShopMenu {
                                 .initial(state.query()).maxLength(32).width(200).build()))
                         .build())
                 .type(DialogType.confirmation(search, cancel))));
-    }
-
-    private static void onMain(CoreUi coreUi, Runnable task) {
-        if (Bukkit.isPrimaryThread()) task.run();
-        else Bukkit.getScheduler().runTask(coreUi, task);
     }
 
     /** Real trade through Kokonut-Core ({@code ShopTrades}); redraws with fresh balances if the shop is still open. */
