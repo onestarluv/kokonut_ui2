@@ -5,12 +5,12 @@ import kr.gomsv.kokonutCore.api.util.CurrencyUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.crebs.coreui.CoreUi;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.logging.Level;
+import java.util.function.BiConsumer;
 
 /**
  * Waystone travel fares through Kokonut-Core's currency API (silver). Core's take/add hit the database, so they run
@@ -61,26 +61,39 @@ public final class WaystoneFares {
         }, 40L, 1200L);
     }
 
-    /** Takes {@code silver}; {@code then} runs on the main thread. */
-    public static void charge(CoreUi plugin, Player player, long silver, String reason, Consumer<Result> then) {
+    /** One paid trip. It stays open until {@link #arrived} or {@link #refund}; a stopping server gives it back. */
+    public record Fare(UUID player, long silver, long payment) {}
+
+    /** Takes {@code silver}; {@code then} runs on the main thread, with the fare when it was paid (null otherwise). */
+    public static void charge(CoreUi plugin, Player player, long silver, String reason, BiConsumer<Result, @Nullable Fare> then) {
         UUID id = player.getUniqueId();
-        if (!BUSY.add(id)) { then.accept(Result.BUSY); return; }
+        if (!BUSY.add(id)) { then.accept(Result.BUSY, null); return; }
         var context = new CurrencyChangeContext("waystone", reason, id);
-        ShopTrades.async(plugin, () -> CurrencyUtil.takeSilver(id, (double) silver, context), (paid, error) -> {
+        ShopTrades.chargeOpen(plugin, what(id, silver), () -> CurrencyUtil.takeSilver(id, (double) silver, context),
+                () -> add(id, silver, "웨이스톤 이동 환불 (서버 종료)"), (payment, error) -> {
             BUSY.remove(id);
-            then.accept(error != null ? Result.ERROR : Boolean.TRUE.equals(paid) ? Result.PAID : Result.SHORT);
+            if (error != null) then.accept(Result.ERROR, null);
+            else if (payment == null) then.accept(Result.SHORT, null);
+            else then.accept(Result.PAID, new Fare(id, silver, payment));
         });
     }
 
-    /** Gives {@code silver} back (the teleport did not happen). */
-    public static void refund(CoreUi plugin, UUID id, long silver, String reason) {
-        var context = new CurrencyChangeContext("waystone", reason, id);
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try {
-                CurrencyUtil.addSilver(id, (double) silver, context);
-            } catch (RuntimeException failure) {
-                plugin.getLogger().log(Level.SEVERE, "Waystone refund failed for " + id + ": $" + silver, failure);
-            }
-        });
+    /** The trip was made: the fare is kept. */
+    public static void arrived(Fare fare) {
+        ShopTrades.OPEN.settle(fare.payment());
+    }
+
+    /** Gives the fare back (the teleport did not happen). While the server stops, disabling the plugin does it. */
+    public static void refund(CoreUi plugin, Fare fare, String reason) {
+        if (!plugin.isEnabled() || !ShopTrades.OPEN.settle(fare.payment())) return;
+        ShopTrades.giveBack(plugin, what(fare.player(), fare.silver()), () -> add(fare.player(), fare.silver(), reason));
+    }
+
+    private static void add(UUID id, long silver, String reason) {
+        CurrencyUtil.addSilver(id, (double) silver, new CurrencyChangeContext("waystone", reason, id));
+    }
+
+    private static String what(UUID id, long silver) {
+        return "waystone fare, " + id + ": $" + silver;
     }
 }

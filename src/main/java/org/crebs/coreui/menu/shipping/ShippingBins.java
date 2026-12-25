@@ -22,6 +22,7 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
+import org.crebs.coreui.StoredYaml;
 import org.crebs.coreui.menu.kokonut.VisualEffects;
 import org.crebs.coreui.menu.shop.SellPrices;
 import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
@@ -58,7 +59,8 @@ import java.util.logging.Level;
  *   <li>Prices: the base sell price from {@code shops.yml} ({@link SellPrices}).
  *       Fixed when the stack goes in.</li>
  *   <li>Storage: {@code plugins/Kokonut_UI/shipping-bins.yml} on this server (bins are blocks of this server). Every
- *       change is written by one worker thread; a sale is written before it is paid, so a crash never pays twice.</li>
+ *       change is written by one worker thread; a sale is written before it is paid, so a crash never pays twice.
+ *       A normal stop puts the stacks of a sale that were not paid yet back into the file ({@link OpenSales}).</li>
  *   <li>Over every bin with something waiting floats a text display: the time left until the next sale
  *       ({@code 4:12}, updated every second), then the waiting total ({@code $23,321}; gold
  *       {@code ₩5} and kokonut on their own lines, all white). It is not saved with the chunk and is spawned again while the chunk is
@@ -82,6 +84,8 @@ public final class ShippingBins {
     private static final Map<Long, ShippingEntry> ENTRIES = new LinkedHashMap<>();
     /** owner + bin → the id of the last stack that owner put in that bin (the one that can be taken back). */
     private static final Map<String, Long> LAST = new HashMap<>();
+    /** Stacks being sold right now (no longer in {@link #ENTRIES}). */
+    private static final OpenSales SELLING = new OpenSales();
     private static final Map<String, UUID> DISPLAYS = new HashMap<>();
     private static final Map<String, Component> SHOWN = new HashMap<>();
 
@@ -92,6 +96,11 @@ public final class ShippingBins {
     private static @Nullable BukkitTask task;
     private static long nextId = 1;
     private static long intervalMillis = 300_000;
+    /** Main thread: number of the newest snapshot. {@link #WRITE_LOCK}: number of the newest one in the file. */
+    private static long snapshots, written;
+    private static final Object WRITE_LOCK = new Object();
+    /** False when the file is broken and could not be backed up: nothing goes in, sells or comes out then. */
+    private static volatile boolean writable = true;
 
     private ShippingBins() {
     }
@@ -130,7 +139,13 @@ public final class ShippingBins {
                 Thread.currentThread().interrupt();
             }
         }
-        if (plugin != null) write(plugin, snapshot());
+        OpenSales.Left left = SELLING.close();
+        for (ShippingEntry e : left.unpaid()) ENTRIES.put(e.id(), e);
+        if (plugin != null) {
+            if (!left.unknown().isEmpty()) plugin.getLogger().severe("The server stopped while these shipping bin stacks were being paid. "
+                    + "They are not kept, check the owner's currency log: " + left.unknown());
+            write(plugin, snapshot());
+        }
         ENTRIES.clear();
         LAST.clear();
         payout = null;
@@ -144,6 +159,11 @@ public final class ShippingBins {
 
     public static boolean canPay() {
         return payout != null;
+    }
+
+    /** Whether changes can be saved (see {@link StoredYaml}). */
+    public static boolean canSave() {
+        return writable;
     }
 
     /** Set by the Nexo hook: whether a block is still a {@value #NEXO_ID} (no display and no putting in otherwise). */
@@ -232,6 +252,7 @@ public final class ShippingBins {
      * was instead of selling. Returns how many stacks came out.
      */
     public static int spill(Block block) {
+        if (!writable) return 0; // they stay in the file; dropping them too would double them
         String bin = key(block);
         List<ShippingEntry> out = waiting(bin);
         if (out.isEmpty()) return 0;
@@ -283,13 +304,17 @@ public final class ShippingBins {
 
     private static void tick() {
         long now = System.currentTimeMillis();
-        if (payout != null) sellDue(now);
+        if (payout != null && writable) sellDue(now);
         Set<String> bins = new HashSet<>(DISPLAYS.keySet());
         for (ShippingEntry e : ENTRIES.values()) bins.add(e.bin());
         for (String bin : bins) refreshDisplay(bin);
     }
 
     private static void sellDue(long now) {
+        Payout pay = payout;
+        CoreUi coreUi = plugin;
+        ExecutorService w = worker;
+        if (pay == null || coreUi == null || w == null) return;
         Map<UUID, List<ShippingEntry>> sold = new LinkedHashMap<>();
         var it = ENTRIES.values().iterator();
         while (it.hasNext()) {
@@ -300,11 +325,8 @@ public final class ShippingBins {
         }
         if (sold.isEmpty()) return;
         LAST.values().removeIf(id -> !ENTRIES.containsKey(id));
-        List<Map<String, Object>> after = snapshot();
-        Payout pay = payout;
-        CoreUi coreUi = plugin;
-        ExecutorService w = worker;
-        if (pay == null || coreUi == null || w == null) return;
+        for (List<ShippingEntry> entries : sold.values()) SELLING.open(entries);
+        Snapshot after = snapshot();
         w.execute(() -> {
             write(coreUi, after); // written before paying: a crash in between loses a sale but never pays twice
             for (Map.Entry<UUID, List<ShippingEntry>> sale : sold.entrySet()) {
@@ -313,20 +335,22 @@ public final class ShippingBins {
                 for (ShippingEntry e : sale.getValue()) byCurrency.computeIfAbsent(e.currency(), k -> new ArrayList<>()).add(e);
                 List<ShippingEntry> paid = new ArrayList<>(), failed = new ArrayList<>();
                 for (List<ShippingEntry> part : byCurrency.values()) {
+                    if (!SELLING.paying(part)) continue; // the server stopped and kept these stacks for the next start
                     try {
                         pay.pay(sale.getKey(), ShippingTotals.of(part), "판매 상자 · " + summary(part));
+                        SELLING.paid(part);
                         paid.addAll(part);
                     } catch (Throwable failure) {
+                        SELLING.failed(part);
                         failed.addAll(part);
                         coreUi.getLogger().log(Level.SEVERE, "Shipping bin payout failed for " + sale.getKey() + "; trying again later", failure);
                     }
                 }
                 Runnable report = () -> {
                     if (!paid.isEmpty()) tellSold(sale.getKey(), paid, ShippingTotals.of(paid));
-                    if (!failed.isEmpty()) retry(failed);
+                    if (!failed.isEmpty()) retry(SELLING.takeBack(failed));
                 };
                 if (coreUi.isEnabled()) Bukkit.getScheduler().runTask(coreUi, report);
-                else if (!failed.isEmpty()) coreUi.getLogger().severe("Shipping bin payout failed during shutdown, not paid: " + failed);
             }
         });
     }
@@ -417,7 +441,10 @@ public final class ShippingBins {
 
     // ---- storage ----------------------------------------------------------------------------------------------
 
-    private static List<Map<String, Object>> snapshot() {
+    /** The stacks waiting right now. An older snapshot never replaces a newer one in the file. */
+    private record Snapshot(long number, List<Map<String, Object>> entries) {}
+
+    private static Snapshot snapshot() {
         List<Map<String, Object>> list = new ArrayList<>();
         for (ShippingEntry e : ENTRIES.values()) {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -433,18 +460,27 @@ public final class ShippingBins {
             m.put("item", e.item());
             list.add(m);
         }
-        return list;
+        return new Snapshot(++snapshots, list);
     }
 
     private static void save() {
         CoreUi coreUi = plugin;
         ExecutorService w = worker;
         if (coreUi == null || w == null) return;
-        List<Map<String, Object>> data = snapshot();
+        Snapshot data = snapshot();
         w.execute(() -> write(coreUi, data));
     }
 
-    private static void write(CoreUi coreUi, List<Map<String, Object>> data) {
+    private static void write(CoreUi coreUi, Snapshot data) {
+        if (!writable) return;
+        synchronized (WRITE_LOCK) {
+            if (data.number() < written) return; // a late worker write after disable() wrote the final state
+            written = data.number();
+            writeFile(coreUi, data.entries());
+        }
+    }
+
+    private static void writeFile(CoreUi coreUi, List<Map<String, Object>> data) {
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.options().setHeader(List.of("판매 상자에 들어 있는 아이템 (Kokonut_UI 가 관리, 서버가 꺼져 있을 때만 고칠 것)"));
         yaml.set("entries", data);
@@ -464,8 +500,9 @@ public final class ShippingBins {
         LAST.clear();
         nextId = 1;
         Path file = coreUi.getDataFolder().toPath().resolve(FILE);
-        if (!Files.exists(file)) return;
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
+        StoredYaml stored = StoredYaml.read(file, coreUi.getLogger());
+        writable = stored.writable();
+        YamlConfiguration yaml = stored.yaml();
         boolean broken = false;
         for (Map<?, ?> raw : yaml.getMapList("entries")) {
             try {
@@ -481,13 +518,7 @@ public final class ShippingBins {
                 broken = true;
             }
         }
-        if (broken) { // the next write drops the broken entries: keep the file as it was
-            try {
-                Files.copy(file, file.resolveSibling("shipping-bins.broken-" + System.currentTimeMillis() + ".yml"));
-            } catch (IOException failure) {
-                coreUi.getLogger().log(Level.SEVERE, "Could not back up " + FILE, failure);
-            }
-        }
+        if (broken) writable = StoredYaml.backup(file, coreUi.getLogger()); // the next write drops the broken entries
         if (!ENTRIES.isEmpty()) coreUi.getLogger().info("Shipping bins: " + ENTRIES.size() + " stacks waiting to sell");
     }
 }

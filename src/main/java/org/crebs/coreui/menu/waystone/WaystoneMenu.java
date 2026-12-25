@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
+import org.crebs.coreui.menu.kokonut.WaystoneFares.Fare;
 import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.vanilla.VanillaCanvas;
@@ -124,7 +125,7 @@ public final class WaystoneMenu {
                     return;
                 }
                 if (fare <= 0) {
-                    teleport(coreUi, p, to, 0);
+                    teleport(coreUi, p, to, null);
                     return;
                 }
                 if (!coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
@@ -132,14 +133,14 @@ public final class WaystoneMenu {
                     Messages.send(p, "요금을 낼 수 없어서 이동할 수 없습니다. (Kokonut-Core 확인 필요)");
                     return;
                 }
-                org.crebs.coreui.menu.kokonut.WaystoneFares.charge(coreUi, p, fare, "웨이스톤 이동 → " + to.name(), result -> {
+                org.crebs.coreui.menu.kokonut.WaystoneFares.charge(coreUi, p, fare, "웨이스톤 이동 → " + to.name(), (result, paid) -> {
                     switch (result) {
                         case PAID -> {
                             if (p.isOnline()) {
                                 WaystoneSounds.paid(p);
-                                teleport(coreUi, p, to, fare);
+                                teleport(coreUi, p, to, paid);
                             }
-                            else org.crebs.coreui.menu.kokonut.WaystoneFares.refund(coreUi, p.getUniqueId(), fare, "웨이스톤 이동 환불 (접속 종료)");
+                            else org.crebs.coreui.menu.kokonut.WaystoneFares.refund(coreUi, paid, "웨이스톤 이동 환불 (접속 종료)");
                         }
                         case SHORT -> {
                             WaystoneSounds.refused(p);
@@ -161,10 +162,10 @@ public final class WaystoneMenu {
      * reads, which may cross a chunk border), then teleports in front of it. Anything that stops the trip on the way
      * (the player left, the waystone or its world is gone, a chunk did not load) gives the paid {@code fare} back.
      */
-    private static void teleport(CoreUi coreUi, Player p, Waystone to, long fare) {
+    private static void teleport(CoreUi coreUi, Player p, Waystone to, @Nullable Fare fare) {
         Location base = to.block();
         if (base == null) {
-            refund(coreUi, p, fare, "웨이스톤 이동 환불 (월드 없음)");
+            refund(coreUi, fare, "웨이스톤 이동 환불 (월드 없음)");
             WaystoneSounds.refused(p);
             Messages.send(p, "웨이스톤 '" + to.name() + "'이(가) 있는 월드가 열려 있지 않습니다.");
             return;
@@ -178,32 +179,32 @@ public final class WaystoneMenu {
             Runnable next = () -> arrive(coreUi, p, to, fare, error);
             if (Bukkit.isPrimaryThread()) next.run();
             else if (coreUi.isEnabled()) Bukkit.getScheduler().runTask(coreUi, next);
-            else refund(coreUi, p, fare, "웨이스톤 이동 환불 (서버 종료)");
+            // otherwise the server is stopping: disabling the plugin gives the fare back
         });
     }
 
     /** The chunks are loaded (or failed to): checks again, then teleports. Main thread. */
-    private static void arrive(CoreUi coreUi, Player p, Waystone to, long fare, @Nullable Throwable loadError) {
+    private static void arrive(CoreUi coreUi, Player p, Waystone to, @Nullable Fare fare, @Nullable Throwable loadError) {
         if (!p.isOnline()) {
-            refund(coreUi, p, fare, "웨이스톤 이동 환불 (접속 종료)");
+            refund(coreUi, fare, "웨이스톤 이동 환불 (접속 종료)");
             return;
         }
         if (loadError != null) {
             coreUi.getLogger().log(Level.WARNING, "Could not load the chunks of waystone " + to.key(), loadError);
-            refund(coreUi, p, fare, "웨이스톤 이동 환불 (청크 불러오기 실패)");
+            refund(coreUi, fare, "웨이스톤 이동 환불 (청크 불러오기 실패)");
             WaystoneSounds.refused(p);
-            Messages.send(p, "웨이스톤 '" + to.name() + "'(으)로 이동하지 못했습니다." + (fare > 0 ? " 요금은 돌려드렸습니다." : ""));
+            Messages.send(p, "웨이스톤 '" + to.name() + "'(으)로 이동하지 못했습니다." + (fare != null ? " 요금은 돌려드렸습니다." : ""));
             return;
         }
         if (Waystones.get(to.key()) == null) {
-            refund(coreUi, p, fare, "웨이스톤 이동 환불 (웨이스톤 사라짐)");
+            refund(coreUi, fare, "웨이스톤 이동 환불 (웨이스톤 사라짐)");
             WaystoneSounds.refused(p);
-            Messages.send(p, "웨이스톤 '" + to.name() + "'이(가) 사라져서 이동할 수 없습니다." + (fare > 0 ? " 요금은 돌려드렸습니다." : ""));
+            Messages.send(p, "웨이스톤 '" + to.name() + "'이(가) 사라져서 이동할 수 없습니다." + (fare != null ? " 요금은 돌려드렸습니다." : ""));
             return;
         }
         Location arrival = Waystones.arrival(to);
         if (arrival == null) {
-            refund(coreUi, p, fare, "웨이스톤 이동 환불 (월드 없음)");
+            refund(coreUi, fare, "웨이스톤 이동 환불 (월드 없음)");
             WaystoneSounds.refused(p);
             Messages.send(p, "웨이스톤 '" + to.name() + "'이(가) 있는 월드가 열려 있지 않습니다.");
             return;
@@ -212,30 +213,25 @@ public final class WaystoneMenu {
         p.getWorld().spawnParticle(Particle.PORTAL, p.getLocation().add(0, 1, 0), 40, 0.3, 0.6, 0.3, 0.4);
         p.teleportAsync(arrival, PlayerTeleportEvent.TeleportCause.PLUGIN).thenAccept(done -> {
             if (!done) {
-                refund(coreUi, p, fare, "웨이스톤 이동 환불 (이동 실패)");
+                refund(coreUi, fare, "웨이스톤 이동 환불 (이동 실패)");
                 if (p.isOnline()) WaystoneSounds.refused(p);
-                if (p.isOnline()) Messages.send(p, "이동하지 못했습니다." + (fare > 0 ? " 요금은 돌려드렸습니다." : ""));
+                if (p.isOnline()) Messages.send(p, "이동하지 못했습니다." + (fare != null ? " 요금은 돌려드렸습니다." : ""));
                 return;
             }
+            if (fare != null) org.crebs.coreui.menu.kokonut.WaystoneFares.arrived(fare);
             if (!p.isOnline()) return;
             WaystoneSounds.arrive(p);
             p.getWorld().spawnParticle(Particle.REVERSE_PORTAL, p.getLocation().add(0, 1, 0), 40, 0.3, 0.6, 0.3, 0.05);
-            Messages.send(p, coins("웨이스톤 '" + to.name() + "'(으)로 이동했습니다." + (fare > 0 ? " (-" + silver(fare) + ")" : "")));
+            Messages.send(p, coins("웨이스톤 '" + to.name() + "'(으)로 이동했습니다." + (fare != null ? " (-" + silver(fare.silver()) + ")" : "")));
             // 퀘스트: 오피만 만들 수 있는 퍼블릭 웨이스톤만 센다 (플레이어가 같은 이름을 붙여 속일 수 없게).
             if (to.access() == Waystones.Access.PUBLIC)
                 org.crebs.coreui.menu.kokonut.QuestHooks.progress(p.getUniqueId(), "waystone_travel:" + to.name(), 1);
         });
     }
 
-    /** Gives a paid fare back; while the plugin is shutting down it can only be logged for an operator. */
-    private static void refund(CoreUi coreUi, Player p, long fare, String reason) {
-        if (fare <= 0) return;
-        if (!coreUi.isEnabled()) {
-            coreUi.getLogger().severe("Waystone fare not refunded (plugin disabled), refund by hand: "
-                    + p.getName() + " (" + p.getUniqueId() + ") $" + fare + " - " + reason);
-            return;
-        }
-        org.crebs.coreui.menu.kokonut.WaystoneFares.refund(coreUi, p.getUniqueId(), fare, reason);
+    /** Gives a paid fare back (null = the trip was free). */
+    private static void refund(CoreUi coreUi, @Nullable Fare fare, String reason) {
+        if (fare != null) org.crebs.coreui.menu.kokonut.WaystoneFares.refund(coreUi, fare, reason);
     }
 
     /** Free on this server: by config, or the proxy says this is a free server (spawn). */

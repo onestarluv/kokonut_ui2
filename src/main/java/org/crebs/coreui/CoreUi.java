@@ -19,6 +19,8 @@ import java.nio.file.Path;
 
 public final class CoreUi extends JavaPlugin {
     private final Map<UUID, MenuSession> sessions = new HashMap<>();
+    /** Players whose menu expired; it may still be on their screen, a click on it closes it. */
+    private final Set<UUID> expiredMenus = new HashSet<>();
     private final Map<UUID, ThemeColour> themes = new HashMap<>();
     private final Map<UUID, Map<String, MenuValues>> rememberedValues = new HashMap<>();
     private final MenuRenderer renderer = new MenuRenderer();
@@ -496,9 +498,12 @@ public final class CoreUi extends JavaPlugin {
             for (UUID id : new ArrayList<>(sessions.keySet())) {
                 MenuSession session = sessions.get(id);
                 if (session != null && session.expired()) {
+                    // Forget the menu only. Escape does not tell the server, so by now the player may have another
+                    // dialog open (fishing macro check, NPC talk) that must stay; a click on a stale menu closes it.
                     Player player = Bukkit.getPlayer(id);
                     if (player != null) {
-                        close(player);
+                        removeSession(player);
+                        expiredMenus.add(id);
                     } else {
                         remember(id);
                         sessions.remove(id);
@@ -542,6 +547,7 @@ public final class CoreUi extends JavaPlugin {
         MenuValues saved = menu.remembersValues() ? rememberedValues.getOrDefault(player.getUniqueId(), Map.of()).getOrDefault(menu.getId(), MenuValues.EMPTY) : MenuValues.EMPTY;
         MenuSession session = new MenuSession(menu, saved);
         sessions.put(player.getUniqueId(), session);
+        expiredMenus.remove(player.getUniqueId());
         draw(player, session);
     }
 
@@ -609,6 +615,7 @@ public final class CoreUi extends JavaPlugin {
         requireMainThread();
         remember(player.getUniqueId());
         sessions.remove(player.getUniqueId());
+        expiredMenus.remove(player.getUniqueId());
     }
 
     private void remember(UUID playerId) {
@@ -628,6 +635,8 @@ public final class CoreUi extends JavaPlugin {
         }
         MenuSession session = sessions.get(player.getUniqueId());
         if (session == null) {
+            // Only for an expired menu: a late second click after a normal close must not close the next dialog.
+            if (expiredMenus.remove(player.getUniqueId())) player.closeDialog();
             return;
         }
         if (session.expired() || key.equals(MenuRenderer.CLOSE)) {
@@ -684,6 +693,14 @@ public final class CoreUi extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // 결제만 되고 물건을 못 준 건을 돌려준다. Core 는 이 플러그인보다 나중에 꺼진다.
+        if (getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
+            try {
+                org.crebs.coreui.menu.kokonut.ShopTrades.disable(this);
+            } catch (LinkageError olderCore) {
+                // nothing was ever bought
+            }
+        }
         org.crebs.coreui.menu.shipping.ShippingBins.disable();
         if (getServer().getPluginManager().isPluginEnabled("Nexo")) {
             try {

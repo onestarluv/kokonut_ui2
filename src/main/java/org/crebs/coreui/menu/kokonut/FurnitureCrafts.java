@@ -2,7 +2,6 @@ package org.crebs.coreui.menu.kokonut;
 
 import kr.gomsv.kokonutCore.api.currency.CurrencyChangeContext;
 import kr.gomsv.kokonutCore.api.util.CurrencyUtil;
-import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -25,7 +24,7 @@ import java.util.logging.Level;
  * the piece as its Nexo item ({@code tmf_<wood>_<type>}).
  * <p>Order (same idea as a shop purchase in {@link ShopTrades}): check the materials and a free slot → take the
  * kokonut off the main thread (Core refuses when the balance is short) → back on the main thread take the materials
- * and give the piece in one go. If the player left or the materials changed while the payment ran, the kokonut is
+ * and give the piece in one go. If the player left, the materials changed or the server stopped while the payment ran, the kokonut is
  * given back, so nothing is ever taken without the piece being handed over.</p>
  * One craft per player at a time. Only load this class after confirming Kokonut-Core is enabled.
  */
@@ -58,7 +57,8 @@ public final class FurnitureCrafts {
         BUSY.add(id);
         int cost = type.kokonut;
         var context = new CurrencyChangeContext("furniture:craft", "가구 제작 " + name, id);
-        ShopTrades.async(plugin, () -> CurrencyUtil.takeKokonut(id, cost, context), (paid, error) -> {
+        ShopTrades.charge(plugin, what(id, cost, name), () -> CurrencyUtil.takeKokonut(id, cost, context),
+                () -> giveBack(id, cost, name, "서버 종료"), (paid, error) -> {
             BUSY.remove(id);
             if (error != null) { finish(player, false, "결제 중 오류가 났습니다. 잠시 후 다시 시도해 주십시오.", done); return; }
             if (!paid) { finish(player, false, "코코넛이 부족합니다.", done); return; }
@@ -109,14 +109,16 @@ public final class FurnitureCrafts {
     }
 
     private static void refund(CoreUi plugin, UUID id, int amount, String name) {
-        var context = new CurrencyChangeContext("furniture:craft", "가구 제작 환불 (" + name + ", 지급 전 취소)", id);
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try {
-                CurrencyUtil.addKokonut(id, amount, context);
-            } catch (RuntimeException failure) {
-                plugin.getLogger().log(Level.SEVERE, "Furniture craft refund failed for " + id + ": kokonut " + amount, failure);
-            }
-        });
+        ShopTrades.giveBack(plugin, what(id, amount, name), () -> giveBack(id, amount, name, "취소"));
+    }
+
+    private static void giveBack(UUID id, int amount, String name, String reason) {
+        CurrencyUtil.addKokonut(id, amount,
+                new CurrencyChangeContext("furniture:craft", "가구 제작 환불 (" + name + ", 지급 전 " + reason + ")", id));
+    }
+
+    private static String what(UUID id, int amount, String name) {
+        return "furniture " + name + ", " + id + ": kokonut " + amount;
     }
 
     private static void finish(Player player, boolean ok, String message, Runnable done) {

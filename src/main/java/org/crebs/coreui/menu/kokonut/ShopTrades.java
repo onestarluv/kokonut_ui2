@@ -17,21 +17,29 @@ import org.crebs.coreui.menu.shop.ShopCatalog.Product;
 import org.crebs.coreui.menu.shop.ShopGoods;
 
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 /**
  * Shop trades through Kokonut-Core's currency API. Core's take/add calls hit the database, so they run off the main
  * thread (as Core's own /재화 command does); inventory changes stay on the main thread.
  * Buying: check inventory space → take the currency (Core refuses when the balance is short) → give the items. If the
- * player left in between, the payment is refunded. Players sell only through the shipping bin
+ * player left or the server stopped in between, the payment is refunded ({@link OpenPayments}). Players sell only through the shipping bin
  * ({@link org.crebs.coreui.menu.shipping.ShippingBins}); shops never buy from them.
  * <p>
  * One trade per player at a time. Only load this class after confirming Kokonut-Core is enabled.
  */
 public final class ShopTrades {
     private static final Set<UUID> BUSY = new HashSet<>();
+    /** Payments of shops, furniture and waystones without their goods yet. */
+    static final OpenPayments OPEN = new OpenPayments();
 
     private ShopTrades() {
+    }
+
+    /** Plugin disable: waits for running payments, then refunds what was paid but not handed over. */
+    public static void disable(CoreUi plugin) {
+        OPEN.close(10, TimeUnit.SECONDS, plugin.getLogger());
     }
 
     public static boolean busy(Player player) {
@@ -57,7 +65,9 @@ public final class ShopTrades {
                 finish(player, false, "인벤토리 공간이 부족합니다. " + count + "개가 들어갈 자리를 비워 주십시오.", done);
                 return;
             }
-            async(plugin, () -> take(id, product.currency(), total, context), (paid, error) -> {
+            String what = "shop " + shop.id() + ", " + id + ": " + product.currency() + " " + total;
+            charge(plugin, what, () -> take(id, product.currency(), total, context), () -> add(id, product.currency(), total,
+                    refundContext(shop, "서버 종료", id)), (paid, error) -> {
                 if (error != null) { finish(player, false, "결제 중 오류가 났습니다. 잠시 후 다시 시도해 주십시오.", done); return; }
                 if (!paid) { finish(player, false, product.currency().label + "이(가) 부족합니다.", done); return; }
                 if (!player.isOnline()) { refund(plugin, id, product.currency(), total, shop); BUSY.remove(id); return; }
@@ -88,34 +98,78 @@ public final class ShopTrades {
         }
     }
 
+    private static CurrencyChangeContext refundContext(ShopCatalog shop, String reason, UUID id) {
+        return new CurrencyChangeContext("shop:" + shop.id(), "상점 구매 환불 (지급 전 " + reason + ")", id);
+    }
+
     private static void refund(CoreUi plugin, UUID id, Currency currency, double amount, ShopCatalog shop) {
-        var context = new CurrencyChangeContext("shop:" + shop.id(), "상점 구매 환불 (지급 전 접속 종료)", id);
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            try {
-                add(id, currency, amount, context);
-            } catch (RuntimeException failure) {
-                plugin.getLogger().log(Level.SEVERE, "Shop refund failed for " + id + ": " + currency + " " + amount, failure);
-            }
-        });
+        giveBack(plugin, "shop " + shop.id() + ", " + id + ": " + currency + " " + amount,
+                () -> add(id, currency, amount, refundContext(shop, "접속 종료", id)));
     }
 
     interface Work<T> { T run(); }
     interface Then<T> { void accept(T value, Throwable error); }
 
-    /** Runs {@code work} off the main thread and {@code then} back on it; shared with {@link FurnitureCrafts}. */
+    /**
+     * Runs {@code work} off the main thread and {@code then} back on it. {@code then} never runs when the server stops
+     * in between: work that takes money goes through {@link #charge} (or settles everything itself, {@link SkillResets}).
+     */
     static <T> void async(CoreUi plugin, Work<T> work, Then<T> then) {
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            T value = null;
-            Throwable error = null;
+            if (!OPEN.begin()) return;
             try {
-                value = work.run();
-            } catch (Throwable failure) {
-                error = failure;
-                plugin.getLogger().log(Level.SEVERE, "Currency call failed", failure);
+                T value = null;
+                Throwable error = null;
+                try {
+                    value = work.run();
+                } catch (Throwable failure) {
+                    error = failure;
+                    plugin.getLogger().log(Level.SEVERE, "Currency call failed", failure);
+                }
+                T v = value;
+                Throwable e = error;
+                if (plugin.isEnabled()) Bukkit.getScheduler().runTask(plugin, () -> then.accept(v, e));
+            } finally {
+                OPEN.end();
             }
-            T v = value;
-            Throwable e = error;
-            if (plugin.isEnabled()) Bukkit.getScheduler().runTask(plugin, () -> then.accept(v, e));
+        });
+    }
+
+    /**
+     * {@link #async} for a payment that is handed over at once in {@code then}. When the server stops before that,
+     * {@code refund} (off the main thread) gives the money back and {@code then} does not run.
+     */
+    static void charge(CoreUi plugin, String what, Work<Boolean> take, Runnable refund, Then<Boolean> then) {
+        chargeOpen(plugin, what, take, refund, (id, error) -> {
+            if (id != null && !OPEN.settle(id)) return; // given back already
+            then.accept(id != null, error);
+        });
+    }
+
+    /** Like {@link #charge}, but the payment stays open: {@code then} gets its id (null = not paid) and settles it later. */
+    static void chargeOpen(CoreUi plugin, String what, Work<Boolean> take, Runnable refund, Then<Long> then) {
+        async(plugin, () -> {
+            if (!take.run()) return null;
+            long id = OPEN.newId();
+            OPEN.paid(id, what, refund);
+            return id;
+        }, then);
+    }
+
+    /** Runs {@code refund} off the main thread, or at the latest when the plugin is disabled. */
+    static void giveBack(CoreUi plugin, String what, Runnable refund) {
+        long id = OPEN.newId();
+        OPEN.paid(id, what, refund);
+        if (!plugin.isEnabled()) return; // disable() gives it back
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            if (!OPEN.begin()) return;
+            try {
+                if (OPEN.settle(id)) refund.run();
+            } catch (RuntimeException failure) {
+                plugin.getLogger().log(Level.SEVERE, "Refund failed, give it back by hand: " + what, failure);
+            } finally {
+                OPEN.end();
+            }
         });
     }
 

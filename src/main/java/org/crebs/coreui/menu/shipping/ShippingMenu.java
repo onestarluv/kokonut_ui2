@@ -80,6 +80,10 @@ public final class ShippingMenu {
             Messages.send(player, "재화 플러그인이 꺼져 있어서 지금은 판매 상자를 쓸 수 없습니다.");
             return true;
         }
+        if (!ShippingBins.canSave()) {
+            Messages.send(player, "저장 파일에 문제가 있어서 지금은 판매 상자를 쓸 수 없습니다. 관리자에게 알려 주십시오.");
+            return true;
+        }
         if (!coreUi.getGlyphs().all().containsKey(PANEL)) return false;
         player.playSound(player, Sound.BLOCK_BARREL_OPEN, SoundCategory.BLOCKS, 0.7f, 1.1f);
         show(coreUi, player, bin);

@@ -9,6 +9,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.crebs.coreui.CoreUi;
+import org.crebs.coreui.StoredYaml;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -51,6 +52,8 @@ public final class Waystones {
     /** What an activated waystone looks like (runes carved), for the players who activated it. */
     public static final String ACTIVE_ID = "decor_waystone_active";
     static final String FILE = "waystones.yml";
+    /** False when the file is broken and could not be backed up: changes last until the restart only. */
+    private static volatile boolean writable = true;
 
     /** Longest waystone name (characters). */
     public static final int NAME_MAX = 16;
@@ -566,6 +569,7 @@ public final class Waystones {
     }
 
     private static void write(CoreUi coreUi, String text) {
+        if (!writable) return;
         Path file = coreUi.getDataFolder().toPath().resolve(FILE);
         Path temp = file.resolveSibling(FILE + ".tmp");
         try {
@@ -585,14 +589,26 @@ public final class Waystones {
         ACCOUNT_NAMES.clear();
         ACCOUNT_RETRY.clear();
         Path file = coreUi.getDataFolder().toPath().resolve(FILE);
-        if (!Files.exists(file)) return;
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
+        if (!Files.exists(file)) {
+            writable = true;
+            return;
+        }
+        StoredYaml stored = StoredYaml.read(file, coreUi.getLogger());
+        writable = stored.writable();
+        YamlConfiguration yaml = stored.yaml();
+        boolean broken = false;
         ConfigurationSection stones = yaml.getConfigurationSection("waystones");
         if (stones != null) {
             for (String id : stones.getKeys(false)) {
                 ConfigurationSection c = stones.getConfigurationSection(id);
                 if (c == null) continue;
-                String owner = c.getString("owner");
+                UUID owner = null;
+                try {
+                    if (c.getString("owner") != null) owner = UUID.fromString(c.getString("owner"));
+                } catch (IllegalArgumentException bad) {
+                    coreUi.getLogger().severe(FILE + ": waystone " + id + " has a broken owner " + c.getString("owner") + "; it has no owner now");
+                    broken = true;
+                }
                 Access access;
                 try {
                     // "public: true" was the only setting before the access modes.
@@ -613,7 +629,7 @@ public final class Waystones {
                 }
                 Waystone w = new Waystone(id.replace('|', ':'), c.getString("name", "웨이스톤"), c.getString("world", ""),
                         c.getInt("x"), c.getInt("y"), c.getInt("z"), (float) c.getDouble("yaw"),
-                        owner == null ? null : UUID.fromString(owner), access, c.getLong("village", 0), allowed);
+                        owner, access, c.getLong("village", 0), allowed);
                 WAYSTONES.put(w.key(), w);
             }
         }
@@ -649,6 +665,7 @@ public final class Waystones {
                 }
             }
         }
+        if (broken) writable = StoredYaml.backup(file, coreUi.getLogger()); // the next save drops the broken owner
         coreUi.getLogger().info("Waystones: " + WAYSTONES.size() + " on this server");
     }
 }
