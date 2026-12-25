@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src", "main", "resources")
 OUT = os.path.join(RES, "bundled-glyphs")
 FONT = os.path.join(RES, "resource-pack", "assets", "coreui", "font", "galmuri11.ttf")
-COINS = os.path.join(ROOT, "..", "Kokonut_HUD", "art", "icons")  # the 9 px coins of the balance HUD
+COINS = os.path.join(ROOT, "..", "Kokonut_HUD", "art", "icons")  # the coins of the balance HUD
 W, H = 480, 292
 MARGIN = 24                            # MainMenu.MARGIN: the shades fade out beside the 480 px
 BOTTOM_Y = 126                         # MainMenu.SHADE_Y
@@ -148,8 +148,11 @@ def small():
             cross.putpixel((i + d, i + d), color + (255,))
             cross.putpixel((6 - i + d, i + d), color + (255,))
     save(cross, "close")
-    for name in ("silver", "gold", "kokonut"):
-        save(Image.open(os.path.join(COINS, name + "_mini.png")).convert("RGBA"), "coin_" + name)
+    for name, file in (("silver", "silver_hud"), ("gold", "gold_hud"), ("kokonut", "kokonut_mini")):
+        coin = Image.open(os.path.join(COINS, file + ".png")).convert("RGBA")
+        cell = Image.new("RGBA", (9, 9), (0, 0, 0, 0))  # the 8 px coins go bottom right, where the kokonut's picture is
+        cell.paste(coin, (9 - coin.width, 9 - coin.height))
+        save(cell, "coin_" + name)
 
 
 def register():
