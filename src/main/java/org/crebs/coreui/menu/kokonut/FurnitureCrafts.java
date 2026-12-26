@@ -12,11 +12,13 @@ import org.crebs.coreui.Messages;
 import org.crebs.coreui.menu.furniture.FurnitureCatalog;
 import org.crebs.coreui.menu.furniture.FurnitureCatalog.Type;
 import org.crebs.coreui.menu.furniture.FurnitureCatalog.Wood;
+import org.crebs.coreui.menu.shop.ShopGoods;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 
 /**
@@ -68,7 +70,7 @@ public final class FurnitureCrafts {
                 finish(player, false, "재료가 바뀌어서 제작을 취소하고 코코넛을 돌려드렸습니다.", done);
                 return;
             }
-            for (FurnitureCatalog.Material m : materials) ShopTrades.removePlain(player.getInventory(), plain(m), m.amount());
+            for (FurnitureCatalog.Material m : materials) take(player.getInventory(), m);
             ShopTrades.give(player, result, 1);
             QuestHooks.progress(id, "furniture_craft", 1);
             finish(player, true, name + "을(를) 만들었습니다. (-" + cost + " 코코넛)", done);
@@ -94,16 +96,46 @@ public final class FurnitureCrafts {
         }
     }
 
-    private static ItemStack plain(FurnitureCatalog.Material material) {
+    /** What counts as this ingredient: the plain vanilla item, or any item with one of its Nexo ids. */
+    private static Predicate<ItemStack> matcher(FurnitureCatalog.Material material) {
+        if (!material.nexo().isEmpty()) {
+            return item -> {
+                String id = ShopGoods.nexoIdOf(item);
+                return id != null && material.nexo().contains(id);
+            };
+        }
         org.bukkit.Material type = org.bukkit.Material.matchMaterial(material.item());
-        return type == null ? null : new ItemStack(type);
+        if (type == null) return item -> false;
+        ItemStack plain = new ItemStack(type);
+        return item -> item.isSimilar(plain);
     }
 
-    /** Name of the first ingredient the storage slots hold too few plain items of; null when all are there. */
+    /** How many of this ingredient the storage slots hold. */
+    public static int held(PlayerInventory inventory, FurnitureCatalog.Material material) {
+        Predicate<ItemStack> matches = matcher(material);
+        int count = 0;
+        for (ItemStack item : inventory.getStorageContents()) {
+            if (item != null && !item.isEmpty() && matches.test(item)) count += item.getAmount();
+        }
+        return count;
+    }
+
+    private static void take(PlayerInventory inventory, FurnitureCatalog.Material material) {
+        Predicate<ItemStack> matches = matcher(material);
+        int left = material.amount(), slots = inventory.getStorageContents().length;
+        for (int slot = 0; slot < slots && left > 0; slot++) {
+            ItemStack item = inventory.getItem(slot);
+            if (item == null || item.isEmpty() || !matches.test(item)) continue;
+            int used = Math.min(left, item.getAmount());
+            left -= used;
+            inventory.setItem(slot, used == item.getAmount() ? null : item.asQuantity(item.getAmount() - used));
+        }
+    }
+
+    /** Name of the first ingredient the storage slots hold too few of; null when all are there. */
     private static String missing(PlayerInventory inventory, List<FurnitureCatalog.Material> materials) {
         for (FurnitureCatalog.Material m : materials) {
-            ItemStack plain = plain(m);
-            if (plain == null || ShopTrades.held(inventory, plain) < m.amount()) return m.name();
+            if (held(inventory, m) < m.amount()) return m.name();
         }
         return null;
     }

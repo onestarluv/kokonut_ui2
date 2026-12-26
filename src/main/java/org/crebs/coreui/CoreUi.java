@@ -293,7 +293,7 @@ public final class CoreUi extends JavaPlugin {
                 return true;
             }
             if (args.length >= 1 && args.length <= 3 && args[0].equalsIgnoreCase("trade")) {
-                // /coreui trade [list|reroll|upgrade]          : trade screens (sample data for now, coreui.demo)
+                // /coreui trade [list|reroll|upgrade]          : trade screens (coreui.demo)
                 // /coreui trade <list|reroll|upgrade> <player> : for someone else; the trade NPC runs this from the console
                 //                                                (coreui.trade.others)
                 var page = args.length == 1 ? org.crebs.coreui.menu.trade.TradeMenu.Page.LIST : org.crebs.coreui.menu.trade.TradeMenu.Page.of(args[1]);

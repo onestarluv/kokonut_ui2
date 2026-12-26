@@ -1,7 +1,10 @@
 package org.crebs.coreui.menu.trade;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * What the trade screens show of one player (plan/기획/trade.md): the ships with their goods, the reroll and the three
@@ -13,14 +16,38 @@ import java.util.Set;
  */
 public record TradeBoard(List<Ship> ships, long rerollLeft, int slots, int speed, int amount) {
     public static final int GOODS = 4, REROLL_COST = 20_000, REWARD_GOLD = 3;
+    /** Goods whose Nexo item shows a vanilla picture (Kokonut_Contents {@code artisan_crops.yml}, {@code livestock.yml}). */
+    private static final Map<String, String> VANILLA = Map.ofEntries(Map.entry("artisan_crop_wheat", "wheat"), Map.entry("artisan_crop_carrot", "carrot"),
+            Map.entry("artisan_crop_potato", "potato"), Map.entry("artisan_crop_beetroot", "beetroot"), Map.entry("artisan_egg", "egg"),
+            Map.entry("artisan_red_mushroom", "red_mushroom"), Map.entry("artisan_goat_horn", "goat_horn"), Map.entry("artisan_wool", "white_wool"),
+            Map.entry("artisan_rabbit_foot", "rabbit_foot"), Map.entry("artisan_turtle_egg", "turtle_egg"), Map.entry("artisan_sniffer_egg", "sniffer_egg"),
+            Map.entry("artisan_froglight", "ochre_froglight"), Map.entry("mat_arcanium", "mat_arcanium"));
     /**
-     * Nexo icons drawn in the ship rows. Those rows stand at different heights, and other Nexo icons have one height
-     * only (bundled-nexo-items.yml), so the pack gives these every one. Fish icons have them all anyway.
+     * Icons drawn in the ship rows. Those rows stand at different heights and other item icons have one height only
+     * (offsets), so the pack gives these every one. Fish icons have them all anyway.
      */
-    public static final Set<String> CROP_ICONS = Set.of("nexo/tomato", "nexo/cabbage", "nexo/corn", "nexo/white_grape");
+    public static final Set<String> ICONS = Stream.concat(VANILLA.keySet().stream(), Stream.of("tomato", "cabbage", "corn", "white_grape",
+            "garnet", "topaz", "citrine", "peridot", "sapphire", "enderite", "artisan_crop_onion", "artisan_crop_tomato", "artisan_crop_cabbage",
+            "artisan_crop_corn", "artisan_crop_rice", "artisan_crop_red_grape", "artisan_crop_white_grape", "artisan_crop_peach", "artisan_crop_orange",
+            "artisan_crop_lemon", "artisan_milk_can", "artisan_truffle", "truffle_oil")).map(TradeBoard::icon).collect(Collectors.toUnmodifiableSet());
 
-    /** @param icon glyph id of the 16 px item picture */
-    public record Goods(String icon, String name, int amount, boolean placed) {}
+    /** Glyph id of a Nexo item's 16 px picture. */
+    static String icon(String item) {
+        if (item.startsWith("fish_")) return "dex/item/" + item;
+        return VANILLA.containsKey(item) ? "item/" + VANILLA.get(item) : "nexo/" + item;
+    }
+
+    /** @param item Nexo item id */
+    public static Goods goods(String item, String name, int amount, boolean placed) {
+        String plain = name.startsWith("장인의 ") ? name.substring(4) : name.equals("아르카늄 조각") ? "아르카늄" : name;
+        return new Goods(icon(item), plain, amount, placed, name.startsWith("장인의 "));
+    }
+
+    /**
+     * @param icon    glyph id of the 16 px item picture
+     * @param artisan only the artisan grade counts
+     */
+    public record Goods(String icon, String name, int amount, boolean placed, boolean artisan) {}
 
     public enum State {
         /** Collecting boxes. */
@@ -105,23 +132,15 @@ public record TradeBoard(List<Ship> ships, long rerollLeft, int slots, int speed
         return minutes >= 60 ? minutes / 60 + "시간 " + minutes % 60 + "분" : minutes + "분";
     }
 
-    /** Fixed example until the trade module exists: one ship being filled, one away, one back, two locked. */
+    /** Example for tests and the preview tool: one ship being filled, one away, one back, two locked. */
     public static TradeBoard sample() {
         return new TradeBoard(List.of(
-                new Ship(1, State.OPEN, List.of(fish("common_05", "고등어", 6, true), crop("tomato", "토마토", 30, true),
-                        fish("rare_04", "네온테트라", 2, false), crop("corn", "옥수수", 30, false)), 0, 0),
-                new Ship(2, State.WAITING, List.of(crop("cabbage", "양배추", 30, true), fish("uncommon_05", "개복치", 3, true),
-                        crop("white_grape", "청포도", 30, true), fish("common_05", "고등어", 6, true)), 67_330, 22 * 3600),
-                new Ship(3, State.READY, List.of(crop("tomato", "토마토", 30, true), crop("white_grape", "청포도", 30, true),
-                        fish("uncommon_05", "개복치", 3, true), crop("corn", "옥수수", 30, true)), 0, 0),
+                new Ship(1, State.OPEN, List.of(goods("fish_common_05", "고등어", 28, true), goods("garnet", "가넷", 9, true),
+                        goods("artisan_sniffer_egg", "장인의 스니퍼알", 3, false), goods("mat_arcanium", "아르카늄 조각", 28, false)), 0, 0),
+                new Ship(2, State.WAITING, List.of(goods("cabbage", "양배추", 27, true), goods("fish_uncommon_05", "개복치", 14, true),
+                        goods("artisan_crop_white_grape", "장인의 청포도", 7, true), goods("truffle_oil", "트러플 오일", 1, true)), 67_330, 22 * 3600),
+                new Ship(3, State.READY, List.of(goods("tomato", "토마토", 27, true), goods("artisan_wool", "장인의 양털", 3, true),
+                        goods("fish_rare_04", "네온테트라", 7, true), goods("corn", "옥수수", 27, true)), 0, 0),
                 Ship.locked(4), Ship.locked(5)), 0, 1, 2, 1);
-    }
-
-    private static Goods fish(String id, String name, int amount, boolean placed) {
-        return new Goods("dex/item/fish_" + id, name, amount, placed);
-    }
-
-    private static Goods crop(String id, String name, int amount, boolean placed) {
-        return new Goods("nexo/" + id, name, amount, placed);
     }
 }

@@ -29,14 +29,14 @@ class FurnitureMenuTest {
     private static final Map<String, Glyph> GLYPHS = new HashMap<>() {
         @Override public Glyph get(Object key) {
             String id = (String) key;
-            boolean single = id.startsWith("item/") || id.startsWith("furniture/icon/") || id.startsWith("furniture/preview/");
+            boolean single = id.startsWith("item/") || id.startsWith("nexo/") || id.startsWith("furniture/icon/") || id.startsWith("furniture/preview/");
             return new Glyph(id, 16, 16, 8, 16, single ? 1 << 2 : Glyph.ALL_OFFSETS);
         }
         @Override public boolean containsKey(Object key) { return true; }
     };
     private static final Player PLAYER = (Player) Proxy.newProxyInstance(FurnitureMenuTest.class.getClassLoader(),
             new Class<?>[]{Player.class}, (proxy, method, args) -> null);
-    private static final Stock RICH = new Stock(Map.of("oak_planks", 64, "oak_log", 64, "stick", 64), 10);
+    private static final Stock RICH = new Stock(Map.of("oak_planks", 64, "oak_log", 64, "stick", 64, "nexo/nm_oak_sap", 1), 10);
     private static final Stock EMPTY = new Stock(Map.of(), 0);
 
     private static final class Log implements FurnitureMenu.Actions {
@@ -108,12 +108,13 @@ class FurnitureMenuTest {
     void chosenPieceShowsItsPictureNameAndCost() {
         Log log = new Log();
         CoreMenu menu = FurnitureMenu.build(GLYPHS, new State(Wood.DARK_OAK, Type.FANCY_LONG_TABLE, 0),
-                new Stock(Map.of("dark_oak_planks", 6, "dark_oak_log", 2), 3), log);
+                new Stock(Map.of("dark_oak_planks", 6, "dark_oak_log", 2, "nexo/nm_dark_oak_sap", 1), 3), log);
         List<String> images = images(menu);
         assertTrue(images.containsAll(List.of("furniture/preview/dark_oak_fancy_long_table", "furniture/ui/recipe_on",
                 "item/dark_oak_log", "menu/icon/kokonut", "furniture/ui/button_50")));
         assertEquals(15, images.stream().filter("furniture/ui/recipe"::equals).count());
-        assertEquals(3, images.stream().filter("furniture/ui/slot"::equals).count(), "planks, logs, kokonut");
+        assertEquals(4, images.stream().filter("furniture/ui/slot"::equals).count(), "planks, logs, sap, kokonut");
+        assertTrue(images.contains("nexo/nm_dark_oak_sap"));
         assertFalse(images.contains("item/stick"));
         assertTrue(texts(menu).containsAll(List.of("짙은 참나무 고급 긴 탁자", "6", "2", "3")));
         assertFalse(texts(menu).contains("재료 부족"));
@@ -134,7 +135,7 @@ class FurnitureMenuTest {
         assertEquals(List.of(0x3F1515, 0xFF5555), colors(menu, "3"), "kokonut 2/3");
         click(menu, CRAFT[0], CRAFT[1]);
         assertEquals(List.of(), log.calls);
-        assertFalse(FurnitureMenu.affordable(Wood.OAK, Type.LONG_TABLE, new Stock(Map.of("oak_planks", 64, "stick", 64), -1)),
+        assertFalse(FurnitureMenu.affordable(Wood.OAK, Type.LONG_TABLE, new Stock(Map.of("oak_planks", 64, "stick", 64, "nexo/nm_oak_sap", 1), -1)),
                 "an unknown kokonut balance cannot pay");
     }
 
@@ -148,7 +149,7 @@ class FurnitureMenuTest {
         assertEquals(List.of(5, 5, 5, 5, 3, 3), List.of(Type.CHAIR.kokonut, Type.LONG_BENCH.kokonut, Type.BIG_CRATE.kokonut,
                 Type.MODERN_SHELVING.kokonut, Type.FANCY_BIG_TABLE.kokonut, Type.DESKTOP_CORNER.kokonut));
 
-        Stock four = new Stock(Map.of("oak_planks", 64, "stick", 64), 4);
+        Stock four = new Stock(Map.of("oak_planks", 64, "stick", 64, "nexo/nm_oak_sap", 1), 4);
         assertTrue(FurnitureMenu.affordable(Wood.OAK, Type.TABLE, four));
         assertFalse(FurnitureMenu.affordable(Wood.OAK, Type.CHAIR, four));
         Log log = new Log();
@@ -157,6 +158,33 @@ class FurnitureMenuTest {
         assertTrue(texts(menu).contains("재료 부족"));
         click(menu, CRAFT[0], CRAFT[1]);
         assertEquals(List.of(), log.calls);
+    }
+
+    @Test
+    void everyPieceCostsOneSapOfItsWood() {
+        for (Wood wood : Wood.values()) {
+            for (Type type : Type.values()) {
+                var saps = FurnitureCatalog.materials(wood, type).stream().filter(m -> !m.nexo().isEmpty()).toList();
+                boolean undecided = wood == Wood.BAMBOO || wood == Wood.CRIMSON || wood == Wood.WARPED;
+                assertEquals(undecided ? 0 : 1, saps.size(), wood + " " + type);
+                if (!undecided) {
+                    assertEquals(1, saps.getFirst().amount());
+                    assertEquals("nm_" + wood.key + "_sap", saps.getFirst().nexo().getFirst());
+                }
+            }
+        }
+        assertEquals(List.of("nm_spruce_sap", "pine_tar"), Wood.SPRUCE.sap, "the old tapper item still counts");
+        assertFalse(FurnitureMenu.affordable(Wood.OAK, Type.TABLE, new Stock(Map.of("oak_planks", 64, "stick", 64), 10)));
+    }
+
+    /** The menu counts what these two pieces need, so they must cover every ingredient of every piece. */
+    @Test
+    void theCountedPiecesCoverEveryIngredient() {
+        for (Wood wood : Wood.values()) {
+            var counted = new java.util.HashSet<String>();
+            for (Type type : List.of(Type.FANCY_CHAIR, Type.STOOL)) FurnitureCatalog.materials(wood, type).forEach(m -> counted.add(m.item()));
+            for (Type type : Type.values()) FurnitureCatalog.materials(wood, type).forEach(m -> assertTrue(counted.contains(m.item())));
+        }
     }
 
     @Test

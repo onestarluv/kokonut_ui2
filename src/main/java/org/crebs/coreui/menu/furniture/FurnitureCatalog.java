@@ -7,8 +7,8 @@ import java.util.List;
  * What the furniture workbench makes: 13 woods x 28 pieces of the TooManyFurniture set, registered in Nexo as
  * {@code tmf_<wood>_<type>} (see {@code D:/kokonut/tools/toomanyfurniture/tmf_convert.py}).
  * <p>Costs: every piece takes kokonut ({@link #KOKONUT_PLAIN}, or {@link #KOKONUT_USABLE} for pieces you can sit on
- * or store items in) plus planks, logs and sticks of its wood, more for larger and heavier pieces. The item amounts
- * are placeholders until the real balance is decided.</p>
+ * or store items in) plus planks, logs and sticks of its wood, more for larger and heavier pieces, and one sap of its
+ * wood from the tapper. The plank, log and stick amounts are placeholders until the real balance is decided.</p>
  */
 public final class FurnitureCatalog {
     /** Kokonut for decoration-only pieces (tables, desks) and for pieces with a function (seats, storage). */
@@ -23,23 +23,30 @@ public final class FurnitureCatalog {
 
     /** Vanilla wood families in the order of the wood slots (same order as tmf_convert.py WOOD_KO). */
     public enum Wood {
-        OAK("oak", "참나무", "oak_log", "원목"),
-        SPRUCE("spruce", "가문비나무", "spruce_log", "원목"),
-        BIRCH("birch", "자작나무", "birch_log", "원목"),
-        JUNGLE("jungle", "정글", "jungle_log", "원목"),
-        ACACIA("acacia", "아카시아", "acacia_log", "원목"),
-        DARK_OAK("dark_oak", "짙은 참나무", "dark_oak_log", "원목"),
-        MANGROVE("mangrove", "맹그로브", "mangrove_log", "원목"),
-        CHERRY("cherry", "벚나무", "cherry_log", "원목"),
-        PALE_OAK("pale_oak", "창백한 참나무", "pale_oak_log", "원목"),
-        POPLAR("poplar", "포플러나무", "poplar_log", "원목"),
+        OAK("oak", "참나무", "oak_log", "원목", "nm_oak_sap", "oak_resin"),
+        SPRUCE("spruce", "가문비나무", "spruce_log", "원목", "nm_spruce_sap", "pine_tar"),
+        BIRCH("birch", "자작나무", "birch_log", "원목", "nm_birch_sap"),
+        JUNGLE("jungle", "정글", "jungle_log", "원목", "nm_jungle_sap"),
+        ACACIA("acacia", "아카시아", "acacia_log", "원목", "nm_acacia_sap", "sap"),
+        DARK_OAK("dark_oak", "짙은 참나무", "dark_oak_log", "원목", "nm_dark_oak_sap"),
+        MANGROVE("mangrove", "맹그로브", "mangrove_log", "원목", "nm_mangrove_sap"),
+        CHERRY("cherry", "벚나무", "cherry_log", "원목", "nm_cherry_sap"),
+        PALE_OAK("pale_oak", "창백한 참나무", "pale_oak_log", "원목", "nm_pale_oak_sap"),
+        POPLAR("poplar", "포플러나무", "poplar_log", "원목", "nm_poplar_sap"),
         BAMBOO("bamboo", "대나무", "bamboo_block", "블록"),
         CRIMSON("crimson", "진홍빛", "crimson_stem", "자루"),
         WARPED("warped", "뒤틀린", "warped_stem", "자루");
 
         public final String key, label, log, logLabel;
+        /**
+         * Nexo ids that count as this wood's sap; the first is what the tapper gives now, the second is what it gave
+         * before. Empty = the piece costs no sap: bamboo, crimson and warped have no way to get one yet
+         * (core/plan/기획/artisan.md 2-2 leaves it open), so asking for it would make them impossible to craft.
+         */
+        public final List<String> sap;
 
-        Wood(String key, String label, String log, String logWord) {
+        Wood(String key, String label, String log, String logWord, String... sap) {
+            this.sap = List.of(sap);
             this.key = key;
             this.label = label;
             this.log = log;
@@ -98,8 +105,15 @@ public final class FurnitureCatalog {
         }
     }
 
-    /** One ingredient: vanilla item key, Korean name and how many are used. */
-    public record Material(String item, String name, int amount) {}
+    /**
+     * One ingredient: key ({@code oak_planks}, or {@code nexo/<id>} for the sap), Korean name and how many are used.
+     * {@code nexo} lists the Nexo ids that are accepted; empty for a plain vanilla item.
+     */
+    public record Material(String item, String name, int amount, List<String> nexo) {
+        Material(String item, String name, int amount) {
+            this(item, name, amount, List.of());
+        }
+    }
 
     /** "참나무 긴 탁자". */
     public static String name(Wood wood, Type type) {
@@ -116,12 +130,13 @@ public final class FurnitureCatalog {
         return wood.key + "_" + type.key;
     }
 
-    /** Item ingredients in display order (planks, then logs, then sticks); kokonut is charged on top. */
+    /** Item ingredients in display order (planks, logs, sticks, sap); kokonut is charged on top. */
     public static List<Material> materials(Wood wood, Type type) {
-        List<Material> list = new ArrayList<>(3);
+        List<Material> list = new ArrayList<>(4);
         list.add(new Material(wood.planks(), wood.label + " 판자", type.planks));
         if (type.logs > 0) list.add(new Material(wood.log, wood.logLabel, type.logs));
         if (type.sticks > 0) list.add(new Material(STICK, "막대기", type.sticks));
+        if (!wood.sap.isEmpty()) list.add(new Material("nexo/" + wood.sap.getFirst(), wood.label + " 수액", 1, wood.sap));
         return list;
     }
 }

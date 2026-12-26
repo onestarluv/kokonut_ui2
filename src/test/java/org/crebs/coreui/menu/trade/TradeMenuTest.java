@@ -60,7 +60,7 @@ class TradeMenuTest {
     }
 
     private static Ship open(int number, int placed) {
-        return new Ship(number, State.OPEN, IntStream.range(0, 4).mapToObj(i -> new Goods("nexo/corn", "옥수수", 30, i < placed)).toList(), 0, 0);
+        return new Ship(number, State.OPEN, IntStream.range(0, 4).mapToObj(i -> TradeBoard.goods("corn", "옥수수", 30, i < placed)).toList(), 0, 0);
     }
 
     private static TradeBoard board(int placed, long rerollLeft, int slots, int wait, int amount) {
@@ -83,7 +83,7 @@ class TradeMenuTest {
         assertEquals(List.of("page REROLL", "page UPGRADE", "close", "claim 3", "upgrade SLOTS"), clicks(TradeBoard.sample(), RICH, Page.LIST));
         assertEquals(List.of("page REROLL", "page UPGRADE", "close", "claim 3"), clicks(TradeBoard.sample(), new Wallet(249_999, 0, 0), Page.LIST));
         List<String> texts = texts(TradeMenu.build(GLYPHS, TradeBoard.sample(), RICH, Page.LIST, new Log()));
-        assertTrue(texts.containsAll(List.of("1번 배", "2/4", "4/4", "고등어", "6개", "18시간 43분", "3골드 받기", "₩3", "잠김", "$250,000", "$500,000")), texts.toString());
+        assertTrue(texts.containsAll(List.of("1번 배", "2/4", "4/4", "고등어", "28개", "장인 3개", "18시간 43분", "3골드 받기", "₩3", "잠김", "$250,000", "$500,000")), texts.toString());
         assertEquals(1, texts.stream().filter("칸 열기"::equals).count());
     }
 
@@ -113,6 +113,34 @@ class TradeMenuTest {
         assertEquals(List.of("page LIST", "page REROLL", "close"), clicks(board(0, 0, 3, 5, 3), RICH, Page.UPGRADE), "all at the last level");
     }
 
+    /** The prices Kokonut-Contents charges are the ones shown. */
+    @Test
+    void theShownNumbersAreTheChargedOnes() {
+        var core = kr.gomsv.kokonutCore.api.trade.TradeService.Upgrade.values();
+        assertEquals(core.length, Upgrade.values().length);
+        for (Upgrade shown : Upgrade.values()) {
+            var charged = kr.gomsv.kokonutCore.api.trade.TradeService.Upgrade.valueOf(shown.name());
+            assertEquals(charged.max(), shown.max());
+            for (int level = 0; level < shown.max(); level++) assertEquals(charged.silver(level), shown.cost(level));
+        }
+        assertEquals(kr.gomsv.kokonutCore.api.trade.TradeService.REROLL_SILVER, TradeBoard.REROLL_COST);
+        assertEquals(kr.gomsv.kokonutCore.api.trade.TradeService.REWARD_GOLD, TradeBoard.REWARD_GOLD);
+        assertEquals(kr.gomsv.kokonutCore.api.trade.TradeService.GOODS, TradeBoard.GOODS);
+    }
+
+    /** Every goods picture exists in the bundled tables. */
+    @Test
+    void everyGoodHasAPicture() {
+        for (String id : TradeBoard.ICONS) {
+            boolean found = false;
+            for (String name : List.of("bundled-glyphs", "bundled-nexo-items", "bundled-vanilla-items")) {
+                var y = YamlConfiguration.loadConfiguration(new File("src/main/resources/" + name + ".yml"));
+                found |= y.contains("glyphs." + id) || y.contains("vanilla." + id);
+            }
+            assertTrue(found, id);
+        }
+    }
+
     @Test
     void timeAndGauge() {
         assertEquals(List.of("0분", "1분", "1시간 0분", "24시간 0분"), List.of(TradeBoard.time(0), TradeBoard.time(1), TradeBoard.time(3600), TradeBoard.time(86400)));
@@ -125,7 +153,7 @@ class TradeMenuTest {
     @Test
     void everythingSitsWhereItCanBeDrawn() throws Exception {
         Map<String, YamlConfiguration> packs = new HashMap<>();
-        for (String name : List.of("bundled-glyphs", "bundled-nexo-items", "bundled-dex-fish"))
+        for (String name : List.of("bundled-glyphs", "bundled-nexo-items", "bundled-dex-fish", "bundled-vanilla-items"))
             packs.put(name, YamlConfiguration.loadConfiguration(new File("src/main/resources/" + name + ".yml")));
         for (TradeBoard board : List.of(TradeBoard.sample(), board(0, 0, 3, 0, 0), board(0, 86_000, 3, 5, 3))) for (Page page : Page.values()) {
             CoreMenu menu = TradeMenu.build(GLYPHS, board, new Wallet(12_345_678, 1_234, 0), page, new Log());
@@ -147,7 +175,7 @@ class TradeMenuTest {
                 var entry = packs.values().stream().map(y -> y.getConfigurationSection((y.contains("vanilla") ? "vanilla." : "glyphs.") + id)).filter(java.util.Objects::nonNull).findFirst()
                         .orElseThrow(() -> new AssertionError(id + " is not registered"));
                 int offset = e.bounds().y() % 9;
-                assertTrue(!entry.contains("offsets") || TradeBoard.CROP_ICONS.contains(id) || entry.getIntegerList("offsets").contains(offset), id + " at y " + e.bounds().y());
+                assertTrue(!entry.contains("offsets") || TradeBoard.ICONS.contains(id) || entry.getIntegerList("offsets").contains(offset), id + " at y " + e.bounds().y());
                 File png = new File("src/main/resources/bundled-glyphs/" + id + ".png");
                 if (!png.isFile() || id.startsWith("skin/one")) continue;
                 int bottom = e.bounds().y() + javax.imageio.ImageIO.read(png).getHeight();

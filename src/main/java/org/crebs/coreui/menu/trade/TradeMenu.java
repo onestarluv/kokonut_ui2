@@ -30,8 +30,8 @@ import static org.crebs.coreui.menu.book.BookCanvas.*;
  * The trade screens ({@code /coreui trade [list|reroll|upgrade] [player]}, opened by the trade NPC): a row per ship with
  * its four goods and what it is at (reward, time left, 3골드 받기, price of a locked one), the reroll and the upgrades.
  * <p>
- * The board is {@link TradeBoard#sample()} for now, and no button moves money or items: they answer that trade is not
- * open yet. Balances are Core's display snapshot. Pictures: {@code tools/trade_art.py}.
+ * What it shows and does comes from Kokonut-Contents ({@code menu/kokonut/CoreTrade}). Balances are Core's display
+ * snapshot. Pictures: {@code tools/trade_art.py}.
  */
 public final class TradeMenu {
     static final String ID = "kokonut-trade";
@@ -74,23 +74,20 @@ public final class TradeMenu {
         var g = coreUi.getGlyphs().all();
         if (!Skin.ready(g, Skin.Field.ONE) || !g.containsKey("trade/row_0")) return false;
         player.playSound(player, Sound.ITEM_BOOK_PAGE_TURN, SoundCategory.NEUTRAL, 0.7f, 1f);
-        show(coreUi, player, page);
+        if (!coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
+            Messages.send(player, "지금은 무역을 할 수 없습니다.");
+            return true;
+        }
+        try {
+            org.crebs.coreui.menu.kokonut.CoreTrade.open(coreUi, player, page);
+        } catch (LinkageError olderCore) {
+            Messages.send(player, "지금은 무역을 할 수 없습니다.");
+        }
         return true;
     }
 
-    private static void show(CoreUi coreUi, Player player, Page page) {
-        if (!player.isOnline()) return;
-        coreUi.open(player, build(coreUi.getGlyphs().all(), TradeBoard.sample(), wallet(coreUi, player), page, new Actions() {
-            public void page(Player p, Page next) { show(coreUi, p, next); }
-            public void claim(Player p, int ship) { notYet(p); }
-            public void reroll(Player p) { notYet(p); }
-            public void upgrade(Player p, Upgrade upgrade) { notYet(p); }
-            public void close(Player p) { coreUi.close(p); }
-            private void notYet(Player p) {
-                coreUi.close(p);
-                Messages.send(p, "무역은 아직 준비 중입니다.");
-            }
-        }));
+    public static void show(CoreUi coreUi, Player player, TradeBoard board, Page page, Actions actions) {
+        coreUi.open(player, build(coreUi.getGlyphs().all(), board, wallet(coreUi, player), page, actions));
     }
 
     private static Wallet wallet(CoreUi coreUi, Player player) {
@@ -176,9 +173,12 @@ public final class TradeMenu {
             int x = GOODS_X + i * GOODS_STEP;
             c.image("dex/ui/slot_normal", x, y + 10);
             c.image(c.g.containsKey(goods.icon()) ? goods.icon() : "menu/ui/unknown_item", x + 2, y + 12, away ? AWAY : null);
-            c.fitted(goods.name(), x + 24, y + (details ? 7 : 16), NAME_W, away ? DIM : INK);
-            if (!details) continue;
-            c.text(goods.amount() + "개", x + 24, y + 22, DIM);
+            c.fitted(goods.name(), x + 24, y + (details || goods.artisan() ? 7 : 16), NAME_W, away ? DIM : INK);
+            if (!details) {
+                if (goods.artisan()) c.text("장인", x + 24, y + 22, DIM);
+                continue;
+            }
+            c.text((goods.artisan() ? "장인 " : "") + goods.amount() + "개", x + 24, y + 22, DIM);
             if (goods.placed()) c.image("skill/ui/check", x + 14, y + 25);
         }
     }

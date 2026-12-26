@@ -3,11 +3,9 @@ package org.crebs.coreui.menu.furniture;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
 import org.crebs.coreui.glyph.Glyph;
@@ -36,7 +34,7 @@ import static org.crebs.coreui.menu.vanilla.VanillaCanvas.LABEL;
  *       in each slot (red when the player has too few) and the 제작 button.</li>
  * </ul>
  * 제작 is real: {@code FurnitureCrafts} takes the kokonut through Kokonut-Core, the wood from the inventory and
- * gives the piece as its Nexo item. Only plain items count as ingredients (no custom name, enchantments, ...).
+ * gives the piece as its Nexo item. Wood must be plain items (no custom name, enchantments, ...), sap its Nexo item.
  * <p>Furniture pictures ({@code furniture/icon|preview/...}, tools/furniture_icons.py) and vanilla item icons have
  * one font provider each, so they sit at y % 9 == 2. The panel ({@code tools/dex_glyphs.py}) already contains the
  * wood slots, the recipe area, the scroll track and the preview well; coordinates here must match it.</p>
@@ -117,21 +115,25 @@ public final class FurnitureMenu {
         }
     }
 
-    /** Counts the wood's plain ingredients in the storage slots and reads the kokonut balance from Core's snapshot. */
+    /** Counts the wood's ingredients in the storage slots and reads the kokonut balance from Core's snapshot. */
     private static Stock stock(CoreUi coreUi, Player player, Wood wood) {
         Map<String, Integer> items = new HashMap<>();
-        for (String key : List.of(wood.planks(), wood.log, FurnitureCatalog.STICK)) {
-            Material material = Material.matchMaterial(key);
-            int amount = 0;
-            if (material != null) {
-                ItemStack plain = new ItemStack(material);
-                for (ItemStack item : player.getInventory().getStorageContents()) {
-                    if (item != null && item.isSimilar(plain)) amount += item.getAmount();
-                }
+        // Every ingredient some piece of this wood uses: a piece with logs and one with sticks cover them all.
+        for (Type type : List.of(Type.FANCY_CHAIR, Type.STOOL)) {
+            for (FurnitureCatalog.Material m : FurnitureCatalog.materials(wood, type)) {
+                items.computeIfAbsent(m.item(), key -> count(player, m));
             }
-            items.put(key, amount);
         }
         return new Stock(items, kokonut(coreUi, player));
+    }
+
+    /** Zero with an older Core: then nothing can be crafted anyway. */
+    private static int count(Player player, FurnitureCatalog.Material material) {
+        try {
+            return org.crebs.coreui.menu.kokonut.FurnitureCrafts.held(player.getInventory(), material);
+        } catch (LinkageError olderCore) {
+            return 0;
+        }
     }
 
     private static long kokonut(CoreUi coreUi, Player player) {

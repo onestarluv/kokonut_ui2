@@ -8,7 +8,8 @@ Nexo 팩 안의 텍스처를 폰트가 바로 가리킨다 (CoreUi 팩은 Nexo �
 layer0 하나짜리 모델. 텍스처는 정사각형이고 애니메이션(.mcmeta)이 없어야 한다. 3D 모델·블록·가구는 빠지고,
 화면에서는 바닐라 재료 아이콘이나 "?" 로 그린다.
 
-실행:  py tools/nexo_item_icons.py [Nexo 폴더]      # 기본 D:/egoverse/home1/plugins/Nexo
+실행:  py tools/nexo_item_icons.py [Nexo 폴더] [아직 서버에 없는 nexo-pack 폴더...]      # 기본 D:/egoverse/home1/plugins/Nexo
+       (뒤 폴더의 아이템·그림이 앞 폴더 것보다 우선한다)
 결과:  src/main/resources/bundled-nexo-items.yml        (Nexo 아이템·텍스처를 바꾸면 다시 돌리고 플러그인을 다시 빌드)
 """
 import json
@@ -29,9 +30,15 @@ def split(ref):
     return ns, path
 
 
+def find(assets, *parts):
+    """The file in the last pack that has it (assets = list of pack/assets folders), else a missing path."""
+    files = [os.path.join(root, *parts) for root in reversed(assets)]
+    return next((f for f in files if os.path.isfile(f)), files[0])
+
+
 def texture_file(assets, ref):
     ns, path = split(ref)
-    return os.path.join(assets, ns, "textures", path + ".png")
+    return find(assets, ns, "textures", path + ".png")
 
 
 def flat_texture(assets, item):
@@ -53,7 +60,7 @@ def flat_texture(assets, item):
     item_model = (item.get("Components") or {}).get("item_model")
     if item_model:
         ns, path = split(str(item_model))
-        file = os.path.join(assets, ns, "items", path + ".json")
+        file = find(assets, ns, "items", path + ".json")
         if os.path.isfile(file):
             with open(file, encoding="utf-8") as f:
                 gui = gui_model(json.load(f).get("model"))
@@ -85,7 +92,7 @@ def flat_model(assets, model, depth=0):
     if depth > 8:
         return False
     ns, path = split(model)
-    file = os.path.join(assets, ns, "models", path + ".json")
+    file = find(assets, ns, "models", path + ".json")
     if not os.path.isfile(file):
         return False
     with open(file, encoding="utf-8") as f:
@@ -99,7 +106,7 @@ def model_texture(assets, model, depth=0):
     if depth > 8:
         return None
     ns, path = split(model)
-    file = os.path.join(assets, ns, "models", path + ".json")
+    file = find(assets, ns, "models", path + ".json")
     if not os.path.isfile(file):
         return None
     with open(file, encoding="utf-8") as f:
@@ -139,10 +146,10 @@ def advance(assets, ref):
 
 
 def main():
-    nexo = sys.argv[1] if len(sys.argv) > 1 else "D:/egoverse/home1/plugins/Nexo"
-    assets = os.path.join(nexo, "pack", "assets")
+    packs = sys.argv[1:] or ["D:/egoverse/home1/plugins/Nexo"]
+    assets = [os.path.join(pack, "pack", "assets") for pack in packs]
     found, skipped = {}, 0
-    for base, _, files in os.walk(os.path.join(nexo, "items")):
+    for base, _, files in (entry for pack in packs for entry in os.walk(os.path.join(pack, "items"))):
         for fn in sorted(files):
             if not fn.endswith((".yml", ".yaml")):
                 continue

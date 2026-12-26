@@ -482,7 +482,7 @@ public class MenuPreview {
         var types = org.crebs.coreui.menu.furniture.FurnitureCatalog.Type.values();
         List<Frame> frames = List.of(
                 new Frame("start", woods[0], null, 0, Map.of(), 12),
-                new Frame("ready", woods[1], types[9], 0, Map.of("spruce_planks", 32, "stick", 16), 12),
+                new Frame("ready", woods[1], types[9], 0, Map.of("spruce_planks", 32, "stick", 16, "nexo/nm_spruce_sap", 3), 12),
                 new Frame("short", woods[8], types[20], 3, Map.of("pale_oak_planks", 10, "pale_oak_log", 1), 1));
         for (Frame f : frames) {
             CoreMenu m = org.crebs.coreui.menu.furniture.FurnitureMenu.build(glyphs,
@@ -1148,6 +1148,7 @@ public class MenuPreview {
             var entry = client.getEntry("assets/" + t[0] + "/textures/" + t[1]);
             if (entry == null) {  // Nexo item icons (bundled-nexo-items.yml) point at the Nexo pack, not the client
                 Path nexo = Path.of(System.getProperty("nexoPack", "D:/egoverse/home1/plugins/Nexo/pack"), "assets", t[0], "textures", t[1]);
+                if (!Files.exists(nexo)) nexo = Path.of("../Kokonut_Contents/nexo-pack/pack", "assets", t[0], "textures", t[1]);  // not deployed yet
                 if (Files.exists(nexo)) {
                     BufferedImage img = ImageIO.read(nexo.toFile());
                     return img.getSubimage(0, 0, img.getWidth(), img.getWidth());

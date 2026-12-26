@@ -57,7 +57,7 @@ public final class VanillaCanvas {
 
     /** Vanilla item icon (one font provider: y % 9 == 2), or the "?" icon when there is none. */
     public void item(String key, int x, int y) {
-        Glyph icon = g.get("item/" + key);
+        Glyph icon = g.get(key.startsWith("nexo/") ? key : "item/" + key);
         if (icon != null && !icon.supportsOffset(Math.floorMod(y, 9))) icon = null;
         image(icon == null ? "menu/ui/unknown_item" : icon.id(), x, y);
     }
