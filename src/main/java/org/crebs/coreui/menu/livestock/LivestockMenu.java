@@ -252,9 +252,7 @@ public final class LivestockMenu {
         if (animals.isEmpty()) {
             c.text("등록한 가축이 없습니다.", 8, 97, LABEL);
             c.text("포획망에서 푼 가축을 빈손 Shift+우클릭해 등록하세요.", 8, 114, HINT);
-        } else if (chosen == null) {
-            c.text("가축을 고르면 자세히 볼 수 있습니다.", 8, 97, HINT);
-        } else {
+        } else if (chosen != null) {
             String day = DAY.format(Instant.ofEpochMilli(chosen.registeredAt())) + " 등록";
             c.right(day, WIDTH - 8, 97, HINT);
             c.fitted(chosen.name(), 8, 97, WIDTH - 24 - c.width(day), LABEL);
