@@ -59,8 +59,12 @@ public record TradeBoard(List<Ship> ships, long rerollLeft, int slots, int speed
         LOCKED
     }
 
-    /** @param left seconds until the reward, of {@code total} (WAITING only) */
-    public record Ship(int number, State state, List<Goods> goods, long left, long total) {
+    /**
+     * @param left seconds until the reward, of {@code total} (WAITING only)
+     * @param gold the reward, with the village tech's bonus settled at departure
+     */
+    public record Ship(int number, State state, List<Goods> goods, long left, long total, int gold) {
+        public Ship(int number, State state, List<Goods> goods, long left, long total) { this(number, state, goods, left, total, REWARD_GOLD); }
         public Ship { goods = List.copyOf(goods); }
         public static Ship locked(int number) { return new Ship(number, State.LOCKED, List.of(), 0, 0); }
         public int placed() { return (int) goods.stream().filter(Goods::placed).count(); }
