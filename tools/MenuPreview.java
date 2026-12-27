@@ -56,6 +56,10 @@ public class MenuPreview {
             smithy(glyphs, out.replace("shop-preview", "smithy-preview"), hotspots);
             return;
         }
+        if (List.of(args).contains("village")) {  // only the village: village-preview-*.png
+            village(glyphs, out.replace("shop-preview", "village-preview"), hotspots);
+            return;
+        }
         if (List.of(args).contains("main")) {  // only the main menu: main-preview-*.png
             mainMenu(glyphs, out.replace("shop-preview", "main-preview"), hotspots);
             return;
@@ -811,6 +815,8 @@ public class MenuPreview {
         java.util.UUID owner = (java.util.UUID) ownerField.get(null);
         Constructor<?> newState = vState.getDeclaredConstructor(vView, String.class, String.class, String.class, int.class);
         newState.setAccessible(true);
+        Constructor<?> asked = vState.getDeclaredConstructor(vView, String.class, String.class, String.class, int.class, long.class, java.util.UUID.class);
+        asked.setAccessible(true);
         Method build = vMenu.getDeclaredMethod("build", Map.class, vOverview, java.util.UUID.class, vState, vActions);
         build.setAccessible(true);
         Object noop = Proxy.newProxyInstance(vMenu.getClassLoader(), new Class<?>[]{vActions}, (p, m, a) -> null);
@@ -819,6 +825,9 @@ public class MenuPreview {
                 {"village-members", true, newState.newInstance(Enum.valueOf((Class) vView, "MEMBERS"), new java.util.UUID(0, 3).toString(), "kick", null, 0)},
                 {"village-icon", true, newState.newInstance(Enum.valueOf((Class) vView, "ICON"), null, null, "cherry_sapling", 0)},
                 {"village-none", false, newState.newInstance(Enum.valueOf((Class) vView, "NONE"), null, null, null, 0)},
+                {"village-fund", true, asked.newInstance(Enum.valueOf((Class) vView, "FUND"), null, "donate", null, 0, 120_000L, null)},
+                {"village-tech", true, asked.newInstance(Enum.valueOf((Class) vView, "TECH"), "workshop", "invest", null, 0, 2L, null)},
+                {"village-tech-closed", true, asked.newInstance(Enum.valueOf((Class) vView, "TECH"), "feast", "buy", null, 0, 2L, null)},
                 {"village-settings", true, newState.newInstance(Enum.valueOf((Class) vView, "SETTINGS"), null, null, null, 0)},
         };
         for (Object[] f : frames) {
