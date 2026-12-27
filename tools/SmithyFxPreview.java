@@ -36,6 +36,9 @@ import static org.lwjgl.opengl.GL33C.*;
  *
  * pets &lt;client jar&gt; &lt;output folder&gt;: every pet of the server as on the stage and as an icon, pets.gif and pets.png.
  *
+ * gui &lt;old resource-pack folder&gt;: compiles the rectangle shader (gui) of every overlay and draws it: the grey bar beside chat
+ *     messages must vanish at every GUI scale, chat size, line spacing and opacity, everything else must stay as with the old shader.
+ *
  * Class path: as for MenuPreview, and the client's lwjgl, lwjgl-glfw, lwjgl-opengl and lwjgl-shaderc jars with their natives.
  */
 public class SmithyFxPreview {
@@ -65,6 +68,7 @@ public class SmithyFxPreview {
         for (int i = 0; i < 3; i++) blocks[i] = glGenBuffers();
         boolean ok = true;
         if (args[0].equals("check")) ok = check(Path.of(args[1]), Path.of(args[2]), args.length > 3 ? args[3] : null);
+        else if (args[0].equals("gui")) ok = gui(Path.of(args[1]));
         else if (args[0].equals("wear")) wear(args[1], Path.of(args[2]), Arrays.asList(args).subList(3, args.length));
         else if (args[0].equals("pets")) pets(args[1], Path.of(args[2]));
         else play(args[1], Path.of(args[2]), Arrays.asList(args).subList(3, args.length));
@@ -199,6 +203,120 @@ public class SmithyFxPreview {
         }
         System.out.println(ok ? "ALL GOOD" : "PROBLEMS, see above");
         return ok;
+    }
+
+    // ---- rectangles
+
+    static boolean gui(Path oldPack) throws Exception {
+        boolean ok = true;
+        for (String overlay : new String[]{"coreui_1_21_11", "coreui_26_1", "coreui_26_2", "coreui_26_3"}) {
+            String base = overlay + "/assets/minecraft/shaders/core/gui";
+            String vsh = Files.readString(PACK.resolve(base + ".vsh")), fsh = Files.readString(PACK.resolve(base + ".fsh"));
+            // The newest one is written for Vulkan; OpenGL calls the vertex number by another name.
+            String index = "gl_VertexIndex";
+            int now = program(vsh.replace(index, "gl_VertexID"), fsh, overlay, false);
+            int was = program(Files.readString(oldPack.resolve(base + ".vsh")).replace(index, "gl_VertexID"),
+                    Files.readString(oldPack.resolve(base + ".fsh")), "old " + overlay, false);
+            if (now < 0 || was < 0) { ok = false; continue; }
+            if (vsh.contains(index)) {
+                String a = vulkan(vsh, true), b = vulkan(fsh, false);
+                System.out.println(overlay + " Vulkan: " + (a == null && b == null ? "compiles" : a + " " + b));
+                ok &= a == null && b == null;
+            }
+            int hidden = 0, covered = 0, kept = 0, wrong = 0, w = 400, h = 240;
+            for (int zoom = 1; zoom <= 4; zoom++) {
+                int target = target(w * zoom, h * zoom);
+                for (float size : new float[]{0.5f, 0.75f, 0.9f, 1}) for (int line : new int[]{9, 13, 18}) for (int alpha : new int[]{255, 140, 51, 26}) {
+                    List<Box> chat = new ArrayList<>(), tagged = new ArrayList<>();
+                    int bottom = (int) Math.floor((h - 40) / size);
+                    for (int i = 3; i >= 0; i--) {
+                        float y1 = (bottom - i * line) * size, y0 = y1 - line * size;
+                        for (List<Box> to : List.of(chat, tagged)) {
+                            to.add(new Box(0, y0, 300 * size, y1, alpha / 2 << 24));
+                            to.add(new Box(0, y0, 2 * size, y1, alpha << 24 | 0x8FD3FF));
+                        }
+                        tagged.add(new Box(0, y0, 2 * size, y1, alpha << 24 | 0xD0D0D0));
+                    }
+                    byte[] clean = shot(now, chat, target, w, h, zoom);
+                    if (Arrays.equals(clean, shot(now, tagged, target, w, h, zoom))) hidden++; else { wrong++; System.out.println("bar left: " + zoom + " " + size + " " + line + " " + alpha); }
+                    if (!Arrays.equals(clean, shot(was, tagged, target, w, h, zoom))) covered++;
+                }
+                // The same grey elsewhere or in another shape, and its neighbours in the same place.
+                float[][] others = {{5, 60, 7, 69}, {1, 60, 3, 69}, {398, 60, 400, 69}, {0, 60, 4, 69}, {0, 60, 100, 69}, {0, 60, 2, 62}, {0, 60, 2, 100}, {0, 60, 400, 61}};
+                for (float[] o : others) if (visible(now, new Box(o[0], o[1], o[2], o[3], 0xFFD0D0D0), target, w, h, zoom)) kept++; else { wrong++; System.out.println("lost " + Arrays.toString(o) + " at " + zoom); }
+                for (int c : new int[]{0xFFD1D0D0, 0xFFD0CFD0, 0xFFD0D0D1, 0xFF606060, 0xFFFF5555, 0xFFFFFFFF, 0xFF8FD3FF})
+                    if (visible(now, new Box(0, 60, 2, 69, c), target, w, h, zoom)) kept++; else { wrong++; System.out.println("lost colour " + Integer.toHexString(c)); }
+            }
+            // Random rectangles, and the white dialog frames the shader has always hidden.
+            Random r = new Random(5);
+            int target = target(1000 * 2, 400 * 2), different = 0;
+            for (int round = 0; round < 60; round++) {
+                List<Box> quads = new ArrayList<>();
+                for (int i = 0; i < 40; i++) {
+                    float x = r.nextInt(5) == 0 ? 0 : r.nextInt(900), y = r.nextInt(380), dx = 1 + r.nextInt(r.nextBoolean() ? 6 : 300), dy = 1 + r.nextInt(r.nextBoolean() ? 20 : 200);
+                    int c = r.nextInt();
+                    if (i % 8 == 0) { dx = 511; dy = 1; x = 244.5f + r.nextInt(10); c = -1; }
+                    if (i % 8 == 1) { dx = 1; dy = 6 + 9 * (4 + r.nextInt(20)); x = r.nextBoolean() ? 244.5f : 754.5f; c = -1; }
+                    quads.add(new Box(x, y, x + dx, y + dy, c));
+                }
+                if (!Arrays.equals(shot(was, quads, target, 1000, 400, 2), shot(now, quads, target, 1000, 400, 2))) different++;
+            }
+            ok &= wrong == 0 && different == 0 && covered == hidden;
+            System.out.println(overlay + ": grey bar gone in " + hidden + " chats (old shader showed it in " + covered + "), " + kept
+                    + " other rectangles kept, " + wrong + " wrong, " + different + " of 60 random pictures differ from the old shader");
+        }
+        System.out.println(ok ? "ALL GOOD" : "PROBLEMS, see above");
+        return ok;
+    }
+
+    record Box(float x0, float y0, float x1, float y1, int argb) { }
+
+    static boolean visible(int program, Box box, int target, int w, int h, int zoom) {
+        return !Arrays.equals(shot(program, List.of(), target, w, h, zoom), shot(program, List.of(box), target, w, h, zoom));
+    }
+
+    /** Draws like the client's GUI: four numbered corners a rectangle (top left, bottom left, bottom right, top right), two triangles. */
+    static byte[] shot(int program, List<Box> boxes, int target, int w, int h, int zoom) {
+        glBindFramebuffer(GL_FRAMEBUFFER, target);
+        glViewport(0, 0, w * zoom, h * zoom);
+        glClearColor(0.35f, 0.55f, 0.35f, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        Map<String, float[]> values = Map.of("ModelViewMat", IDENTITY, "TextureMat", IDENTITY, "ColorModulator", new float[]{1, 1, 1, 1},
+                "ProjMat", new float[]{2f / w, 0, 0, 0, 0, -2f / h, 0, 0, 0, 0, -0.001f, 0, -1, 1, 0, 1});
+        ByteBuffer[] contents = {BufferUtils.createByteBuffer(256), BufferUtils.createByteBuffer(256)};
+        for (int[] member : LAYOUTS.computeIfAbsent(program, SmithyFxPreview::layout)) {
+            float[] value = values.get(MEMBERS[member[0]]);
+            for (int i = 0; i < value.length; i++) contents[member[1]].putFloat(member[2] + i * 4, value[i]);
+        }
+        for (int i = 0; i < 2; i++) {
+            glBindBuffer(GL_UNIFORM_BUFFER, blocks[i]);
+            glBufferData(GL_UNIFORM_BUFFER, contents[i], GL_STREAM_DRAW);
+            glBindBufferBase(GL_UNIFORM_BUFFER, i, blocks[i]);
+        }
+        ByteBuffer data = BufferUtils.createByteBuffer(Math.max(1, boxes.size()) * 96);
+        int[] order = new int[boxes.size() * 6];
+        for (int i = 0; i < boxes.size(); i++) {
+            Box b = boxes.get(i);
+            for (float[] c : new float[][]{{b.x0, b.y0}, {b.x0, b.y1}, {b.x1, b.y1}, {b.x1, b.y0}})
+                data.putFloat(c[0]).putFloat(c[1]).putFloat(0).put((byte) (b.argb >> 16)).put((byte) (b.argb >> 8)).put((byte) b.argb)
+                        .put((byte) (b.argb >>> 24)).putFloat(0).putFloat(0);
+            for (int k = 0; k < 6; k++) order[i * 6 + k] = i * 4 + new int[]{0, 1, 2, 2, 3, 0}[k];
+        }
+        glBindBuffer(GL_ARRAY_BUFFER, vbo);
+        glBufferData(GL_ARRAY_BUFFER, data.flip(), GL_STREAM_DRAW);
+        int indices = glGenBuffers();
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indices);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, order, GL_STREAM_DRAW);
+        glUseProgram(program);
+        glEnable(GL_BLEND);
+        glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        glDrawElements(GL_TRIANGLES, order.length, GL_UNSIGNED_INT, 0);
+        glDeleteBuffers(indices);
+        ByteBuffer pixels = BufferUtils.createByteBuffer(w * zoom * h * zoom * 4);
+        glReadPixels(0, 0, w * zoom, h * zoom, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+        byte[] out = new byte[pixels.capacity()];
+        pixels.get(out);
+        return out;
     }
 
     /** Random glyphs of every kind the old shader knows, at random times: both programs must draw the same picture. */

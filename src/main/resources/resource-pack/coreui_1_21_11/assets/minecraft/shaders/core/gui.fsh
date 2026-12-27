@@ -27,7 +27,12 @@ void main() {
     && abs(rowCount - round(rowCount)) < 0.01
     && (abs(quadOrigin.x - (screenCenter - 255.5)) < 20.0
     || abs(quadOrigin.x - (screenCenter + 254.5)) < 20.0);
-    if (vertexColor.a == 0.0 || (white && (horizontal || vertical))) discard;
+    // The grey bar the client paints beside server messages (GuiMessageTag) covers the coloured bar of the chat panels: at the
+    // left edge of the screen, 2 px wide and one line (9 to 18 px) high, both times the chat size. Nothing else has this colour.
+    float chatSize = quadSize.x * 0.5;
+    bool chatTag = all(lessThan(abs(vertexColor.rgb - 208.0 / 255.0), vec3(0.001))) && abs(quadOrigin.x) < 0.05
+            && chatSize > 0.0 && chatSize < 1.01 && quadSize.y > chatSize * 8.9 && quadSize.y < chatSize * 18.1;
+    if (vertexColor.a == 0.0 || chatTag || (white && (horizontal || vertical))) discard;
     fragColor = vertexColor * ColorModulator;
 }
 
