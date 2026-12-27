@@ -34,7 +34,7 @@ class PlayerSavesTest {
         }
     }
 
-    private static final String STORED = "sell_price=0,health_bar=0";
+    private static final String STORED = "sell_price=0,mob_health_bar=0";
     private final UUID id = UUID.randomUUID();
     private final Db db = new Db();
     private final Set<UUID> late = ConcurrentHashMap.newKeySet();
@@ -64,12 +64,24 @@ class PlayerSavesTest {
     }
 
     @Test
+    void oldHealthBarSettingBecomesBoth() {
+        for (boolean on : new boolean[]{true, false}) {
+            var both = Map.of(Setting.MOB_HEALTH_BAR, on, Setting.PLAYER_HEALTH_BAR, on);
+            assertEquals(both, PlayerSettings.parse("health_bar=" + (on ? 1 : 0)));
+            assertEquals(both, PlayerSettings.parse(PlayerSettings.format(both)));
+        }
+        assertEquals(Map.of(Setting.MOB_HEALTH_BAR, true, Setting.PLAYER_HEALTH_BAR, false),
+                PlayerSettings.parse("mob_health_bar=1,health_bar=0"), "the new value wins");
+        assertEquals(Map.of(Setting.MOB_HEALTH_BAR, false), PlayerSettings.parse("mob_health_bar=0"), "one alone leaves the other at its default");
+    }
+
+    @Test
     void savesOnTopOfWhatWasStored() throws Exception {
         db.rows.put(id, STORED);
         saves.login(id);
         assertEquals(false, saves.get(id).get(Setting.SELL_PRICE));
         set(Setting.SKILL_HUD, false);
-        await(() -> "sell_price=0,health_bar=0,skill_hud=0".equals(db.rows.get(id)));
+        await(() -> "sell_price=0,mob_health_bar=0,skill_hud=0".equals(db.rows.get(id)));
     }
 
     @Test
@@ -83,7 +95,7 @@ class PlayerSavesTest {
         Thread.sleep(60);
         assertEquals(STORED, db.rows.get(id));
         db.down = false;
-        await(() -> "sell_price=0,health_bar=0,skill_hud=0".equals(db.rows.get(id)));
+        await(() -> "sell_price=0,mob_health_bar=0,skill_hud=0".equals(db.rows.get(id)));
         assertEquals(false, saves.get(id).get(Setting.SELL_PRICE));
         await(() -> late.contains(id));
     }
@@ -95,7 +107,7 @@ class PlayerSavesTest {
         saves.login(id);
         saves.forget(id);
         set(Setting.SKILL_HUD, false);
-        await(() -> "sell_price=0,health_bar=0,skill_hud=0".equals(db.rows.get(id)));
+        await(() -> "sell_price=0,mob_health_bar=0,skill_hud=0".equals(db.rows.get(id)));
     }
 
     @Test
@@ -108,7 +120,7 @@ class PlayerSavesTest {
         await(() -> db.loads == 1);
         db.down = false;
         saves.forget(id);
-        await(() -> "sell_price=0,health_bar=0,skill_hud=0".equals(db.rows.get(id)));
+        await(() -> "sell_price=0,mob_health_bar=0,skill_hud=0".equals(db.rows.get(id)));
     }
 
     @Test
@@ -122,7 +134,7 @@ class PlayerSavesTest {
         db.down = false;
         long start = System.nanoTime();
         saves.close();
-        assertEquals("sell_price=0,health_bar=0,skill_hud=0", db.rows.get(id));
+        assertEquals("sell_price=0,mob_health_bar=0,skill_hud=0", db.rows.get(id));
         assertTrue(System.nanoTime() - start < 4_000_000_000L);
     }
 

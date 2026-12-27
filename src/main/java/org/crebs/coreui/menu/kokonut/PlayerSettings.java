@@ -45,9 +45,17 @@ public final class PlayerSettings implements Listener {
         SELL_PRICE("sell_price", Section.DISPLAY, "판매가 표시", "인벤토리 아이템 설명에 판매 상자 가격을 보여줍니다.", true, null),
         /** 메뉴 화면이 GUI 크기보다 클 때 뜨는 "화면이 작아요" 알림 ({@code MenuRenderer.screenWarning}). */
         SCREEN_WARNING("screen_warning", Section.DISPLAY, "GUI 비율 알림", "화면이 메뉴보다 작을 때 GUI 비율을 줄이라는 알림을 보여줍니다.", true, null),
-        /** kokonut_hpbar {@code HealthBarPlayerImpl.showHealthBar} 가 확인한다. */
-        HEALTH_BAR("health_bar", Section.DISPLAY, "몬스터 체력바", "몬스터를 보거나 때릴 때 머리 위에 체력바를 보여줍니다.", true,
+        /** 아래 둘은 kokonut_hpbar {@code HealthBarPlayerImpl.showHealthBar} 가 확인한다. 나누기 전의 값은 {@link #OLD_HEALTH_BAR}. */
+        MOB_HEALTH_BAR("mob_health_bar", Section.DISPLAY, "몹 체력바", "몹을 보거나 때릴 때 머리 위에 체력바를 보여줍니다.", true,
                 "kokonut_ui.health_bar_off"),
+        PLAYER_HEALTH_BAR("player_health_bar", Section.DISPLAY, "플레이어 체력바", "다른 플레이어를 보거나 때릴 때 머리 위에 체력바를 보여줍니다.", true,
+                "kokonut_ui.player_health_bar_off"),
+        /** Kokonut_HUD {@code KokonutSkillModule} 이 확인한다. */
+        SKILL_XP_HUD("skill_xp_hud", Section.EFFECT, "숙련도 HUD 표시", "숙련도 경험치를 얻을 때 화면 왼쪽에 보여줍니다.", true,
+                "kokonut_ui.skill_xp_hud_off"),
+        /** Kokonut-Core {@code CoreSkillService} 가 확인한다. */
+        SKILL_XP_SOUND("skill_xp_sound", Section.EFFECT, "숙련도 경험치 소리", "숙련도 경험치를 얻을 때 소리를 들려줍니다.", true,
+                "kokonut_ui.skill_xp_sound_off"),
         /** Kokonut_Enchants {@code LeapListener} 가 확인한다. */
         LEAP_ANIMATION("leap_animation", Section.EFFECT, "도약 애니메이션", "도약할 때 몸 동작 애니메이션을 보여줍니다.", true,
                 "kokonut_ui.leap_animation_off"),
@@ -69,6 +77,9 @@ public final class PlayerSettings implements Listener {
             this.offMetadata = offMetadata;
         }
     }
+
+    /** 몹과 플레이어로 나누기 전의 체력바 항목. 새 항목이 저장되어 있지 않으면 둘 다 이 값을 잇는다. */
+    private static final String OLD_HEALTH_BAR = "health_bar";
 
     private static volatile @Nullable PlayerSaves<Map<Setting, Boolean>> saves;
     private static volatile CoreUi plugin;
@@ -162,11 +173,18 @@ public final class PlayerSettings implements Listener {
 
     static Map<Setting, Boolean> parse(String text) {
         Map<Setting, Boolean> values = new EnumMap<>(Setting.class);
+        Boolean oldHealthBar = null;
         for (String part : text.split(",")) {
             int eq = part.indexOf('=');
             if (eq < 0) continue;
             String key = part.substring(0, eq).strip();
-            for (Setting s : Setting.values()) if (s.key.equals(key)) values.put(s, part.substring(eq + 1).strip().equals("1"));
+            boolean on = part.substring(eq + 1).strip().equals("1");
+            if (key.equals(OLD_HEALTH_BAR)) oldHealthBar = on;
+            for (Setting s : Setting.values()) if (s.key.equals(key)) values.put(s, on);
+        }
+        if (oldHealthBar != null) {
+            values.putIfAbsent(Setting.MOB_HEALTH_BAR, oldHealthBar);
+            values.putIfAbsent(Setting.PLAYER_HEALTH_BAR, oldHealthBar);
         }
         return values;
     }

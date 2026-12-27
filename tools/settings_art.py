@@ -2,7 +2,10 @@
 
 결과 (src/main/resources/bundled-glyphs/menu/icon/):
   visual.png   "작업 블록 시각 효과" 줄 아이콘 16px: 바닐라 제작대 윗면 (클라이언트 JAR 에서 읽음)
-  hpbar.png    "몬스터 체력바" 줄 아이콘 16px: 테두리 안 초록 체력 + 빨간 피해 잔상 (kokonut_hpbar 모양)
+  hpbar.png    "몹 체력바" 줄 아이콘 16px: 테두리 안 초록 체력 + 빨간 피해 잔상 (kokonut_hpbar 모양)
+  hpbar_player.png  "플레이어 체력바" 줄: 사람 얼굴과 어깨 아래 같은 체력바
+  skill_xp.png      "숙련도 HUD 표시" 줄: HUD 카드 (하늘색 선 · 글자 줄 · 막대)
+  skill_sound.png   "숙련도 경험치 소리" 줄: 연두 경험치 구슬과 소리 물결
 
 실행: Kokonut_UI 에서 `py tools/settings_art.py` (클라이언트 JAR: %APPDATA%/.minecraft/versions/26.3/26.3.jar)
 """
@@ -48,9 +51,53 @@ def hpbar_icon():
     return im
 
 
+def pixels(rows, colours):
+    im = Image.new("RGBA", (16, 16))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ".":
+                im.putpixel((x, y), colours[c])
+    return im
+
+
+def hpbar_player_icon():
+    """위 9줄: 얼굴과 어깨, 아래: 체력바를 한 줄 낮춰 붙인 것."""
+    im = pixels([
+        "................",
+        "....HHHHHHHH....",
+        "....HHHHHHHH....",
+        "....HSSSSSSH....",
+        "....SSSSSSSS....",
+        "....SWBSSBWS....",
+        "....SSSNNSSS....",
+        "....SSMMMMSS....",
+    ], {"H": (62, 42, 26, 255), "S": (214, 160, 124, 255), "W": (240, 240, 240, 255), "B": (72, 70, 158, 255),
+        "N": (178, 122, 90, 255), "M": (134, 82, 62, 255)})
+    im.alpha_composite(hpbar_icon().crop((0, 4, 16, 12)), (0, 8))
+    return im
+
+
+def skill_xp_icon():
+    return pixels([
+        "................", "................", "................",
+        "AADDDDDDDDDDDDDD", "AADDDDDDDDDDDDDD", "AADWWWWDDDDXDDDD", "AADWWWWDDDXXXDDD", "AADDDDDDDDDXDDDD",
+        "AADDDDDDDDDDDDDD", "AADXXXXXXXLLLLDD", "AADXXXXXXXLLLLDD", "AADDDDDDDDDDDDDD", "AADDDDDDDDDDDDDD",
+    ], {"A": (143, 211, 255, 255), "D": (16, 24, 33, 255), "W": (255, 255, 255, 255), "X": (143, 211, 255, 255), "L": (74, 82, 92, 255)})
+
+
+def skill_sound_icon():
+    return pixels([
+        "................", "................", "............W...", "..OOOO.......W..",
+        ".OGGGGO...W..W..", "OGHHGGGO...W..W.", "OGHYYGGO...W..W.", "OGGYYYGO...W..W.",
+        "OGGGYYGO...W..W.", "OGGGGGGO...W..W.", ".OGGGGO...W..W..", "..OOOO.......W..",
+        "............W...",
+    ], {"O": (52, 92, 20, 255), "G": (128, 208, 40, 255), "Y": (222, 250, 96, 255), "H": (250, 255, 210, 255), "W": (226, 236, 244, 255)})
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for name, img in (("visual", visual_icon()), ("hpbar", hpbar_icon())):
+    for name, img in (("hpbar", hpbar_icon()), ("hpbar_player", hpbar_player_icon()), ("skill_xp", skill_xp_icon()),
+                      ("skill_sound", skill_sound_icon()), ("visual", visual_icon())):
         path = os.path.join(OUT, name + ".png")
         img.save(path)
         print(path)

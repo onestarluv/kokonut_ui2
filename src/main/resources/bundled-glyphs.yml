@@ -2959,6 +2959,8 @@ glyphs:
     ascent: 8
   menu/icon/hpbar:
     ascent: 8
+  menu/icon/hpbar_player:
+    ascent: 8
   menu/icon/kokonut:
     ascent: 8
   menu/icon/kokonut_32:
@@ -2982,6 +2984,10 @@ glyphs:
     height: 32
     ascent: 8
   menu/icon/setting:
+    ascent: 8
+  menu/icon/skill_sound:
+    ascent: 8
+  menu/icon/skill_xp:
     ascent: 8
   menu/icon/setting_32:
     height: 32

@@ -66,7 +66,10 @@ public final class SettingsMenu {
         return switch (setting) {
             case SELL_PRICE -> "menu/icon/silver";
             case SCREEN_WARNING -> "menu/icon/setting";
-            case HEALTH_BAR -> "menu/icon/hpbar";
+            case MOB_HEALTH_BAR -> "menu/icon/hpbar";
+            case PLAYER_HEALTH_BAR -> "menu/icon/hpbar_player";
+            case SKILL_XP_HUD -> "menu/icon/skill_xp";
+            case SKILL_XP_SOUND -> "menu/icon/skill_sound";
             case LEAP_ANIMATION -> "menu/icon/leap";
             case SKILL_HUD -> "menu/icon/quest";
         };
