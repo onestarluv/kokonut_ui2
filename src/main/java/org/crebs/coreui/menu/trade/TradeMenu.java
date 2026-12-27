@@ -142,7 +142,7 @@ public final class TradeMenu {
                     c.right(TradeBoard.time(ship.left()), SIDE_R, y + 7, GOLD);
                     gauge(c, gone(ship), SIDE_X, y + 24);
                 }
-                case READY -> button(c, TradeBoard.REWARD_GOLD + "골드 받기", true, false, SIDE_X, y + 10, p -> act.claim(p, ship.number()));
+                case READY -> button(c, ship.gold() + "골드 받기", true, false, SIDE_X, y + 10, p -> act.claim(p, ship.number()));
                 default -> {
                     c.text("보상", SIDE_X, y + 16, DIM);
                     right(c, "₩" + TradeBoard.REWARD_GOLD, SIDE_R, y + 16, GOLD);

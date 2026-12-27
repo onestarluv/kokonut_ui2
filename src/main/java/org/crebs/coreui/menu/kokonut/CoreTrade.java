@@ -67,6 +67,6 @@ public final class CoreTrade {
     static TradeBoard board(TradeService.Board board) {
         return new TradeBoard(board.ships().stream().map(ship -> new TradeBoard.Ship(ship.number(), TradeBoard.State.valueOf(ship.state().name()),
                 ship.goods().stream().map(good -> TradeBoard.goods(good.item(), good.name(), good.amount(), good.placed())).toList(),
-                ship.left(), ship.total())).toList(), board.rerollLeft(), board.slots(), board.speed(), board.amount());
+                ship.left(), ship.total(), ship.gold())).toList(), board.rerollLeft(), board.slots(), board.speed(), board.amount());
     }
 }

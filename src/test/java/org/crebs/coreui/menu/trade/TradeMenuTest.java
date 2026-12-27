@@ -88,6 +88,14 @@ class TradeMenuTest {
     }
 
     @Test
+    void theVillageBonusShowsInTheReward() {
+        var goods = open(1, 4).goods();
+        TradeBoard board = new TradeBoard(List.of(new Ship(1, State.READY, goods, 0, 0, 5), new Ship(2, State.READY, goods, 0, 0)), 0, 0, 0, 0);
+        List<String> texts = texts(TradeMenu.build(GLYPHS, board, RICH, Page.LIST, new Log()));
+        assertTrue(texts.containsAll(List.of("5골드 받기", "3골드 받기")), texts.toString());
+    }
+
+    @Test
     void boxesOnAShipBlockTheRerollAndTheAmountUpgrade() {
         assertEquals("박스 회수 필요", board(1, 0, 0, 0, 0).rerollBlocked(1e9));
         assertEquals("박스 회수 필요", board(1, 0, 0, 0, 0).upgradeBlocked(Upgrade.AMOUNT, 1e9));
