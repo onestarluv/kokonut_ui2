@@ -2,6 +2,7 @@ package org.crebs.coreui.menu.livestock;
 
 import kr.gomsv.kokonutCore.api.livestock.LivestockView;
 import kr.gomsv.kokonutCore.api.livestock.LivestockView.Animal;
+import kr.gomsv.kokonutCore.api.livestock.LivestockView.Owned;
 import kr.gomsv.kokonutCore.api.livestock.LivestockView.Product;
 import kr.gomsv.kokonutCore.api.livestock.LivestockView.Target;
 import net.kyori.adventure.text.Component;
@@ -17,6 +18,9 @@ import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.vanilla.VanillaCanvas;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,6 +35,7 @@ import static org.crebs.coreui.menu.vanilla.VanillaCanvas.LABEL;
  *   <li>{@link #animal}: one registered animal — affection, petted today, the waiting product. The owner also gets
  *       the villager harvest switch and 등록 해제, which asks once more.</li>
  *   <li>{@link #targets}: the animals an automatic collector can be pointed at; choosing a row selects it, 지정 sets it.</li>
+ *   <li>{@link #owned}: every animal the viewer has registered ({@code /가축}); read only.</li>
  * </ul>
  * Contents owns every rule: these screens only show what they were given and hand presses back. The panels are the
  * waystone screen's ({@code tools/waystone_art.py}); coordinates must match them.
@@ -188,11 +193,7 @@ public final class LivestockMenu {
             c.fitted((t.id().equals(selected) ? "▶ " : "") + t.name(), LIST_X + 22, y + 5, right - 74 - c.width(affection) - 6 - LIST_X - 22, on ? ON_TEXT : ROW_TEXT);
             c.click(LIST_X, y, ROW_W, ROW_H, on ? p -> { } : p -> act.go(p, new State(t.id(), scroll)), tip(t.name()));
         }
-        boolean up = scroll > 0, down = scroll < max;
-        c.image(up ? "waystone/ui/arrow_up" : "waystone/ui/arrow_up_off", ARROW_X, UP_Y);
-        c.image(down ? "waystone/ui/arrow_down" : "waystone/ui/arrow_down_off", ARROW_X, DOWN_Y);
-        c.click(ARROW_X, UP_Y, ARROW_W, ARROW_H, up ? p -> act.go(p, new State(state.chosen(), Math.max(0, scroll - ROWS))) : p -> { }, tip("위로"));
-        c.click(ARROW_X, DOWN_Y, ARROW_W, ARROW_H, down ? p -> act.go(p, new State(state.chosen(), Math.min(max, scroll + ROWS))) : p -> { }, tip("아래로"));
+        arrows(c, scroll, max, (p, next) -> act.go(p, new State(state.chosen(), next)));
 
         int buttonY = 108;
         if (chosen == null) {
@@ -207,6 +208,68 @@ public final class LivestockMenu {
         boolean same = t.id().equals(selected);
         c.button(same ? "지정됨" : "지정", RIGHT_X, buttonY, same ? null : p -> act.set(p, t.id()), tip(t.name()));
         return c.build();
+    }
+
+    // ---- the viewer's own animals ----
+
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("yyyy.MM.dd").withZone(ZoneId.of("Asia/Seoul"));
+
+    public static boolean owned(CoreUi coreUi, Player player, List<Owned> animals, int limit) {
+        if (!ready(coreUi.getGlyphs().all())) return false;
+        show(coreUi, player, List.copyOf(animals), limit, new State(null, 0));
+        return true;
+    }
+
+    private static void show(CoreUi coreUi, Player player, List<Owned> animals, int limit, State state) {
+        if (!player.isOnline()) return;
+        coreUi.open(player, build(coreUi.getGlyphs().all(), animals, limit, state, (p, next) -> {
+            press(p);
+            show(coreUi, p, animals, limit, next);
+        }));
+    }
+
+    /** {@code go}: opens the list again with another row chosen or scrolled. */
+    public static CoreMenu build(Map<String, Glyph> g, List<Owned> animals, int limit, State state, BiConsumer<Player, State> go) {
+        VanillaCanvas c = new VanillaCanvas(g, ID + "-owned", "내 가축", WIDTH, LIST_HEIGHT);
+        c.image(LIST_PANEL, 0, 0);
+        c.text("내 가축", 8, 6, LABEL);
+        c.right(animals.size() + " / " + limit + "마리", WIDTH - 8, 6, HINT);
+        int max = Math.max(0, animals.size() - ROWS), scroll = Math.clamp(state.scroll(), 0, max);
+        Owned chosen = null;
+        for (Owned a : animals) if (a.id().equals(state.chosen())) chosen = a;
+        for (int i = 0; i < ROWS && scroll + i < animals.size(); i++) {
+            Owned a = animals.get(scroll + i);
+            boolean on = a == chosen;
+            int y = LIST_Y + i * ROW_H, right = LIST_X + ROW_W - 4;
+            c.image(on ? ROW + "_on" : ROW, LIST_X, y);
+            icon(c, a.species() + "_spawn_egg", LIST_X + 2, y + 1);
+            String place = a.place() == null ? "위치 모름" : a.place();
+            c.right(place, right, y + 5, on ? ON_DIM : ROW_TEXT);
+            c.fitted(a.name(), LIST_X + 22, y + 5, right - c.width(place) - 6 - LIST_X - 22, on ? ON_TEXT : ROW_TEXT);
+            c.click(LIST_X, y, ROW_W, ROW_H, on ? p -> { } : p -> go.accept(p, new State(a.id(), scroll)), tip(a.name()));
+        }
+        arrows(c, scroll, max, (p, next) -> go.accept(p, new State(state.chosen(), next)));
+        if (animals.isEmpty()) {
+            c.text("등록한 가축이 없습니다.", 8, 97, LABEL);
+            c.text("포획망에서 푼 가축을 빈손 Shift+우클릭해 등록하세요.", 8, 114, HINT);
+        } else if (chosen == null) {
+            c.text("가축을 고르면 자세히 볼 수 있습니다.", 8, 97, HINT);
+        } else {
+            String day = DAY.format(Instant.ofEpochMilli(chosen.registeredAt())) + " 등록";
+            c.right(day, WIDTH - 8, 97, HINT);
+            c.fitted(chosen.name(), 8, 97, WIDTH - 24 - c.width(day), LABEL);
+            c.text(chosen.place() == null ? "멀리 있거나 포획망에 담겨 있습니다." : "위치 " + chosen.place(), 8, 114, chosen.place() == null ? HINT : LABEL);
+        }
+        return c.build();
+    }
+
+    /** The list's 위로·아래로 buttons, one page at a time; {@code to} gets the new first row. */
+    private static void arrows(VanillaCanvas c, int scroll, int max, BiConsumer<Player, Integer> to) {
+        boolean up = scroll > 0, down = scroll < max;
+        c.image(up ? "waystone/ui/arrow_up" : "waystone/ui/arrow_up_off", ARROW_X, UP_Y);
+        c.image(down ? "waystone/ui/arrow_down" : "waystone/ui/arrow_down_off", ARROW_X, DOWN_Y);
+        c.click(ARROW_X, UP_Y, ARROW_W, ARROW_H, up ? p -> to.accept(p, Math.max(0, scroll - ROWS)) : p -> { }, tip("위로"));
+        c.click(ARROW_X, DOWN_Y, ARROW_W, ARROW_H, down ? p -> to.accept(p, Math.min(max, scroll + ROWS)) : p -> { }, tip("아래로"));
     }
 
     /** {@code key}: vanilla item key, or {@code nexo/<id>}; "?" when the pack has no such icon at this height. */

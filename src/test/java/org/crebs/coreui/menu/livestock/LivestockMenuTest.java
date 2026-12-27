@@ -1,6 +1,7 @@
 package org.crebs.coreui.menu.livestock;
 
 import kr.gomsv.kokonutCore.api.livestock.LivestockView.Animal;
+import kr.gomsv.kokonutCore.api.livestock.LivestockView.Owned;
 import kr.gomsv.kokonutCore.api.livestock.LivestockView.Product;
 import kr.gomsv.kokonutCore.api.livestock.LivestockView.Target;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -110,5 +111,33 @@ class LivestockMenuTest {
         calls.clear();
         click(LivestockMenu.build(GLYPHS, list, new UUID(0, 2), new LivestockMenu.State(new UUID(0, 2), 0), log), LivestockMenu.RIGHT_X + 5, 113);
         assertEquals(List.of(), calls, "the current target cannot be set again");
+    }
+
+    @Test
+    void ownedListScrollsAndShowsTheChosenAnimal() {
+        List<Owned> list = new ArrayList<>();
+        for (int i = 0; i < 15; i++) list.add(new Owned(new UUID(0, i), "cow", "소" + i, 1_766_600_000_000L, i == 13 ? "412, 58, -903" : null));
+        java.util.function.BiConsumer<Player, LivestockMenu.State> go =
+                (p, next) -> calls.add("go " + (next.chosen() == null ? "-" : next.chosen().getLeastSignificantBits()) + " " + next.scroll());
+        var first = LivestockMenu.build(GLYPHS, list, 15, new LivestockMenu.State(null, 0), go);
+        assertTrue(texts(first).contains("15 / 15마리"));
+        assertTrue(texts(first).contains("위치 모름"));
+        click(first, LivestockMenu.ARROW_X + 5, LivestockMenu.UP_Y + 5);
+        click(first, LivestockMenu.ARROW_X + 5, LivestockMenu.DOWN_Y + 5);
+        click(first, LivestockMenu.LIST_X + 5, LivestockMenu.LIST_Y + LivestockMenu.ROW_H + 5);
+        assertEquals(List.of("go - 4", "go 1 0"), calls);
+        var last = LivestockMenu.build(GLYPHS, list, 15, new LivestockMenu.State(new UUID(0, 13), 99), go);
+        assertTrue(texts(last).contains("소14"), "scroll is clamped to the last page");
+        assertTrue(texts(last).contains("위치 412, 58, -903"));
+        assertTrue(texts(last).contains("2025.12.25 등록"));
+    }
+
+    @Test
+    void emptyOwnedListExplainsHowToRegister() {
+        var menu = LivestockMenu.build(GLYPHS, List.of(), 15, new LivestockMenu.State(null, 0), (p, next) -> calls.add("go"));
+        assertTrue(texts(menu).contains("0 / 15마리"));
+        assertTrue(texts(menu).contains("등록한 가축이 없습니다."));
+        click(menu, LivestockMenu.LIST_X + 5, LivestockMenu.LIST_Y + 5);
+        assertEquals(List.of(), calls);
     }
 }

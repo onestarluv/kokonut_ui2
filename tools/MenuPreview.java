@@ -392,7 +392,7 @@ public class MenuPreview {
         }
     }
 
-    /** One animal (owner, asking to unregister, crowded, someone else's) and the collector's list. */
+    /** One animal (owner, asking to unregister, crowded, someone else's), the collector's list and the viewer's own animals. */
     static void livestock(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
         var menu = org.crebs.coreui.menu.livestock.LivestockMenu.class;
         var animal = (org.crebs.coreui.menu.livestock.LivestockMenu.AnimalActions) Proxy.newProxyInstance(menu.getClassLoader(),
@@ -415,6 +415,13 @@ public class MenuPreview {
         for (int i = 0; i < rows.length; i++) list.add(new kr.gomsv.kokonutCore.api.livestock.LivestockView.Target(new UUID(0, i), rows[i][0], rows[i][1], i * 3, rows[i][2], i == 1 ? truffle : null));
         render(org.crebs.coreui.menu.livestock.LivestockMenu.build(glyphs, list, new UUID(0, 0), new org.crebs.coreui.menu.livestock.LivestockMenu.State(new UUID(0, 1), 0), target),
                 hotspots, new File(out + "-targets.png"));
+        List<kr.gomsv.kokonutCore.api.livestock.LivestockView.Owned> own = new ArrayList<>();
+        String[] places = {"412, 58, -903", null, "다른 월드", "-12, 70, 8", null};
+        for (int i = 0; i < rows.length; i++) own.add(new kr.gomsv.kokonutCore.api.livestock.LivestockView.Owned(new UUID(0, i), rows[i][0], rows[i][1], 1_766_600_000_000L, places[i]));
+        render(org.crebs.coreui.menu.livestock.LivestockMenu.build(glyphs, own, 15, new org.crebs.coreui.menu.livestock.LivestockMenu.State(new UUID(0, 0), 0), (p, next) -> { }),
+                hotspots, new File(out + "-owned.png"));
+        render(org.crebs.coreui.menu.livestock.LivestockMenu.build(glyphs, List.of(), 15, new org.crebs.coreui.menu.livestock.LivestockMenu.State(null, 0), (p, next) -> { }),
+                hotspots, new File(out + "-owned-empty.png"));
     }
 
     /** Waystone screen: opened at one (another chosen), the one it was opened at, scrolled down, and only one activated. */

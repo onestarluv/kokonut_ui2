@@ -47,7 +47,7 @@ public final class CoreViews {
         }
     }
 
-    /** The animal and collector screens Kokonut-Contents opens. */
+    /** The animal, collector and own-animal screens Kokonut-Contents opens. */
     private static final class Livestock {
         static void register(CoreUi coreUi) {
             coreUi.getServer().getServicesManager().register(kr.gomsv.kokonutCore.api.livestock.LivestockView.class,
@@ -61,6 +61,11 @@ public final class CoreViews {
                 public boolean targets(Player viewer, java.util.List<Target> targets, java.util.@org.jspecify.annotations.Nullable UUID selected,
                                        java.util.function.BiConsumer<Player, java.util.UUID> choose) {
                     return org.crebs.coreui.menu.livestock.LivestockMenu.targets(coreUi, viewer, targets, selected, choose);
+                }
+
+                @Override
+                public boolean owned(Player viewer, java.util.List<Owned> animals, int limit) {
+                    return org.crebs.coreui.menu.livestock.LivestockMenu.owned(coreUi, viewer, animals, limit);
                 }
             }, coreUi, ServicePriority.Normal);
         }
