@@ -13,7 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The bundled shops.yml price sheet (Sunlit Valley 위키 기본가, 2026-11-29): one buy shop and the shipping bin price lists. */
+/** The bundled shops.yml price sheet (Sunlit Valley 위키 기본가, 2026-11-29): two buy shops and the shipping bin price lists. */
 class ShopPricesTest {
     private static YamlConfiguration bundled() {
         var in = ShopPricesTest.class.getResourceAsStream("/shops.yml");
@@ -30,9 +30,9 @@ class ShopPricesTest {
         List<String> warnings = new ArrayList<>();
         Map<String, ShopCatalog> shops = ShopCatalog.loadAll(bundled(), warnings::add, item -> true);
         assertEquals(List.of(), warnings);
-        assertEquals(List.of("silver", "farm", "ranch", "mine", "fish", "cooking"), List.copyOf(shops.keySet()));
-        // The only buy shop is the silver shop: the four fruit saplings (500 silver) and the nine vanilla ones (100 silver).
-        assertTrue(shops.values().stream().allMatch(s -> (s.mode() == ShopCatalog.Mode.BUY) == s.id().equals("silver")));
+        assertEquals(List.of("silver", "liquor", "farm", "ranch", "mine", "fish", "artisan", "cooking"), List.copyOf(shops.keySet()));
+        // The buy shops are the liquor shop and the silver shop: the four fruit saplings (500 silver) and the nine vanilla ones (100 silver).
+        assertTrue(shops.values().stream().allMatch(s -> (s.mode() == ShopCatalog.Mode.BUY) == List.of("silver", "liquor").contains(s.id())));
         ShopCatalog silver = shops.get("silver");
         assertEquals(List.of("peach_sapling", "orange_sapling", "lemon_sapling", "kiwi_sapling",
                         "oak_sapling", "spruce_sapling", "birch_sapling", "jungle_sapling", "acacia_sapling",
@@ -45,6 +45,13 @@ class ShopPricesTest {
             assertEquals(ShopCatalog.Currency.SILVER, p.currency());
             assertEquals(2, p.description().size());
         }
+        // Every raw liquor ingredient and bar item without a recipe, for silver.
+        assertEquals(List.of("coffee_extract", "cacao_extract", "sugarcane_molasses", "vodka_mash", "blue_agave", "barley_malt",
+                "cocktail_shaker", "lime", "sugar_syrup", "fresh_cream"), shops.get("liquor").products().stream().map(p -> p.goods().key()).toList());
+        for (var p : shops.get("liquor").products()) {
+            assertEquals(ShopCatalog.Currency.SILVER, p.currency());
+            assertEquals(2, p.description().size());
+        }
     }
 
     @Test
@@ -52,7 +59,7 @@ class ShopPricesTest {
         Map<String, ShopCatalog> shops = ShopCatalog.loadAll(bundled(), w -> {}, item -> true);
         ShopCatalog farm = shops.get("farm"), ranch = shops.get("ranch"), mine = shops.get("mine"), fish = shops.get("fish");
         ShopCatalog cooking = shops.get("cooking");
-        assertEquals(40, product(farm, "wheat").price());
+        assertEquals(60, product(farm, "wheat").price());
         assertEquals(20, product(farm, "carrot").price());
         assertEquals(Goods.Kind.NEXO, product(farm, "onion").goods().kind());
         for (String fruit : List.of("peach", "orange", "lemon", "kiwi")) assertEquals(100, product(farm, fruit).price(), fruit);
@@ -64,8 +71,10 @@ class ShopPricesTest {
                 {"gold_ingot", "gold_block"}, {"redstone", "redstone_block"}, {"lapis_lazuli", "lapis_block"}, {"diamond", "diamond_block"}};
         for (String[] b : blocks) assertEquals(product(mine, b[0]).price() * 9, product(mine, b[1]).price(), 1e-9, b[1]);
         assertEquals(ShopCatalog.Currency.GOLD, product(fish, "mystic").currency());
-        assertEquals(6000, product(fish, "legendary").price());
-        assertEquals(190, product(cooking, "cook_hamburger").price());
+        assertEquals(12000, product(fish, "legendary").price());
+        assertEquals(400, product(ranch, "rabbit_foot").price());
+        assertEquals(1000, product(shops.get("artisan"), "cheese").price());
+        assertEquals(470, product(cooking, "cook_hamburger").price());
         assertEquals(Goods.Kind.NEXO, product(cooking, "cook_noir_wine").goods().kind());
     }
 
