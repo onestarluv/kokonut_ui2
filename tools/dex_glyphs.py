@@ -335,7 +335,7 @@ OFFSETS = {}  # glyph id -> the only vertical offsets (y % 9) it is drawn at; la
 
 def icon_art():
     """Kokonut icons drawn by hand (art/icons/*.png, 16x16; the same files are Nexo items icon_<name>,
-    except silver and gold: the 8x8 HUD coins centred with an empty border).
+    except silver, gold and kokonut: the 8x8 HUD pictures centred with an empty border).
     Each becomes menu/icon/<name> (16 px) and menu/icon/<name>_32 (same image shown at 32 px)."""
     src = os.path.join(ROOT, "art", "icons")
     if not os.path.isdir(src):
