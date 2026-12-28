@@ -212,11 +212,12 @@ public final class ShopTrades {
         return true;
     }
 
-    /** Gives {@code count} items in full stacks; anything that no longer fits drops at the player's feet. */
-    static void give(Player player, ItemStack plain, int count) {
+    /** Gives {@code count} items in full stacks; anything that no longer fits drops at the player's feet (then true). */
+    static boolean give(Player player, ItemStack plain, int count) {
         List<ItemStack> stacks = new ArrayList<>();
         for (int left = count; left > 0; left -= plain.getMaxStackSize()) stacks.add(plain.asQuantity(Math.min(left, plain.getMaxStackSize())));
-        for (ItemStack rest : player.getInventory().addItem(stacks.toArray(ItemStack[]::new)).values())
-            player.getWorld().dropItemNaturally(player.getLocation(), rest);
+        var left = player.getInventory().addItem(stacks.toArray(ItemStack[]::new)).values();
+        for (ItemStack rest : left) player.getWorld().dropItemNaturally(player.getLocation(), rest);
+        return !left.isEmpty();
     }
 }

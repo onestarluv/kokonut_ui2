@@ -24,10 +24,11 @@ import java.util.logging.Level;
 /**
  * Furniture workbench crafting: kokonut through Kokonut-Core's currency API, the wood from the player's inventory,
  * the piece as its Nexo item ({@code tmf_<wood>_<type>}).
- * <p>Order (same idea as a shop purchase in {@link ShopTrades}): check the materials and a free slot → take the
- * kokonut off the main thread (Core refuses when the balance is short) → back on the main thread take the materials
- * and give the piece in one go. If the player left, the materials changed or the server stopped while the payment ran, the kokonut is
- * given back, so nothing is ever taken without the piece being handed over.</p>
+ * <p>Order (same idea as a shop purchase in {@link ShopTrades}): check the materials → take the kokonut off the main
+ * thread (Core refuses when the balance is short) → back on the main thread take the materials and give the piece in
+ * one go. A full inventory does not stop the craft: the piece then drops at the player's feet and a message says so.
+ * If the player left, the materials changed or the server stopped while the payment ran, the kokonut is given back,
+ * so nothing is ever taken without the piece being handed over.</p>
  * One craft per player at a time. Only load this class after confirming Kokonut-Core is enabled.
  */
 public final class FurnitureCrafts {
@@ -52,10 +53,6 @@ public final class FurnitureCrafts {
             finish(player, false, missing + "이(가) 부족합니다.", done);
             return;
         }
-        if (ShopTrades.space(player.getInventory(), result) < 1) {
-            finish(player, false, "인벤토리에 가구가 들어갈 자리를 비워 주십시오.", done);
-            return;
-        }
         BUSY.add(id);
         int cost = type.kokonut;
         var context = new CurrencyChangeContext("furniture:craft", "가구 제작 " + name, id);
@@ -71,9 +68,10 @@ public final class FurnitureCrafts {
                 return;
             }
             for (FurnitureCatalog.Material m : materials) take(player.getInventory(), m);
-            ShopTrades.give(player, result, 1);
+            boolean dropped = ShopTrades.give(player, result, 1);
             QuestHooks.progress(id, "furniture_craft", 1);
-            finish(player, true, name + "을(를) 만들었습니다. (-" + cost + " 코코넛)", done);
+            finish(player, true, name + "을(를) 만들었습니다. (-" + cost + " 코코넛)"
+                    + (dropped ? "\n인벤토리에 자리가 없어서 제작된 가구를 발밑에 떨어뜨렸습니다." : ""), done);
         });
     }
 
