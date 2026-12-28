@@ -46,8 +46,8 @@ Create menus with buttons, toggles, sliders, dropdowns and custom images using a
 ### Built-in demo
 
 Install this build on Paper 26.3 with Java 25 or newer, then restart the server.
-CoreUi creates `plugins/CoreUi/Pack/CoreUi.zip` and installs the bundled
-`plugins/CoreUi/Glyphs/example-arrow.png` without overwriting an existing file.
+CoreUi creates `plugins/Kokonut_UI/Pack/CoreUi.zip` and installs the bundled
+`plugins/Kokonut_UI/Glyphs/example-arrow.png` without overwriting an existing file.
 An empty installation therefore includes one example image glyph as well as the built-in UI assets.
 
 1. Copy the generated `CoreUi.zip` into your Minecraft client's `resourcepacks` folder and enable it. For other players, distribute the pack through your server's resource-pack hosting.
@@ -159,7 +159,7 @@ Keep your plugin's existing Paper API dependency. CoreUi uses Adventure from Pap
 
 ## Resource Pack
 
-CoreUi generates `plugins/CoreUi/Pack/CoreUi.zip` asynchronously on startup. The built-in pack sources are included in the plugin JAR from `src/main/resources/resource-pack`.
+CoreUi generates `plugins/Kokonut_UI/Pack/CoreUi.zip` asynchronously on startup. The built-in pack sources are included in the plugin JAR from `src/main/resources/resource-pack`.
 
 | Command | Permission | Description |
 | :--- | :--- | :--- |
@@ -170,12 +170,41 @@ The permission defaults to operators. Reloading is also available from the conso
 
 The ZIP contains shared assets and shader overlays for `1.21.11`, `26.1.x`, `26.2.x` and `26.3`. Minecraft selects the matching overlay from one ZIP. Check rendering in-game on each version you deploy.
 
+## 화면 목록
+
+에고버스 화면은 모두 이 플러그인이 그립니다. 규칙과 저장은 대부분 다른 모듈이 맡고, 여기서는 보여 주고 누른 것을 넘깁니다.
+권한이 `coreui.demo`인 `/coreui` 하위 명령은 기본 OP 전용이고, 플레이어에게는 메뉴·NPC·Nexo 가구가 열어 줍니다.
+
+| 화면 | 여는 방법 | 코드 (`org.crebs.coreui.menu`) | 규칙·데이터 | 문서 |
+| :--- | :--- | :--- | :--- | :--- |
+| 메인 메뉴 | `/메뉴`, `/메인메뉴`, Shift+F | `kokonut/MainMenu` | | 아래 절 |
+| 설정 | 메인 메뉴 → 설정 | `kokonut/SettingsMenu`, `kokonut/PlayerSettings` | DB `<접두사>ui_settings` | 아래 절 |
+| 도감 | `/도감` | `dex/ItemDexMenu` | 샘플 데이터 | 아래 절 |
+| 칭호·색 닉네임·데미지 스킨·잔상 | 메인 메뉴 → 꾸미기, `/칭호`, `/별명색` | `kokonut/{TitleMenu,ColorNickMenu,DamageSkinMenu,AfterimageMenu}` | Core, Kokonut_Damage, Kokonut_Model | 아래 절 |
+| 닉네임 변경 | `/닉네임` | `kokonut/NicknameMenu` | Core `NicknameRules` | `docs/nickname-preview-*.png` |
+| 우편함 | `/우편함` | `kokonut/MailMenu` | Kokonut-Mail | 아래 절 |
+| 펫, 자동 줍기 | `/펫` | `kokonut/{PetMenu,PetPickupMenu}` | Kokonut_Pets | 아래 절 |
+| 서버 이동 | 메인 메뉴 → 이동, `/coreui travel` | `travel/` | Velocity → Core | `docs/travel-prototype.md` |
+| 마을(기금·테크 포함) | `/마을`, 메인 메뉴 마을 탭 | `village/` | Core `village/` | `docs/village-prototype.md` |
+| 숙련도 | 메인 메뉴 → 숙련도, `/coreui skill` | `skill/` | Core `skill/` | `docs/skill-prototype.md` |
+| 퀘스트 일지, NPC 의뢰 | 메인 메뉴 → 퀘스트, `/coreui quest` | `quest/` | Core `QuestService` | `docs/quest-prototype.md` |
+| 상점 | NPC, `/coreui shop <id>` | `shop/`, `kokonut/ShopTrades` | `shops.yml` | `docs/shop-prototype.md` |
+| 판매 상자 | Nexo 블록 `sell_box` 우클릭 | `shipping/` | `shops.yml` 시세표 | `docs/shipping-prototype.md` |
+| 무역 | NPC 마르코, `/coreui trade` | `trade/` | Kokonut_Contents `trade/` | `docs/trade-prototype.md` |
+| 내 가축, 가축 관리, 수집기 대상 | `/가축`, 등록 가축·수집기에 빈손 Shift+우클릭 | `livestock/LivestockMenu` | Kokonut_Contents `livestock/` | 아래 절 |
+| 대장간(강화·돌파·마력 핵) | NPC, `/coreui smithy` | `smithy/` | Kokonut-Enchants `upgrade/` | 아래 절 |
+| 웨이스톤 | Nexo 가구 `decor_waystone` 우클릭 | `waystone/` | 이 플러그인 `waystones.yml` | 아래 절 |
+| 감정표현 휠, 칸 편집 | `/감정표현`, `/감정표현 편집`, G 키 | `emote/` | Kokonut_Model, DB `<접두사>emote_slots` | 아래 절 |
+| 가구 제작대 | Nexo 가구 `tmf_worktable` 우클릭, `/coreui furniture` | `furniture/` | | `docs/furniture-prototype.md` |
+| 보석 세공(프로토타입) | `/coreui gem` | `gem/` | 연결 안 됨 | `docs/gem-prototype.md` |
+
 ## Main Menu (`/메인메뉴`)
 
 `org.crebs.coreui.menu.kokonut.MainMenu`: no window. A bar of nine cells (icon + name) along the bottom of the canvas
 (480×292 GUI px): 이동 · 도감 · 숙련도 · 꾸미기 · 퀘스트 · 우편함 · 장비 · 펫 · 설정. Above it the face, equipped title and nickname
 on the left and the links (`links.<id>` in config.yml) on the right; at the top the title, the 마을 tab, the balances and
-the close button. Permission `coreui.mainmenu` (operators while it is a prototype). `/메뉴` stays Kokonut-Core's utility menu.
+the close button. `/메인메뉴` needs `coreui.mainmenu` (operators by default). Core's `/메뉴` (`/ego`) and Shift+F open the
+same screen through the `MainMenuView` this plugin registers.
 
 - The cell under the pointer lights up: its tooltip is the glyph `menu/bar/hover_<id>`, which the text shader puts over
   the cell (`HoverFrame.GlyphHover`). Links, 마을 and the close button use the shared hover frame.
@@ -185,6 +214,57 @@ the close button. Permission `coreui.mainmenu` (operators while it is a prototyp
   `bundled-glyphs.yml` (rerun after an icon changes and after `tools/dex_glyphs.py`). Icons: `menu/icon/<name>_32`,
   vanilla experience bottle, netherite chestplate and wolf spawn egg, coins from `Kokonut_HUD/art/icons`.
 - Previews: `docs/main-preview-*.png` (`tools/MenuPreview.java ... main`, `-Dbackdrop=<png>` puts a game picture behind).
+
+## 설정 (메인 메뉴 → 설정)
+
+플레이어마다 켜고 끄는 항목입니다. 줄을 누르면 바로 바뀌고, 접속한 서버와 상관없이 같습니다(MySQL `<접두사>ui_settings`).
+
+| 구역 | 항목 | 확인하는 곳 |
+| :--- | :--- | :--- |
+| 표시 | 판매가 표시 | `SellPriceLore` |
+| 표시 | GUI 비율 알림 | `MenuRenderer.screenWarning` |
+| 표시 | 몹 체력바, 플레이어 체력바 | Kokonut_Hpbar |
+| 효과 | 숙련도 HUD 표시 | Kokonut_HUD `skill_hud` |
+| 효과 | 숙련도 경험치 소리 | Core `CoreSkillService` |
+| 효과 | 도약 애니메이션 | Kokonut-Enchants `LeapListener` |
+| 효과 | 스킬 HUD 표시(도약·자르반·다중 투척) | Kokonut_HUD |
+
+- 작업 블록 시각 효과는 Kokonut_Interaction의 설정이고, `자세히`에서 항목별로 바꿉니다.
+- 항목은 `PlayerSettings.Setting`에 추가합니다. `key`는 저장에 쓰므로 바꾸지 않습니다. 다른 플러그인은 꺼져 있을 때 달리는 메타데이터(`offMetadata`)를 `player.hasMetadata(...)`로 확인합니다.
+- 체력바는 2026-12-27에 몹과 플레이어로 나눴습니다. 나누기 전에 끈 값은 두 항목이 모두 이어받습니다.
+
+## 대장간 (`/coreui smithy [플레이어]`)
+
+창 없이 게임 화면 위에 그립니다. 가운데 장비를 단계 고리가 두르고, 왼쪽은 확률, 오른쪽은 비용과 버튼, 아래는 핫바와 장인의 기운(경험치 막대)입니다.
+
+- 규칙과 실제 처리는 Kokonut-Enchants(`SmithyService`)가 합니다. 잔액은 Core의 표시용 값이라 안내에만 씁니다.
+- 장비가 파괴된 뒤에는 다른 장비를 자동으로 고르지 않습니다. 이어서 누른 클릭이 다른 장비를 강화하지 않게 하기 위해서입니다.
+- 결과는 망치 연출(`SmithyFx`)로 보여 줍니다. 서버는 화면을 세 번만 보내고 움직임은 글자 셰이더가 재생합니다. 시간 상수는 셰이더와 같아야 하고 테스트가 비교합니다.
+- 그림: `tools/smithy_art.py`. 미리보기: `docs/smithy-preview-*.png`. 배치 검사: `SmithyLayoutTest`.
+
+## 웨이스톤 (`decor_waystone`)
+
+활성화한 웨이스톤의 목록에서 하나를 고르고 `이동`을 누르면 실버를 내고 옮겨 갑니다. 주인과 오피에게는 `설정`(이름, 공개 범위, 허용 목록)이 보입니다.
+
+- 요금은 `config.yml`의 `waystone`입니다. 기본값은 같은 월드 100칸마다 100실버, 다른 월드 1,000실버이고 `free-servers`(기본 `spawn`)에서는 무료입니다.
+- 웨이스톤 목록은 서버마다 `plugins/Kokonut_UI/waystones.yml`에 저장합니다.
+- 패널: `tools/waystone_art.py`(가축 화면도 같은 패널). 미리보기: `docs/waystone-preview-*.png`.
+
+## 감정표현 (`/감정표현`, G 키)
+
+8칸 휠에서 고르면 Kokonut_Model의 플레이어 모델 애니메이션을 재생합니다. 빈 칸이나 가운데 `편집`을 누르면 칸을 바꿀 수 있습니다. 권한은 `coreui.emote`(기본 OP)입니다.
+
+- 칸은 플레이어마다 DB `<접두사>emote_slots`에 저장합니다. G 키 휠은 접속할 때 만들어 보내므로 바꾼 칸은 재접속하거나 서버를 옮긴 뒤 G 키에 반영됩니다.
+- 목록은 JAR의 `emotes.yml`이고, 그림과 목록은 `tools/emote_art.py`로 만듭니다.
+
+## 가축 (`/가축`)
+
+Kokonut-Contents가 `LivestockView`로 여는 화면 셋입니다. 규칙은 모두 Contents에 있습니다.
+
+- 가축 관리: 호감도, 오늘 쓰다듬었는지, 기다리는 생산품. 주인에게는 주민 수확 허용과 등록 해제가 있습니다.
+- 자동 수집기 대상 고르기.
+- 내 가축 목록(`/가축`): 등록한 가축 전부를 보기만 합니다.
+- 미리보기: `docs/livestock-preview-*.png`.
 
 ## Titles and Nickname Colors (`/칭호`, `/별명색`)
 
@@ -217,8 +297,8 @@ chat messages (`TitleCatalog`, `ColorNickCatalog`); Core's chest GUI is the fall
 
 ## Mailbox (`/우편함`)
 
-With Kokonut-Mail installed, CoreUi registers a `MailboxView` on startup, so `/우편함`, the main menu and Core's
-utility menu open `MailMenu` (book layout) instead of the chest GUI. Kokonut-Mail keeps the data, claiming and the
+With Kokonut-Mail installed, CoreUi registers a `MailboxView` on startup, so `/우편함` and the main menu
+open `MailMenu` (book layout) instead of the chest GUI. Kokonut-Mail keeps the data, claiming and the
 coupon editor; it falls back to its chest GUI when this view cannot open (glyphs not loaded, older plugin).
 
 - Left page: 7 mails per page (oldest first), icon = first attachment (bundle icon for bundles), sender/date, red
@@ -237,12 +317,13 @@ the selected item (picture, name, where / how / price, 최근 등록), and the g
 못 얻은 것만, pages) over the category's reward track. The 보상 button swaps in the reward lists.
 Previews: `docs/dex-preview-*.png` (`tools/MenuPreview.java ... dex`); page art: `py tools/dex_glyphs.py item-dex`;
 `ItemDexLayoutTest` checks the page seam (y 234) and text rules.
-It currently shows **sample data** (`DexCatalog.SAMPLE`, minerals only), so `coreui.dex` defaults to operators.
+It still shows **sample data** (`DexCatalog.sample()`), so `coreui.dex` defaults to operators. The fish category lists the
+real fish species (`DexFish`, `tools/dex_fish.py`), but which ones a player has registered is sample data too.
 
 - Code: `org.crebs.coreui.menu.dex.ItemDexMenu` (layout, clicks) and `DexCatalog` (data records + sample).
 - UI images (book, slots, buttons, tabs, bookmarks): placeholder PNGs in `src/main/resources/bundled-glyphs/dex`,
   generated by `py -3 tools/dex_glyphs.py` together with their ascents in `bundled-glyphs.yml`.
-  On startup they are copied to `plugins/CoreUi/Glyphs/dex/` **only when missing**, so edited files are kept.
+  On startup they are copied to `plugins/Kokonut_UI/Glyphs/dex/` **only when missing**, so edited files are kept.
   To pick up new bundled images, delete that folder and run `/coreui reload`.
 - Item icons and portraits are **vanilla textures**: `dex/item/<key>` (16 px) and `dex/portrait/<key>` (64 px).
   Their fonts point at `minecraft:item/...` in the client, so no Minecraft art is shipped. The list is
@@ -259,13 +340,13 @@ It currently shows **sample data** (`DexCatalog.SAMPLE`, minerals only), so `cor
 
 ## Custom Glyphs
 
-1. Add a PNG to `plugins/CoreUi/Glyphs`, such as `heart.png` or `icons/coin.png`.
+1. Add a PNG to `plugins/Kokonut_UI/Glyphs`, such as `heart.png` or `icons/coin.png`.
 2. Run `/coreui reload` and wait for the rebuild to finish.
 3. Update your hosted resource pack and have players load it.
 
 Glyph IDs are relative paths without `.png`: `heart` and `icons/coin`. Use lowercase letters, numbers, underscores and hyphens. Each glyph has its own font, keeping IDs stable when other images are added or removed.
 
-Optional settings in `plugins/CoreUi/glyphs.yml` control display height and baseline alignment. Width scales proportionally. Defaults use the image height for both values.
+Optional settings in `plugins/Kokonut_UI/glyphs.yml` control display height and baseline alignment. Width scales proportionally. Defaults use the image height for both values.
 
 ```yaml
 glyphs:

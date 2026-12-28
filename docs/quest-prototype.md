@@ -1,9 +1,11 @@
-# 퀘스트 프로토타입: 퀘스트 일지와 NPC 의뢰
+# 퀘스트 일지와 NPC 의뢰
+
+**지금 상태**: 화면은 Kokonut-Core `QuestService`에 연결되어 진행도 저장(MySQL)과 보상 지급까지 됩니다(`menu/kokonut/CoreQuestSource`). 다만 CBT 의뢰를 2026-12-22에 모두 삭제해서 정의된 퀘스트가 없습니다. 의뢰를 Core `KokonutCore.enableQuests`에 넣으면 그대로 나옵니다. 마을 탭은 Core `VillageQuestService`를 씁니다.
 
 - **퀘스트 일지**(`/coreui quest`, 메인 메뉴 → 퀘스트): 진행 중이거나 완료한 퀘스트를 봅니다(`menu/quest/QuestMenu`).
 - **NPC 의뢰**(`/coreui quest npc <giver> [플레이어]`): NPC가 의뢰를 보여 주고, 여기서 수락합니다(`QuestOfferMenu`).
-  - 콘솔·NPC 명령으로 다른 플레이어에게 열 수 있습니다(`coreui.quest.others`). 예: Citizens NPC 콘솔 명령 `coreui quest npc elen %player%`
-  - 샘플 NPC: `elen`, `bori`, `doyun`, `haru`
+  - 콘솔·NPC 명령으로 다른 플레이어에게 열 수 있습니다(`coreui.quest.others`). 예: Citizens NPC 콘솔 명령 `coreui quest npc <의뢰인 id> %player%`
+  - 의뢰인 id는 Core 퀘스트 정의의 `giver`입니다. Core의 퀘스트 서비스가 없을 때만 샘플 NPC(`elen`, `bori`, `doyun`, `haru`)가 나옵니다.
 - 서버에 레벨 개념이 없어 레벨은 쓰지 않습니다. 장소 대신 **의뢰인 NPC**로 표시합니다.
 - 이전 641px 프로토타입(`menu/demo/QuestPrototype`, 서버 `Glyphs/proto` 32장)은 삭제했습니다. 백업은 `plugin-backups/CoreUi/quest-proto-*`에 있습니다.
 
@@ -46,9 +48,8 @@
 나머지는 모두 기존 키트(책, 탭, 슬롯, 도감 바, 버튼, 우물 칸, 구분선)를 재사용합니다.
 글자는 y % 9 == 8 위치에 두지 않습니다(게임에서 잘림).
 
-## 아직 프로토타입인 것
+## 남은 것
 
-- 데이터는 `QuestCatalog.SAMPLE`(NPC 4명, 퀘스트 7개)입니다.
-- 수락·포기·완료는 `QuestProgress`(서버 메모리)에만 저장되어, 서버를 재시작하면 초기화됩니다. 진행 수는 샘플 값으로 고정되어 있고, 보상은 지급하지 않습니다.
 - "위치 찾기"는 안내 메시지만 보냅니다.
-- 실제 퀘스트 플러그인과 연결하려면 Core 칭호처럼 서비스(퀘스트 목록, 상태, 수락·포기·완료)를 정해야 합니다.
+- NPC 초상화 대신 아이템 아이콘을 씁니다(`CoreQuestSource.ICONS`, 목록에 없으면 주민 소환 알).
+- Core의 퀘스트 서비스가 없으면 샘플 데이터(`QuestCatalog.SAMPLE`)로 열립니다. 이때 진행은 서버 메모리에만 남고 보상은 없습니다.
