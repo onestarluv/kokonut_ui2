@@ -173,7 +173,7 @@ public final class CoreUi extends JavaPlugin {
                         Messages.send(sender, "You do not have permission to open quest screens for other players");
                         return true;
                     }
-                    Player other = getServer().getPlayerExact(args[1]);
+                    Player other = org.crebs.coreui.menu.waystone.Waystones.findOnline(args[1]);
                     if (other == null) Messages.send(sender, "플레이어 '" + args[1] + "'이(가) 접속해 있지 않습니다.");
                     else if (!org.crebs.coreui.menu.quest.QuestMenu.open(this, other)) Messages.send(other, "퀘스트 화면을 아직 불러오지 못했습니다. 메인 메뉴에서 다시 열어 주십시오.");
                     return true;
@@ -188,7 +188,7 @@ public final class CoreUi extends JavaPlugin {
                         Messages.send(sender, "You do not have permission to open quest screens for other players");
                         return true;
                     }
-                    target = getServer().getPlayerExact(args[3]);
+                    target = org.crebs.coreui.menu.waystone.Waystones.findOnline(args[3]);
                     if (target == null) {
                         Messages.send(sender, "플레이어 '" + args[3] + "'이(가) 접속해 있지 않습니다.");
                         return true;
@@ -237,7 +237,7 @@ public final class CoreUi extends JavaPlugin {
                         Messages.send(sender, "You do not have permission to open the blacksmith for other players");
                         return true;
                     }
-                    target = getServer().getPlayerExact(args[1]);
+                    target = org.crebs.coreui.menu.waystone.Waystones.findOnline(args[1]);
                     if (target == null) {
                         Messages.send(sender, "플레이어 '" + args[1] + "'이(가) 접속해 있지 않습니다.");
                         return true;
@@ -272,7 +272,7 @@ public final class CoreUi extends JavaPlugin {
                         Messages.send(sender, "You do not have permission to open the furniture workbench for other players");
                         return true;
                     }
-                    target = getServer().getPlayerExact(args[1]);
+                    target = org.crebs.coreui.menu.waystone.Waystones.findOnline(args[1]);
                     if (target == null) {
                         Messages.send(sender, "플레이어 '" + args[1] + "'이(가) 접속해 있지 않습니다.");
                         return true;
@@ -307,7 +307,7 @@ public final class CoreUi extends JavaPlugin {
                         Messages.send(sender, "You do not have permission to open the trade screens for other players");
                         return true;
                     }
-                    target = getServer().getPlayerExact(args[2]);
+                    target = org.crebs.coreui.menu.waystone.Waystones.findOnline(args[2]);
                     if (target == null) {
                         Messages.send(sender, "플레이어 '" + args[2] + "'이(가) 접속해 있지 않습니다.");
                         return true;
@@ -380,7 +380,7 @@ public final class CoreUi extends JavaPlugin {
                         Messages.send(sender, "You do not have permission to open shops for other players");
                         return true;
                     }
-                    target = getServer().getPlayerExact(args[2]);
+                    target = org.crebs.coreui.menu.waystone.Waystones.findOnline(args[2]);
                     if (target == null) {
                         Messages.send(sender, "플레이어 '" + args[2] + "'이(가) 접속해 있지 않습니다.");
                         return true;
