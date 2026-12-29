@@ -38,7 +38,7 @@ import static org.crebs.coreui.menu.style.Skin.*;
  * top is on a 9 px line (row and grid y values are multiples of 9).
  */
 public final class MailMenu {
-    static final int WIDTH = 456, HEIGHT = 292, ROWS = 7, GRID = 32;
+    static final int WIDTH = Skin.WIDTH, HEIGHT = Skin.HEIGHT, ROWS = 7, GRID = 32;
     private static final int LEFT = 15, RIGHT = 240, PAGE = 200, TOP = 31, BUTTON_Y = 258;
     private static final int[] ROW_Y = {45, 72, 99, 126, 153, 180, 207};
     private static final int[] GRID_Y = {99, 126, 153, 180};

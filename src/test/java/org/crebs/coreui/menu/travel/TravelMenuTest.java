@@ -186,7 +186,7 @@ class TravelMenuTest {
     @Test
     void everythingSitsWhereItCanBeDrawn() throws Exception {
         var yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/bundled-glyphs.yml"));
-        int margin = org.crebs.coreui.menu.style.Skin.MARGIN;
+        int margin = org.crebs.coreui.menu.style.Skin.MARGIN, head = org.crebs.coreui.menu.style.Skin.HEAD_ROOM;
         CoreMenu menu = TravelMenu.build(GLYPHS, TODAY, -1, new Log());
         org.crebs.coreui.menu.Backdrop.assertSolid(menu);
         for (var element : menu.getElements()) {
@@ -201,10 +201,10 @@ class TravelMenuTest {
                     assertTrue(!entry.contains("offsets") || entry.getIntegerList("offsets").contains(offset), id + " at y " + b.y());
                     assertTrue(new java.io.File("src/main/resources/bundled-glyphs/" + id + ".png").isFile(), id);
                 }
-            } else if (element instanceof LabelElement label && b.y() >= TravelMenu.CARD_Y) {
+            } else if (element instanceof LabelElement label && b.y() >= head + TravelMenu.CARD_Y) {
                 int inColumn = (b.x() - margin - org.crebs.coreui.menu.book.BookCanvas.LEFT) % TravelMenu.COLUMN_STEP;
                 assertTrue(inColumn + b.width() <= TravelMenu.COLUMN_W, texts(menu) + " " + b);
-                boolean second = (b.y() - TravelMenu.CARD_Y) % TravelMenu.CARD_STEP > 12;
+                boolean second = (b.y() - head - TravelMenu.CARD_Y) % TravelMenu.CARD_STEP > 12;
                 if (second) assertTrue(inColumn + b.width() < TravelMenu.GAUGE_X, "runs into the gauge: " + label.properties().label());
                 assertNotEquals(8, b.y() % 9, "clipped");
             }

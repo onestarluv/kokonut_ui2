@@ -35,19 +35,19 @@ class ItemDexLayoutTest {
 
     private void check(DexCatalog catalog, State state) {
         CoreMenu menu = ItemDexMenu.build(glyphs, catalog, state, NOOP);
-        int margin = org.crebs.coreui.menu.style.Skin.MARGIN;
+        int margin = org.crebs.coreui.menu.style.Skin.MARGIN, head = org.crebs.coreui.menu.style.Skin.HEAD_ROOM;
         for (MenuElement e : menu.getElements()) {
             var b = e.bounds();
             String where = state + " " + e + " " + b;
             if (e instanceof LabelElement) {
                 assertNotEquals(8, b.y() % 9, "clipped text: " + where);
                 assertTrue(b.x() - margin + b.width() <= ItemDexMenu.GRID + ItemDexMenu.GRID_W + 1, "past the page: " + where);
-                assertTrue(b.y() + 9 <= ItemDexMenu.BOTTOM, "below the page: " + where);
+                assertTrue(b.y() - head + 9 <= ItemDexMenu.BOTTOM, "below the page: " + where);
                 if (state.view() == View.DEX && b.x() - margin < ItemDexMenu.GRID && e.toString().contains("content='판매가'"))
-                    assertTrue(b.y() + 9 <= ItemDexMenu.RECENT_Y, "runs into 최근 등록: " + where);
+                    assertTrue(b.y() - head + 9 <= ItemDexMenu.RECENT_Y, "runs into 최근 등록: " + where);
             } else if (!(e instanceof GlyphElement)) continue;
-            if (b.y() / 9 < ItemDexMenu.SEAM / 9)
-                assertTrue(b.y() + b.height() <= ItemDexMenu.SEAM, "covered by the lower tile: " + where);
+            if (b.y() / 9 < (head + ItemDexMenu.SEAM) / 9)
+                assertTrue(b.y() + b.height() <= head + ItemDexMenu.SEAM, "covered by the lower tile: " + where);
         }
     }
 

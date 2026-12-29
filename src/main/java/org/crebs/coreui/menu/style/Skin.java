@@ -23,15 +23,21 @@ public final class Skin {
             ACCENT = TextColor.color(0x8FD3FF), GREEN = TextColor.color(0x9BE07A), RED = TextColor.color(0xFF8F86),
             GOLD = TextColor.color(0xF7D488), DARK = TextColor.color(0x14222E), SHADOW = TextColor.color(0x0A1118);
 
-    /** Two-page and single-page screens: the size of the field and of the canvas. */
-    public static final int WIDTH = 456, HEIGHT = 292;
+    /**
+     * Two-page and single-page screens, without {@link #MARGIN} and {@link #HEAD_ROOM}. With them the canvas is 297 px
+     * high, 33 whole text lines: one line more and a 1080p screen at GUI scale 3 (360 px) would have to scroll it and
+     * lose the hover frames.
+     */
+    public static final int WIDTH = 456, HEIGHT = 288;
+    /** Extra dark room above the title line, one text line: every y of a screen counts from below it. */
+    public static final int HEAD_ROOM = 9;
     /** The field reaches this much further to each side and fades out there, so that nothing stands on the fade. */
     public static final int MARGIN = 16;
     /** Title line: top of a lone large title, of the small names, of the line under the open one and of the 8 px close cross. */
     public static final int TITLE_Y = 9, TAB_Y = 12, TAB_LINE_Y = 21, CLOSE_Y = 12;
 
     /**
-     * A field and where its lower tiles start. A tile is painted over everything that starts on an earlier text line,
+     * A field and where its lower tiles start (below {@link #HEAD_ROOM}). A tile is painted over everything that starts on an earlier text line,
      * so nothing may cross a seam ({@code tools/MenuPreview.java} reports it).
      */
     public enum Field {
@@ -39,7 +45,7 @@ public final class Skin {
         TWO("two", 256), ONE("one", 256),
         /** The item dex: its reward steps cross y 256. */
         DEX("dex", 234),
-        /** The skill screen, 342 px high. */
+        /** The skill screen, 342 px high with the head room. */
         TALL("tall", 198),
         /** The shop, 480 px wide. */
         SHOP("shop", 256),
@@ -67,20 +73,23 @@ public final class Skin {
 
     /** Whether this field's pictures are in the loaded pack. */
     public static boolean ready(Map<String, Glyph> g, Field field) {
-        return g.containsKey("skin/" + field.id + "_0_0") && g.containsKey("menu/bar/close") && g.containsKey("dex/ui/btn_paper_20");
+        return g.containsKey("skin/" + field.id + "_" + (field.seams.length + 1) + "_0") && g.containsKey("menu/bar/close") && g.containsKey("dex/ui/btn_paper_20");
     }
 
-    /** The dark field and the room it fades out in ({@link #MARGIN}); draw it before everything else. */
+    /**
+     * The dark field and the room round the screen ({@link #MARGIN}, {@link #HEAD_ROOM}); draw it before everything else.
+     * Its first row of tiles is the head room alone, as one tile for it and the page would be higher than 256 px.
+     */
     public static void field(CoreMenuBuilder b, Map<String, Glyph> g, Field field) {
-        for (int row = 0; row <= field.seams.length; row++) {
-            int x = 0, y = row == 0 ? 0 : field.seams[row - 1];
+        for (int row = 0; row <= field.seams.length + 1; row++) {
+            int x = 0, y = row == 0 ? 0 : HEAD_ROOM + (row == 1 ? 0 : field.seams[row - 2]);
             for (int col = 0; col < 2; col++) {
                 Glyph tile = glyph(g, "skin/" + field.id + "_" + row + "_" + col);
                 b.glyph("skin" + row + col, tile).position(x, y).add();
                 x += tile.width();
             }
         }
-        b.inset(MARGIN, 0);
+        b.inset(MARGIN, HEAD_ROOM, 0);
     }
 
     /**

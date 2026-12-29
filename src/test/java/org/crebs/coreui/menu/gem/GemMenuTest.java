@@ -82,8 +82,8 @@ class GemMenuTest {
                 "일반 · 지금")));
         for (Line line : Line.values()) click(menu, cutButton(line)[0], cutButton(line)[1]);
         assertEquals(List.of("cut STURDY", "cut BEAUTY", "cut FLAW"), log.calls);
-        assertFalse(clickable(menu, 416, 262), "보석 받기 waits for a finished gem");
-        click(menu, 296, 262);
+        assertFalse(clickable(menu, 416, 271), "보석 받기 waits for a finished gem");
+        click(menu, 296, 271);
         assertEquals("reset", log.calls.getLast());
     }
 
@@ -135,7 +135,7 @@ class GemMenuTest {
         assertTrue(texts(menu).containsAll(List.of("완성된 보석", "세공 완료", "영웅 보석", "영웅 · 결과", "영웅 보석 완성! (점수 12)")));
         assertTrue(images(menu).contains("village/icon/ender_pearl"));
         for (Line line : Line.values()) assertFalse(clickable(menu, cutButton(line)[0], cutButton(line)[1]));
-        click(menu, 416, 262);
+        click(menu, 416, 271);
         assertEquals(List.of("claim EPIC 12"), log.calls);
     }
 
@@ -146,7 +146,8 @@ class GemMenuTest {
         for (var element : GemMenu.build(GLYPHS, gem, new Log()).getElements()) {
             if (!(element instanceof LabelElement)) continue;
             var b = element.properties().bounds();
-            assertFalse(b.y() < 153 && b.y() + 9 > 153, "text at y " + b.y() + " would be covered by the lower book tiles");
+            int seam = org.crebs.coreui.menu.style.Skin.HEAD_ROOM + 256;
+            assertFalse(b.y() < seam && b.y() + 9 > seam, "text at y " + b.y() + " would be covered by the lower book tiles");
         }
     }
 }

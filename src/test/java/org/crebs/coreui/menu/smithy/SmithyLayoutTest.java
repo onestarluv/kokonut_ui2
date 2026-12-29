@@ -90,7 +90,7 @@ class SmithyLayoutTest {
     }
 
     /** The ring's middle on the canvas, which is larger than the screen by the margin the backdrop fades out in. */
-    private static final int CX = SmithyMenu.CX + SmithyCanvas.MARGIN_X, CY = SmithyMenu.CY + SmithyCanvas.MARGIN_Y;
+    private static final int CX = SmithyMenu.CX + SmithyCanvas.MARGIN_X, CY = org.crebs.coreui.menu.style.Skin.HEAD_ROOM + SmithyMenu.CY + SmithyCanvas.MARGIN_Y;
 
     private List<String> check(Mode mode, UpgradeView up, BreakView br, Wallet wallet, String effect, String blow) {
         Session s = new Session();
@@ -109,7 +109,7 @@ class SmithyLayoutTest {
         List<LabelElement> labels = new ArrayList<>();
         for (MenuElement e : menu.getElements()) {
             if (e instanceof GlyphElement g) {
-                if (!g.glyph().id().startsWith("smithy/hud/shade")) assertTrue(e.bounds().y() + e.bounds().height() <= SmithyCanvas.HEIGHT + SmithyCanvas.MARGIN_Y, "below the panel: " + e);
+                if (!g.glyph().id().startsWith("smithy/hud/shade")) assertTrue(e.bounds().y() + e.bounds().height() <= org.crebs.coreui.menu.style.Skin.HEAD_ROOM + SmithyCanvas.HEIGHT + SmithyCanvas.MARGIN_Y, "below the panel: " + e);
                 assertTrue(g.glyph().supportsOffset(e.bounds().y() % 9), "no font for this height: " + e);
             }
             if (!(e instanceof LabelElement label) || SmithyCanvas.SHADOW.equals(label.properties().label().color())) continue;
@@ -182,7 +182,7 @@ class SmithyLayoutTest {
                 String where = kind + " " + elements.get(i);
                 if (i < glow) assertTrue(b.y() / 9 < top / 9 && b.y() + b.height() <= top + 9, "under the glow: " + where);
                 if (i > glow) assertTrue(b.y() / 9 >= top / 9, "behind the glow: " + where);
-                if (i < air) assertTrue(b.y() / 9 <= (SmithyFx.TOP_Y + SmithyCanvas.MARGIN_Y) / 9, "over the hammer: " + where);
+                if (i < air) assertTrue(b.y() / 9 <= (org.crebs.coreui.menu.style.Skin.HEAD_ROOM + SmithyFx.TOP_Y + SmithyCanvas.MARGIN_Y) / 9, "over the hammer: " + where);
             }
         }
     }

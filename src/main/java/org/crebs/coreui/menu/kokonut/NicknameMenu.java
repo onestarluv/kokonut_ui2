@@ -39,7 +39,7 @@ import static org.crebs.coreui.menu.style.Skin.*;
  */
 public final class NicknameMenu {
     static final String ID = "kokonut-nickname";
-    /** Canvas height ({@code tools/skin_art.py nickname}): everything below it (field, buttons) is native widgets over the art. */
+    /** Canvas height below the head room ({@code tools/skin_art.py nickname}): everything below it (field, buttons) is native widgets over the art. */
     static final int WIDTH = 360, HEIGHT = 117;
     private static final int PAD = 14, FIELD_W = 332, BUTTON_W = 165;
     private static final String FIELD = "name";
@@ -153,6 +153,7 @@ public final class NicknameMenu {
         // The field reaches below the canvas, behind the native field and buttons (the client clips the rest).
         c.image("nickname/ui/panel_0", 0, 0);
         c.image("nickname/ui/panel_1", WIDTH / 2, 0);
+        c.b.inset(0, Skin.HEAD_ROOM, 0);
         Skin.tabs(c.b, g, PAD, List.of(Tab.open("이름 변경")));
         Skin.close(c.b, g, PAD + FIELD_W, act::close);
 

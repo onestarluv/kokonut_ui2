@@ -3,7 +3,7 @@ nine cells along the bottom. Writes PNG glyphs to src/main/resources/bundled-gly
 bundled-glyphs.yml. Rerun after an icon changes, and after tools/dex_glyphs.py (it rewrites the whole list without the
 sizes set here).
 
-Coordinates in MainMenu are GUI pixels of a 480 x 292 canvas. The text shader discards pixels under 10 % alpha, so the
+Coordinates in MainMenu are GUI pixels of a 480 x 288 screen with 9 px of head room above it (Skin.HEAD_ROOM). The text shader discards pixels under 10 % alpha, so the
 fades dither into that step. hover_<id> is the lit cell the client draws while the pointer is over it (render/HoverFrame
 GlyphHover): it covers the cell, so it carries the icon again; hover_mail_<w> leaves the badge of width w free.
 
@@ -23,9 +23,10 @@ RES = os.path.join(ROOT, "src", "main", "resources")
 OUT = os.path.join(RES, "bundled-glyphs")
 FONT = os.path.join(RES, "resource-pack", "assets", "coreui", "font", "galmuri11.ttf")
 COINS = os.path.join(ROOT, "..", "Kokonut_HUD", "art", "icons")  # the coins of the balance HUD
-W, H = 480, 292
+HEAD = 9                               # Skin.HEAD_ROOM: the shades start this much above the menu's y 0
+W, H = 480, HEAD + 288
 MARGIN = 24                            # MainMenu.MARGIN: the shades fade out beside the 480 px
-BOTTOM_Y = 126                         # MainMenu.SHADE_Y
+BOTTOM_Y = HEAD + 126                  # MainMenu.SHADE_Y
 CELL_W, CELL_H = 52, 70                # MainMenu.CELL_W, CELL_H
 ICON_X, ICON_Y = 10, 11                # 32 px icon in its cell
 BADGE_RIGHT, BADGE_Y, BADGE_H = 48, 10, 11
@@ -74,10 +75,10 @@ def field(w, h, color, alpha, ox=0, oy=0):
 def shades():
     wide = W + 2 * MARGIN
     side = lambda x: ease(min(x, wide - 1 - x) / 22)
-    top = lambda x, y: side(x) * 0.56 * ease(y / 9) * ease((66 - y) / 34)
+    top = lambda x, y: side(x) * 0.56 * ease(y / 9) * ease((HEAD + 66 - y) / 34)
     bottom = lambda x, y: side(x) * 0.72 * ease((y - BOTTOM_Y) / 42) * ease((H - 1 - y) / 14)
     for i in range(3):
-        save(field(wide // 3, 66, SHADE, top, i * wide // 3), f"shade_top_{i}", offsets=[0])
+        save(field(wide // 3, HEAD + 66, SHADE, top, i * wide // 3), f"shade_top_{i}", offsets=[0])
         save(field(wide // 3, H - BOTTOM_Y, SHADE, bottom, i * wide // 3, BOTTOM_Y), f"shade_bottom_{i}", offsets=[BOTTOM_Y % 9])
 
 

@@ -27,7 +27,8 @@ GREEN, RED, GOLD = (155, 224, 122), (255, 143, 134), (247, 212, 136)
 BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
 FAINT = 0.11                           # the weakest flat fill the shader keeps
 MARGIN = 16                            # Skin.MARGIN: the fields fade out beside the screens' 456 (480) px
-FIELD_W, FIELD_H, SHOP_W = 456 + 2 * MARGIN, 292, 480 + 2 * MARGIN
+HEAD = 9                               # Skin.HEAD_ROOM: the fields start this much above the screens' y 0
+FIELD_W, FIELD_H, SHOP_W = 456 + 2 * MARGIN, HEAD + 288, 480 + 2 * MARGIN
 entries = {}
 
 
@@ -92,7 +93,7 @@ def edge(i, size, fade):
 
 
 def tiles(name, w, seams, h, alpha):
-    ys = [0, *seams, h]
+    ys = [0, HEAD, *(HEAD + s for s in seams), h]  # the head room is a row of its own: at most 256 px a tile
     for row in range(len(ys) - 1):
         for col in range(2):
             y, height = ys[row], ys[row + 1] - ys[row]
@@ -340,7 +341,7 @@ def solid(img):
     return out
 
 
-def nickname(w=360, menu_h=117):
+def nickname(w=360, menu_h=HEAD + 117):
     bottom = (menu_h + 8) // 9 * 9 + 10 + 4 + 10 + 30 + 20    # NativeControls.bottom(): one field, one button row
     alpha = lambda x, y: 0.80 * edge(x, w, 8) * ease(y / 6) * ease((bottom + 4 - y) / 22)
     for col in (0, 1):
@@ -397,7 +398,7 @@ def equipment():
 
 RETIRED = [r"dex/ui/(page|single)_\d_\d", r"dex/ui/(tab|bookmark)_\w+", r"dex/ui/close", r"dex/ui/frame_(cave|deep|lava|locked|sea)",
            r"menu/ui/tab\w*", r"menu/ui/tag_\d+", r"menu/ui/panel_\w+", r"menu/ui/(profile|badge|card|chip|head_frame)\w*", r"menu/ui/(paper_3|switch_\w+)",
-           r"shop/ui/(chip_64|qty_36)", r"skill/ui/(sheet|tab)_\w+", r"skin/tall_2_\d", r"nickname/ui/foot_\d",
+           r"shop/ui/(chip_64|qty_36)", r"skill/ui/(sheet|tab)_\w+", r"nickname/ui/foot_\d",
            r"skin/here", r"travel/ui/(panel_252|row|row_on|tab|tab_on|scroller_off|dot_\w+)"]
 
 

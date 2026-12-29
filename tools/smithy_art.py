@@ -7,7 +7,7 @@ src/main/resources/bundled-glyphs/, adds them to bundled-glyphs.yml (ascent 8), 
 bundled-smithy-glyphs.yml (client textures, no PNG).
 
 Coordinates in SmithyMenu are GUI pixels of a 420 x 252 screen. Glyphs must be at most 256 px each way, so the fade is
-four tiles. The text shader discards pixels under 10 % alpha: light is drawn with real alpha and stops at that
+six tiles. The text shader discards pixels under 10 % alpha: light is drawn with real alpha and stops at that
 step (the fade dithers into it).
 
 usage (from Kokonut_UI): py -I tools/smithy_art.py <client 26.3 jar> [<Nexo plugin folder>] [--smithy]
@@ -34,6 +34,7 @@ SMITHY_ONLY = "--smithy" in sys.argv
 HAMMER = os.path.join(ROOT, "tools", "smithy_hammer.png")  # copy of resource/smithy.png (Nexo icon_smithy)
 
 W, H = 420, 252
+HEAD = 9          # Skin.HEAD_ROOM: extra dark room above the screen
 R = 82                          # level ring: outer radius, SmithyMenu.RING_R (centre pixel of a 2R + 1 image)
 PIP_R, ORB_R, GEAR_R = 69, 69, 34   # where the pips and the breakthrough orbs sit, and where the beams stop
 # Six tones per material tier, deep to bright: the hue of the tier's name on screen, the contrast of its item texture.
@@ -96,8 +97,8 @@ def visible(alpha, x, y):
 
 def shade():
     """The dark fade behind everything, so white text reads over snow as well as over a cave. It runs out beside the screen's
-    420 x 252 px (SmithyCanvas.MARGIN_X, MARGIN_Y)."""
-    w, h = W + 48, H + 18
+    420 x 252 px (SmithyCanvas.MARGIN_X, MARGIN_Y) and the head room above it."""
+    w, h = W + 48, HEAD + H + 18
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = img.load()
     ease = lambda t: (lambda k: k * k * (3 - 2 * k))(max(0.0, min(1.0, t)))
@@ -105,9 +106,10 @@ def shade():
         for x in range(w):
             k = ease(min(x, w - 1 - x) / 32) * ease(min(y + 1, h - y) / 12)
             px[x, y] = (10, 8, 8, visible(162 * k, x, y))
-    for i in range(4):  # the lower two hold what is under y 256, where nothing of the screen reaches
-        x, y = i % 2 * w // 2, i // 2 * 256
-        save(img.crop((x, y, x + w // 2, min(h, y + 256))), f"smithy/hud/shade_{i}")
+    rows = [0, HEAD, HEAD + 256, h]  # the head room, the screen, and what is below it, where nothing of the screen reaches
+    for i in range(6):
+        x, y = i % 2 * w // 2, rows[i // 2]
+        save(img.crop((x, y, x + w // 2, rows[i // 2 + 1])), f"smithy/hud/shade_{i}")
 
 
 def light(name, color, r, strength, shape):
