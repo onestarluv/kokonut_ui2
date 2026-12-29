@@ -13,6 +13,7 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.crebs.coreui.menu.ItemNames;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
@@ -439,7 +440,7 @@ public final class SmithyMenu {
             String kind = KINDS.get(material.substring(cut + 1));
             if (tier != null && kind != null) return tier + " " + kind;
         }
-        return material.toLowerCase(Locale.ROOT).replace('_', ' ');
+        return ItemNames.vanilla(material.toLowerCase(Locale.ROOT));
     }
 
     /** Level ring centre; its images are {@code 2 * RING_R + 1} px wide with the centre pixel in the middle. */

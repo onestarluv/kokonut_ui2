@@ -1,9 +1,7 @@
 package org.crebs.coreui.menu.shipping;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -20,6 +18,7 @@ import org.bukkit.entity.TextDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
+import org.crebs.coreui.menu.ItemNames;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
 import org.crebs.coreui.StoredYaml;
@@ -294,10 +293,8 @@ public final class ShippingBins {
 
     /** The item's own name when it has one (Nexo items, fish), else the Korean name from shops.yml. */
     private static String name(ItemStack stack, String fallback) {
-        Component name = stack.effectiveName();
-        if (name instanceof TranslatableComponent) return fallback;
-        String plain = PlainTextComponentSerializer.plainText().serialize(name).strip();
-        return plain.isEmpty() ? fallback : plain;
+        String own = ItemNames.own(stack);
+        return own == null ? fallback : own;
     }
 
     // ---- selling ----------------------------------------------------------------------------------------------

@@ -84,12 +84,6 @@ class EquipmentMenuTest {
         assertTrue(texts.containsAll(List.of("반지 3", "2개", "최대 체력 +4", "체력 회복 -1")) && !texts.contains("스탯"));
     }
 
-    @Test
-    void vanillaNamesAreKorean() {
-        assertEquals("겉날개", AccessoryBridge.name(Component.translatable("item.minecraft.elytra"), "elytra"));
-        assertEquals("탐험가 가방", AccessoryBridge.name(Component.text("탐험가 가방"), "leather_chestplate"));
-    }
-
     /** With the real pack's pictures: each has a font for its height, texts do not overlap, nothing crosses the seam. */
     @Test
     void everythingSitsWhereItCanBeDrawn() throws Exception {

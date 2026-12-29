@@ -3,10 +3,7 @@ package org.crebs.coreui.menu.kokonut;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import kr.gomsv.kokonutAccessories.api.AccessoryService;
 import kr.gomsv.kokonutAccessories.api.AccessorySlot;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.format.TextColor;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -15,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.Messages;
 import org.crebs.coreui.glyph.Glyph;
+import org.crebs.coreui.menu.ItemNames;
 import org.crebs.coreui.menu.kokonut.EquipmentMenu.Item;
 import org.crebs.coreui.menu.kokonut.EquipmentMenu.Page;
 import org.crebs.coreui.menu.kokonut.EquipmentMenu.Slot;
@@ -22,9 +20,6 @@ import org.crebs.coreui.menu.kokonut.EquipmentMenu.Stat;
 import org.crebs.coreui.menu.kokonut.EquipmentMenu.View;
 import org.crebs.coreui.menu.shop.ShopGoods;
 
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
@@ -36,7 +31,6 @@ import java.util.concurrent.CompletableFuture;
 final class AccessoryBridge {
     /** The colour of undyed leather. */
     private static final TextColor LEATHER = TextColor.color(0xA06540);
-    private static final Properties NAMES = names();
     /** Players whose last move is still being saved. */
     private static final Set<UUID> MOVING = new HashSet<>();
 
@@ -180,26 +174,10 @@ final class AccessoryBridge {
             }
         }
         List<Stat> stats = accessories.stats(item).stream().map(s -> new Stat(s.name(), s.value(), s.bonus())).toList();
-        return new Item(icon, tint, name(item.effectiveName(), key), stats, item);
+        return new Item(icon, tint, ItemNames.of(item), stats, item);
     }
 
     private static boolean usable(Glyph glyph) {
         return glyph != null && glyph.supportsOffset(2);
-    }
-
-    /** The plain name; vanilla names are only known to the client, so {@code equipment-names.properties} has them. */
-    static String name(Component name, String key) {
-        String plain = name instanceof TranslatableComponent ? "" : PlainTextComponentSerializer.plainText().serialize(name).strip();
-        return plain.isEmpty() ? NAMES.getProperty(key, key.replace('_', ' ')) : plain;
-    }
-
-    private static Properties names() {
-        Properties names = new Properties();
-        try (var in = AccessoryBridge.class.getResourceAsStream("/equipment-names.properties")) {
-            if (in != null) names.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
-        return names;
     }
 }
