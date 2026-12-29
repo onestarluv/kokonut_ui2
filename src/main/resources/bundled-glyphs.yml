@@ -5183,6 +5183,10 @@ glyphs:
     ascent: 8
   equip/cell_78:
     ascent: 8
+  equip/check_off:
+    ascent: 8
+  equip/check_on:
+    ascent: 8
   equip/empty_artifact:
     ascent: 8
   equip/empty_back:
@@ -5206,10 +5210,6 @@ glyphs:
   equip/empty_rune:
     ascent: 8
   equip/empty_wings:
-    ascent: 8
-  equip/eye_open:
-    ascent: 8
-  equip/eye_shut:
     ascent: 8
   equip/lock:
     ascent: 8

@@ -19,7 +19,8 @@ import static org.crebs.coreui.menu.style.Skin.*;
 
 /**
  * The equipment screen (main menu 장비): what the player wears on the left, what fits the chosen slot on the right.
- * Tab 장비 has a real slot and a look slot for each part of the body with an eye that hides the part; tab 장신구 has the
+ * Tab 장비 has a real slot and a look slot for each part of the body with a check: on, the look slot is seen
+ * instead of the real one (nothing at all when it is empty); tab 장신구 has the
  * seven accessories and, while none is chosen, the stats. Pure drawing: the items and the moves are {@link AccessoryBridge}'s.
  *
  * <p>Item icons have one font provider, so every icon's top is at y % 9 == 2: rows are 27 px and cards 36 px apart.
@@ -28,7 +29,7 @@ import static org.crebs.coreui.menu.style.Skin.*;
 final class EquipmentMenu {
     static final String ID = "kokonut-equipment";
     static final int WIDTH = 480, ICON_Y = 65, ROW = 27, CARD = 36, ROWS = 7, CARDS = 5;
-    private static final int LEFT = 16, GEAR = 57, LOOK = 160, EYE = 234, WORN = 81, RIGHT = 272, END = 468, LIST = 264, HEAD_Y = 45;
+    private static final int LEFT = 16, GEAR = 57, LOOK = 160, CHECK = 234, WORN = 81, RIGHT = 272, END = 468, LIST = 264, HEAD_Y = 45;
     private static final TextColor NONE = TextColor.color(0x7E8A95);
 
     enum Page { GEAR("장비"), ACCESSORY("장신구");
@@ -81,7 +82,7 @@ final class EquipmentMenu {
      * {@code owned}: what fits {@code chosen}, the worn one first when {@code wearing}. {@code chosen} is null only on the
      * 장신구 page, which then shows {@code stats}.
      */
-    record View(Page page, @Nullable Slot chosen, Map<Slot, Item> worn, Set<Slot> closed, Set<Slot> locked, List<Item> owned,
+    record View(Page page, @Nullable Slot chosen, Map<Slot, Item> worn, Set<Slot> shown, Set<Slot> locked, List<Item> owned,
                 boolean wearing, int list, List<Stat> stats) {
         int perList() { return page == Page.GEAR ? ROWS : CARDS; }
         int lists() { return Math.max(1, (owned.size() + perList() - 1) / perList()); }
@@ -90,7 +91,7 @@ final class EquipmentMenu {
     interface Actions {
         void page(Player p, Page page);
         void choose(Player p, Slot slot);
-        void eye(Player p, Slot slot);
+        void check(Player p, Slot slot);
         /** {@code index} in {@link View#owned}. */
         void wear(Player p, int index);
         void takeOff(Player p);
@@ -137,10 +138,10 @@ final class EquipmentMenu {
             cell(c, v, slot, x, y, slot.look ? 49 : 77);
             c.click(x - 6, y - 5, width - 4, 26, p -> act.choose(p, slot), tooltip(v, slot));
             if (!slot.look) continue;
-            if (v.locked().contains(slot)) c.image("equip/lock", EYE, y);
-            else {
-                c.image(v.closed().contains(slot) ? "equip/eye_shut" : "equip/eye_open", EYE, y);
-                c.click(EYE, y, 16, 16, p -> act.eye(p, slot), null);
+            if (v.locked().contains(slot)) c.image("equip/lock", CHECK, y);
+            else if (slot != Slot.RIGHT_LOOK && slot != Slot.LEFT_LOOK || v.worn().containsKey(slot)) { // an empty hand has nothing to hide
+                c.image(v.shown().contains(slot) ? "equip/check_on" : "equip/check_off", CHECK, y);
+                c.click(CHECK, y, 16, 16, p -> act.check(p, slot), null);
             }
         }
     }

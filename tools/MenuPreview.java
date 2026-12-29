@@ -469,7 +469,7 @@ public class MenuPreview {
                 new Frame("ring", "ACCESSORY", "RING_3", List.of("item/gold_nugget|그림자 반지|공격 속도=+1", "item/iron_nugget|수도자 반지|최대 체력=+4|체력 회복=+1",
                         "item/emerald|비룡깍지|치명타 확률=+5%|이동 속도=-10%|치명타 피해=+20%|최대 체력=+4"), false))) {
             Object chosen = f.chosen() == null ? null : Enum.valueOf((Class) slot, f.chosen());
-            Object view = newView.newInstance(Enum.valueOf((Class) page, f.page()), chosen, worn, Set.of(Enum.valueOf((Class) slot, "LEGS_LOOK")),
+            Object view = newView.newInstance(Enum.valueOf((Class) page, f.page()), chosen, worn, Set.of(Enum.valueOf((Class) slot, "BACK_LOOK"), Enum.valueOf((Class) slot, "LEGS_LOOK")),
                     f.name().equals("many") ? Set.of(Enum.valueOf((Class) slot, "RIGHT_LOOK"), Enum.valueOf((Class) slot, "LEFT_LOOK")) : Set.of(),
                     f.owned().stream().map(item).toList(), f.wearing(), 0, stats);
             render((CoreMenu) build.invoke(null, glyphs, view, noop), hotspots, new File(out + "-" + f.name() + ".png"));

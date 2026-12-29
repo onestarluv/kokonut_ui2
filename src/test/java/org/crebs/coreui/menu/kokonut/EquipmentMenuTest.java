@@ -40,7 +40,7 @@ class EquipmentMenuTest {
         final List<String> calls = new ArrayList<>();
         public void page(Player p, Page page) { calls.add("page " + page); }
         public void choose(Player p, Slot slot) { calls.add("choose " + slot); }
-        public void eye(Player p, Slot slot) { calls.add("eye " + slot); }
+        public void check(Player p, Slot slot) { calls.add("check " + slot); }
         public void wear(Player p, int index) { calls.add("wear " + index); }
         public void takeOff(Player p) { calls.add("takeOff"); }
         public void list(Player p, int list) { calls.add("list " + list); }
@@ -58,10 +58,10 @@ class EquipmentMenuTest {
     }
 
     @Test
-    void everySlotEyeAndRowCanBeClicked() {
+    void everySlotCheckAndRowCanBeClicked() {
         List<String> gear = clicks(view(Page.GEAR, Slot.BACK_LOOK, many(3), true, 0));
         for (Slot slot : Slot.values()) assertEquals(slot.page == Page.GEAR, gear.contains("choose " + slot), slot.name());
-        for (Slot slot : Slot.values()) assertEquals(slot.look && slot != Slot.LEFT_LOOK, gear.contains("eye " + slot), "a locked slot has no eye: " + slot);
+        for (Slot slot : Slot.values()) assertEquals(slot.look && slot != Slot.LEFT_LOOK && slot != Slot.RIGHT_LOOK, gear.contains("check " + slot), "a locked slot and an empty hand have no check: " + slot);
         assertTrue(gear.containsAll(List.of("page ACCESSORY", "close", "wear 1", "wear 2", "takeOff")));
         assertFalse(gear.contains("wear 0"), "it is worn already");
         List<String> second = clicks(view(Page.ACCESSORY, Slot.RING_1, many(7), false, 1));

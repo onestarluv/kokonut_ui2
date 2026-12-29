@@ -360,19 +360,15 @@ BAG = """
 ................ ......####...... .....#....#..... ....########.... ...#........#... ...#........#... ...#........#... ...##########...
 ...#...##...#... .###...##...###. .#.#........#.#. .#.#.######.#.#. .#.#.#....#.#.#. .###.#....#.###. ...##########... ................
 """.split()
-EYE = """
-................ ................ ................ ................ ................ ......####...... ....##....##.... ...#...##...#...
-...#...##...#... ....##....##.... ......####......
-""".split()
-SHUT = """
-................ ................ ................ ................ ................ ................ ................ ...#........#...
-....##....##.... .....######..... ....#..##..#....
+CHECK = """
+................ ................ ................ ................ ................ ...........#.... ..........##.... ....#....##.....
+....##..##...... .....####....... ......##........
 """.split()
 FAR = (92, 106, 119)
 
 
 def equipment():
-    """Cells, cards, the eye and the outlines of empty slots. The outlines are the accessory screen's
+    """Cells, cards, the check and the outlines of empty slots. The outlines are the accessory screen's
     (../Kokonut_Accessories/nexo-pack), drawn lighter; the wings are the outline of the elytra item (tools/equip_wings.txt)."""
     save(flat(18, 18, WHITE, 0.12), "equip/slot")
     save(flat(18, 18, SHADE, 0.62), "equip/slot_on")
@@ -381,12 +377,12 @@ def equipment():
     save(selected(236, 26), "equip/row_236")
     save(flat(206, 33, WHITE, FAINT), "equip/card")
     save(selected(206, 33), "equip/card_on")
-    for name, fill, rows, ink in (("open", (96, 146, 78), EYE, WHITE), ("shut", (88, 98, 108), SHUT, (20, 28, 36))):
+    for name, fill, rows, ink in (("on", (96, 146, 78), CHECK, WHITE), ("off", (88, 98, 108), ["." * 16], WHITE)):
         img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
         img.paste((55, 55, 55, 255), (2, 2, 14, 14))
         img.paste(fill + (255,), (3, 3, 13, 13))
         img.alpha_composite(bits(rows, ink))
-        save(img, f"equip/eye_{name}")
+        save(img, f"equip/check_{name}")
     art = os.path.join(ROOT, "..", "Kokonut_Accessories", "nexo-pack", "pack", "assets", "kokonut_accessories", "textures", "item")
     for name in ("head", "chest", "legs", "feet", "right", "left", "necklace", "ring", "artifact", "rune"):
         outline = Image.open(os.path.join(art, f"empty_{name}.png")).convert("RGBA")

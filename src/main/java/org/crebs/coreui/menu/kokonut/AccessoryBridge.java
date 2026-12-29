@@ -73,12 +73,12 @@ final class AccessoryBridge {
         Map<String, Glyph> g = coreUi.getGlyphs().all();
         var equipment = accessories.equipment(player);
         Map<Slot, Item> worn = new EnumMap<>(Slot.class);
-        Set<Slot> closed = EnumSet.noneOf(Slot.class), locked = EnumSet.noneOf(Slot.class);
+        Set<Slot> shown = EnumSet.noneOf(Slot.class), locked = EnumSet.noneOf(Slot.class);
         for (Slot slot : Slot.values()) {
             ItemStack item = slot.armor() ? player.getInventory().getItem(EquipmentSlot.valueOf(slot.id)) : equipment.items().get(AccessorySlot.valueOf(slot.id));
             if (item != null && !item.isEmpty()) worn.put(slot, item(g, accessories, item));
             if (slot.armor()) continue;
-            if (equipment.closed().contains(AccessorySlot.valueOf(slot.id))) closed.add(slot);
+            if (equipment.shown().contains(AccessorySlot.valueOf(slot.id))) shown.add(slot);
             if (equipment.locked().contains(AccessorySlot.valueOf(slot.id))) locked.add(slot);
         }
         Slot chosen = state.chosen();
@@ -90,14 +90,14 @@ final class AccessoryBridge {
         List<Stat> stats = chosen == null ? accessories.stats(player).stream().map(s -> new Stat(s.name(), s.value(), s.bonus())).toList() : List.of();
         int per = state.page() == Page.GEAR ? EquipmentMenu.ROWS : EquipmentMenu.CARDS;
         State now = new State(state.page(), chosen, Math.clamp(state.list(), 0, Math.max(0, (drawn.size() - 1) / per)));
-        View view = new View(now.page(), chosen, worn, closed, locked, List.copyOf(drawn), wearing != null, now.list(), stats);
+        View view = new View(now.page(), chosen, worn, shown, locked, List.copyOf(drawn), wearing != null, now.list(), stats);
         coreUi.open(player, EquipmentMenu.build(g, view, new EquipmentMenu.Actions() {
             public void page(Player p, Page page) { show(coreUi, accessories, p, new State(page, page == Page.GEAR ? Slot.HEAD : null, 0)); }
             public void choose(Player p, Slot slot) {
                 // The chosen accessory slot clicked again: back to the stats.
                 show(coreUi, accessories, p, new State(now.page(), slot == chosen && slot.page == Page.ACCESSORY ? null : slot, 0));
             }
-            public void eye(Player p, Slot slot) { move(coreUi, accessories, p, now, () -> accessories.toggleAsync(p, AccessorySlot.valueOf(slot.id)), false); }
+            public void check(Player p, Slot slot) { move(coreUi, accessories, p, now, () -> accessories.toggleAsync(p, AccessorySlot.valueOf(slot.id)), false); }
             public void list(Player p, int list) { show(coreUi, accessories, p, new State(now.page(), chosen, list)); }
             public void close(Player p) { coreUi.close(p); }
             public void takeOff(Player p) {
