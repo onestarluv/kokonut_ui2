@@ -113,6 +113,8 @@ def fields():
     tiles("tall", w, [198], 342, lambda x, y: 0.78 * around(x, y, 342))
     tiles("shop", SHOP_W, [256], h, lambda x, y: over(0.58 * edge(x, SHOP_W, 14) * edge(y, h, 6),
                                                       0.52 * ease(x / 14) * ease((MARGIN + 214 - x) / 40) * edge(y, h, 6)))
+    tiles("gear", SHOP_W, [256], h, lambda x, y: over(0.66 * edge(x, SHOP_W, 14) * edge(y, h, 6),
+                                                      0.40 * ease(x / 14) * ease((MARGIN + 258 - x) / 8) * edge(y, h, 6)))
 
 
 # ---- shared pieces ----
@@ -352,6 +354,51 @@ def nickname(w=360, menu_h=117):
             save(flat(piece, 13, color, a), f"nickname/chip/{state}_{piece}")
 
 
+# ---- equipment screen (menu/kokonut/EquipmentMenu) ----
+
+BAG = """
+................ ......####...... .....#....#..... ....########.... ...#........#... ...#........#... ...#........#... ...##########...
+...#...##...#... .###...##...###. .#.#........#.#. .#.#.######.#.#. .#.#.#....#.#.#. .###.#....#.###. ...##########... ................
+""".split()
+EYE = """
+................ ................ ................ ................ ................ ......####...... ....##....##.... ...#...##...#...
+...#...##...#... ....##....##.... ......####......
+""".split()
+SHUT = """
+................ ................ ................ ................ ................ ................ ................ ...#........#...
+....##....##.... .....######..... ....#..##..#....
+""".split()
+FAR = (92, 106, 119)
+
+
+def equipment():
+    """Cells, cards, the eye and the outlines of empty slots. The outlines are the accessory screen's
+    (../Kokonut_Accessories/nexo-pack), drawn lighter; the wings are the outline of the elytra item (tools/equip_wings.txt)."""
+    save(flat(18, 18, WHITE, 0.12), "equip/slot")
+    save(flat(18, 18, SHADE, 0.62), "equip/slot_on")
+    save(selected(106, 26), "equip/cell_106")
+    save(selected(78, 26), "equip/cell_78")
+    save(selected(236, 26), "equip/row_236")
+    save(flat(206, 33, WHITE, FAINT), "equip/card")
+    save(selected(206, 33), "equip/card_on")
+    for name, fill, rows, ink in (("open", (96, 146, 78), EYE, WHITE), ("shut", (88, 98, 108), SHUT, (20, 28, 36))):
+        img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        img.paste((55, 55, 55, 255), (2, 2, 14, 14))
+        img.paste(fill + (255,), (3, 3, 13, 13))
+        img.alpha_composite(bits(rows, ink))
+        save(img, f"equip/eye_{name}")
+    art = os.path.join(ROOT, "..", "Kokonut_Accessories", "nexo-pack", "pack", "assets", "kokonut_accessories", "textures", "item")
+    for name in ("head", "chest", "legs", "feet", "right", "left", "necklace", "ring", "artifact", "rune"):
+        outline = Image.open(os.path.join(art, f"empty_{name}.png")).convert("RGBA")
+        img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        img.paste(FAR + (255,), (0, 0), outline.getchannel("A").point(lambda a: 255 if a > 127 else 0))
+        save(img, f"equip/empty_{name}")
+    save(Image.open(os.path.join(art, "lock.png")).convert("RGBA"), "equip/lock")
+    save(bits(BAG, FAR), "equip/empty_back")
+    with open(os.path.join(ROOT, "tools", "equip_wings.txt"), encoding="utf-8") as f:
+        save(bits(f.read().split(), FAR), "equip/empty_wings")
+
+
 RETIRED = [r"dex/ui/(page|single)_\d_\d", r"dex/ui/(tab|bookmark)_\w+", r"dex/ui/close", r"dex/ui/frame_(cave|deep|lava|locked|sea)",
            r"menu/ui/tab\w*", r"menu/ui/tag_\d+", r"menu/ui/panel_\w+", r"menu/ui/(profile|badge|card|chip|head_frame)\w*", r"menu/ui/(paper_3|switch_\w+)",
            r"shop/ui/(chip_64|qty_36)", r"skill/ui/(sheet|tab)_\w+", r"skin/tall_2_\d", r"nickname/ui/foot_\d",
@@ -386,7 +433,7 @@ def register():
         f.write(text.replace("\n", end))
 
 
-for draw in (fields, buttons, bars, slots, panels, settings, skill, gem, lists, travel, nickname):
+for draw in (fields, buttons, bars, slots, panels, settings, skill, gem, lists, travel, nickname, equipment):
     draw()
 print(len(entries), "glyphs,", retire(), "old ones removed")
 register()

@@ -3020,86 +3020,6 @@ glyphs:
     ascent: 8
   travel/ui/here:
     ascent: 8
-  travel/card:
-    ascent: 8
-    offsets: [0]
-  travel/card_off:
-    ascent: 8
-    offsets: [0]
-  travel/card_on:
-    ascent: 8
-    offsets: [0]
-  travel/end_busy:
-    ascent: 8
-    offsets: [2]
-  travel/end_full:
-    ascent: 8
-    offsets: [2]
-  travel/end_smooth:
-    ascent: 8
-    offsets: [2]
-  travel/fill_busy_1:
-    ascent: 8
-    offsets: [2]
-  travel/fill_busy_16:
-    ascent: 8
-    offsets: [2]
-  travel/fill_busy_2:
-    ascent: 8
-    offsets: [2]
-  travel/fill_busy_32:
-    ascent: 8
-    offsets: [2]
-  travel/fill_busy_4:
-    ascent: 8
-    offsets: [2]
-  travel/fill_busy_8:
-    ascent: 8
-    offsets: [2]
-  travel/fill_full_1:
-    ascent: 8
-    offsets: [2]
-  travel/fill_full_16:
-    ascent: 8
-    offsets: [2]
-  travel/fill_full_2:
-    ascent: 8
-    offsets: [2]
-  travel/fill_full_32:
-    ascent: 8
-    offsets: [2]
-  travel/fill_full_4:
-    ascent: 8
-    offsets: [2]
-  travel/fill_full_8:
-    ascent: 8
-    offsets: [2]
-  travel/fill_smooth_1:
-    ascent: 8
-    offsets: [2]
-  travel/fill_smooth_16:
-    ascent: 8
-    offsets: [2]
-  travel/fill_smooth_2:
-    ascent: 8
-    offsets: [2]
-  travel/fill_smooth_32:
-    ascent: 8
-    offsets: [2]
-  travel/fill_smooth_4:
-    ascent: 8
-    offsets: [2]
-  travel/fill_smooth_8:
-    ascent: 8
-    offsets: [2]
-  travel/gauge:
-    ascent: 8
-    offsets: [2]
-  travel/line:
-    ascent: 8
-  travel/marks:
-    ascent: 8
-    offsets: [2]
   shipping/ui/panel_176_125:
     ascent: 8
   waystone/ui/row_218:
@@ -5113,6 +5033,48 @@ glyphs:
   menu/bar/village:
     height: 12
     ascent: 8
+  trade/btn_main:
+    ascent: 8
+  trade/btn_off:
+    ascent: 8
+  trade/end:
+    ascent: 8
+  trade/fill_1:
+    ascent: 8
+  trade/fill_16:
+    ascent: 8
+  trade/fill_2:
+    ascent: 8
+  trade/fill_32:
+    ascent: 8
+  trade/fill_4:
+    ascent: 8
+  trade/fill_8:
+    ascent: 8
+  trade/gauge:
+    ascent: 8
+  trade/marks:
+    ascent: 8
+  trade/row_0:
+    ascent: 8
+  trade/row_1:
+    ascent: 8
+  trade/row_off_0:
+    ascent: 8
+  trade/row_off_1:
+    ascent: 8
+  trade/row_on_0:
+    ascent: 8
+  trade/row_on_1:
+    ascent: 8
+  trade/step_off:
+    ascent: 8
+  trade/step_on:
+    ascent: 8
+  trade/up_0:
+    ascent: 8
+  trade/up_1:
+    ascent: 8
   dex/ui/bar_100:
     ascent: 8
   dex/ui/bar_108:
@@ -5212,6 +5174,50 @@ glyphs:
   dex/ui/slot_normal:
     ascent: 8
   dex/ui/slot_selected:
+    ascent: 8
+  equip/card:
+    ascent: 8
+  equip/card_on:
+    ascent: 8
+  equip/cell_106:
+    ascent: 8
+  equip/cell_78:
+    ascent: 8
+  equip/empty_artifact:
+    ascent: 8
+  equip/empty_back:
+    ascent: 8
+  equip/empty_chest:
+    ascent: 8
+  equip/empty_feet:
+    ascent: 8
+  equip/empty_head:
+    ascent: 8
+  equip/empty_left:
+    ascent: 8
+  equip/empty_legs:
+    ascent: 8
+  equip/empty_necklace:
+    ascent: 8
+  equip/empty_right:
+    ascent: 8
+  equip/empty_ring:
+    ascent: 8
+  equip/empty_rune:
+    ascent: 8
+  equip/empty_wings:
+    ascent: 8
+  equip/eye_open:
+    ascent: 8
+  equip/eye_shut:
+    ascent: 8
+  equip/lock:
+    ascent: 8
+  equip/row_236:
+    ascent: 8
+  equip/slot:
+    ascent: 8
+  equip/slot_on:
     ascent: 8
   gem/ui/facet_empty:
     ascent: 8
@@ -5414,15 +5420,43 @@ glyphs:
     ascent: 8
   skin/dot_smooth:
     ascent: 8
+  skin/gear_0_0:
+    ascent: 8
+    offsets: [0]
+  skin/gear_0_1:
+    ascent: 8
+    offsets: [0]
+  skin/gear_1_0:
+    ascent: 8
+    offsets: [4]
+  skin/gear_1_1:
+    ascent: 8
+    offsets: [4]
   skin/go_78:
     ascent: 8
   skin/go_78_off:
     ascent: 8
   skin/lens:
     ascent: 8
+  skin/line_1:
+    ascent: 8
+  skin/line_128:
+    ascent: 8
+  skin/line_16:
+    ascent: 8
   skin/line_180:
     ascent: 8
+  skin/line_2:
+    ascent: 8
   skin/line_248:
+    ascent: 8
+  skin/line_32:
+    ascent: 8
+  skin/line_4:
+    ascent: 8
+  skin/line_64:
+    ascent: 8
+  skin/line_8:
     ascent: 8
   skin/next:
     ascent: 8
@@ -5487,61 +5521,83 @@ glyphs:
   skin/two_1_1:
     ascent: 8
     offsets: [4]
-  trade/btn_main:
+  travel/card:
     ascent: 8
-  trade/btn_off:
+    offsets: [0]
+  travel/card_off:
     ascent: 8
-  trade/end:
+    offsets: [0]
+  travel/card_on:
     ascent: 8
-  trade/fill_1:
+    offsets: [0]
+  travel/end_busy:
     ascent: 8
-  trade/fill_16:
+    offsets: [2]
+  travel/end_full:
     ascent: 8
-  trade/fill_2:
+    offsets: [2]
+  travel/end_smooth:
     ascent: 8
-  trade/fill_32:
+    offsets: [2]
+  travel/fill_busy_1:
     ascent: 8
-  trade/fill_4:
+    offsets: [2]
+  travel/fill_busy_16:
     ascent: 8
-  trade/fill_8:
+    offsets: [2]
+  travel/fill_busy_2:
     ascent: 8
-  trade/gauge:
+    offsets: [2]
+  travel/fill_busy_32:
     ascent: 8
-  trade/marks:
+    offsets: [2]
+  travel/fill_busy_4:
     ascent: 8
-  trade/row_0:
+    offsets: [2]
+  travel/fill_busy_8:
     ascent: 8
-  trade/row_1:
+    offsets: [2]
+  travel/fill_full_1:
     ascent: 8
-  trade/row_off_0:
+    offsets: [2]
+  travel/fill_full_16:
     ascent: 8
-  trade/row_off_1:
+    offsets: [2]
+  travel/fill_full_2:
     ascent: 8
-  trade/row_on_0:
+    offsets: [2]
+  travel/fill_full_32:
     ascent: 8
-  trade/row_on_1:
+    offsets: [2]
+  travel/fill_full_4:
     ascent: 8
-  trade/step_off:
+    offsets: [2]
+  travel/fill_full_8:
     ascent: 8
-  trade/step_on:
+    offsets: [2]
+  travel/fill_smooth_1:
     ascent: 8
-  trade/up_0:
+    offsets: [2]
+  travel/fill_smooth_16:
     ascent: 8
-  trade/up_1:
+    offsets: [2]
+  travel/fill_smooth_2:
     ascent: 8
-  skin/line_1:
+    offsets: [2]
+  travel/fill_smooth_32:
     ascent: 8
-  skin/line_128:
+    offsets: [2]
+  travel/fill_smooth_4:
     ascent: 8
-  skin/line_16:
+    offsets: [2]
+  travel/fill_smooth_8:
     ascent: 8
-  skin/line_2:
+    offsets: [2]
+  travel/gauge:
     ascent: 8
-  skin/line_32:
+    offsets: [2]
+  travel/line:
     ascent: 8
-  skin/line_4:
+  travel/marks:
     ascent: 8
-  skin/line_64:
-    ascent: 8
-  skin/line_8:
-    ascent: 8
+    offsets: [2]

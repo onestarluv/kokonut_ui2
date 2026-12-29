@@ -42,7 +42,9 @@ public final class Skin {
         /** The skill screen, 342 px high. */
         TALL("tall", 198),
         /** The shop, 480 px wide. */
-        SHOP("shop", 256);
+        SHOP("shop", 256),
+        /** The equipment screen, 480 px wide, two pages with a clear edge between them. */
+        GEAR("gear", 256);
 
         private final String id;
         private final int[] seams;

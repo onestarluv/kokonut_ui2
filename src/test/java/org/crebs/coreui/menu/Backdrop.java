@@ -23,7 +23,7 @@ public final class Backdrop {
         for (double[] row : clear) java.util.Arrays.fill(row, 1);
         List<MenuElement> tiles = new ArrayList<>();
         for (MenuElement e : menu.getElements()) {
-            if (!(e instanceof GlyphElement tile) || !tile.glyph().id().matches("skin/(two|one|dex|tall|shop)_.*|menu/bar/shade_.*|smithy/hud/shade_.*")) continue;
+            if (!(e instanceof GlyphElement tile) || !tile.glyph().id().matches("skin/(two|one|dex|tall|shop|gear)_.*|menu/bar/shade_.*|smithy/hud/shade_.*")) continue;
             tiles.add(e);
             var image = ImageIO.read(Path.of("src/main/resources/bundled-glyphs/" + tile.glyph().id() + ".png").toFile());
             for (int y = 0; y < image.getHeight(); y++) for (int x = 0; x < image.getWidth(); x++)

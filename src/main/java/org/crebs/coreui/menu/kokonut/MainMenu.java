@@ -149,13 +149,11 @@ public final class MainMenu {
                     if (!MailBridge.open(p)) Messages.send(p, "우편함이 아직 준비되지 않았습니다.");
                 }),
                 new Button("accessory", "장비", p -> {
-                    // Kokonut-Accessories' AccessoryService opens its own chest screen; close this dialog first.
                     if (!coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Accessories")) {
                         Messages.send(p, "장비 플러그인이 꺼져 있습니다.");
                         return;
                     }
-                    coreUi.close(p);
-                    if (!AccessoryBridge.open(p)) Messages.send(p, "장비 화면이 아직 준비되지 않았습니다.");
+                    if (!AccessoryBridge.open(coreUi, p)) Messages.send(p, "장비 화면이 아직 준비되지 않았습니다.");
                 }),
                 new Button("pet", "펫", p -> {
                     boolean opened = false;

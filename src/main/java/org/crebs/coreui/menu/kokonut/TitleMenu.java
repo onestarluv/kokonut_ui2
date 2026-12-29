@@ -310,10 +310,17 @@ public final class TitleMenu {
         /** Whether names too dark for the field get a light edge, and whether there has been such a name. */
         boolean rim = true, dark;
 
+        final int width;
+
         Canvas(Map<String, Glyph> g, String id, String title) {
+            this(g, id, title, WIDTH);
+        }
+
+        Canvas(Map<String, Glyph> g, String id, String title, int width) {
             this.g = g;
+            this.width = width;
             // 꾸미기 화면(칭호·색 닉네임·데미지 스킨·잔상)에는 공통 마우스 올림 테두리가 어울리지 않아 끈다.
-            this.b = CoreMenu.builder(id).title(Component.text(title)).theme(ThemeColour.DARK).noBackground().noHoverFrame().size(WIDTH, HEIGHT);
+            this.b = CoreMenu.builder(id).title(Component.text(title)).theme(ThemeColour.DARK).noBackground().noHoverFrame().size(width, HEIGHT);
         }
 
         void image(String id, int x, int y) {
@@ -355,7 +362,7 @@ public final class TitleMenu {
         }
 
         void label(Component text, int x, int y, int width) {
-            b.label("txt" + ids++, text).position(x, y).size(Math.max(1, Math.min(width, WIDTH - x)), 9).add();
+            b.label("txt" + ids++, text).position(x, y).size(Math.max(1, Math.min(width, this.width - x)), 9).add();
         }
 
         void text(String value, int x, int y, TextColor color) {

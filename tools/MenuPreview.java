@@ -88,6 +88,10 @@ public class MenuPreview {
             livestock(glyphs, out.replace("shop-preview", "livestock-preview"), hotspots);
             return;
         }
+        if (List.of(args).contains("equipment")) {  // only the equipment screen: equipment-preview-*.png
+            equipment(glyphs, out.replace("shop-preview", "equipment-preview"), hotspots);
+            return;
+        }
         if (List.of(args).contains("dex")) {  // only the item dex: dex-preview-*.png
             dex(glyphs, out.replace("shop-preview", "dex-preview"), hotspots);
             return;
@@ -426,6 +430,50 @@ public class MenuPreview {
                 hotspots, new File(out + "-owned.png"));
         render(org.crebs.coreui.menu.livestock.LivestockMenu.build(glyphs, List.of(), 15, new org.crebs.coreui.menu.livestock.LivestockMenu.State(null, 0), (p, next) -> { }),
                 hotspots, new File(out + "-owned-empty.png"));
+    }
+
+    /** Equipment screen: a bag on the back, the stats, and an empty ring slot. It is package-private, hence the reflection. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void equipment(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+        String base = "org.crebs.coreui.menu.kokonut.EquipmentMenu";
+        Class<?> menu = Class.forName(base), page = Class.forName(base + "$Page"), slot = Class.forName(base + "$Slot"), actions = Class.forName(base + "$Actions");
+        Constructor<?> newItem = Class.forName(base + "$Item").getDeclaredConstructors()[0], newStat = Class.forName(base + "$Stat").getDeclaredConstructors()[0],
+                newView = Class.forName(base + "$View").getDeclaredConstructors()[0];
+        for (var c : List.of(newItem, newStat, newView)) c.setAccessible(true);
+        Method build = menu.getDeclaredMethod("build", Map.class, newView.getDeclaringClass(), actions);
+        build.setAccessible(true);
+        Object noop = Proxy.newProxyInstance(menu.getClassLoader(), new Class<?>[]{actions}, (p, m, a) -> null);
+        java.util.function.Function<String, Object> item = text -> {  // "icon|name|stat=value|..."
+            try {
+                String[] t = text.split("\\|");
+                List<Object> stats = new ArrayList<>();
+                for (int i = 2; i < t.length; i++) stats.add(newStat.newInstance(t[i].split("=")[0], t[i].split("=")[1], ""));
+                return newItem.newInstance(t[0], t[0].contains("leather") ? net.kyori.adventure.text.format.TextColor.color(0xA06540) : null, t[1], stats, null);
+            } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+        };
+        Map worn = new HashMap();
+        String[][] on = {{"HEAD", "item/diamond_helmet|다이아몬드 투구"}, {"CHEST", "item/diamond_chestplate|다이아몬드 흉갑"}, {"WINGS", "item/elytra|겉날개"},
+                {"LEGS", "item/diamond_leggings|다이아몬드 레깅스"}, {"FEET", "item/leather_boots|가죽 장화"}, {"BACK_LOOK", "nexo/backpack_explorer|탐험가 가방"},
+                {"NECKLACE", "item/iron_nugget|수도자 목걸이"}, {"RING_1", "item/gold_nugget|비취 반지"}, {"RING_2", "item/amethyst_shard|마법의 반지"}, {"ARTIFACT_1", "item/enchanted_book|낡은 마도서"}};
+        for (String[] w : on) worn.put(Enum.valueOf((Class) slot, w[0]), item.apply(w[1]));
+        List<Object> stats = new ArrayList<>();
+        for (String s : "최대 체력=28=+8,체력 회복=1=+1,공격력=3=+2,공격 속도=4=,치명타 확률=15%=+15%,치명타 피해=50%=+20%,이동 속도=90%=-10%,채굴 속도=100%=,크기=1=,농사 행운=5=+5,채광 행운=0=,낚시 행운=10=+10,사냥 행운=0=".split(","))
+            stats.add(newStat.newInstance(s.split("=", -1)[0], s.split("=", -1)[1], s.split("=", -1)[2]));
+        record Frame(String name, String page, String chosen, List<String> owned, boolean wearing) {}
+        List<String> many = new ArrayList<>();
+        for (int i = 0; i < 9; i++) many.add("item/diamond_chestplate|장인의 기운이 깃든 아주 긴 이름의 다이아몬드 흉갑 " + i);
+        for (Frame f : List.of(
+                new Frame("gear", "GEAR", "BACK_LOOK", List.of("nexo/backpack_explorer|탐험가 가방", "nexo/backpack_miner|광부 가방", "nexo/backpack_farmer|농부 가방", "item/elytra|겉날개"), true),
+                new Frame("many", "GEAR", "CHEST", many, true), new Frame("empty", "GEAR", "HEAD_LOOK", List.of(), false),
+                new Frame("stats", "ACCESSORY", null, List.of(), false),
+                new Frame("ring", "ACCESSORY", "RING_3", List.of("item/gold_nugget|그림자 반지|공격 속도=+1", "item/iron_nugget|수도자 반지|최대 체력=+4|체력 회복=+1",
+                        "item/emerald|비룡깍지|치명타 확률=+5%|이동 속도=-10%|치명타 피해=+20%|최대 체력=+4"), false))) {
+            Object chosen = f.chosen() == null ? null : Enum.valueOf((Class) slot, f.chosen());
+            Object view = newView.newInstance(Enum.valueOf((Class) page, f.page()), chosen, worn, Set.of(Enum.valueOf((Class) slot, "LEGS_LOOK")),
+                    f.name().equals("many") ? Set.of(Enum.valueOf((Class) slot, "RIGHT_LOOK"), Enum.valueOf((Class) slot, "LEFT_LOOK")) : Set.of(),
+                    f.owned().stream().map(item).toList(), f.wearing(), 0, stats);
+            render((CoreMenu) build.invoke(null, glyphs, view, noop), hotspots, new File(out + "-" + f.name() + ".png"));
+        }
     }
 
     /** Waystone screen: opened at one (another chosen), the one it was opened at, scrolled down, and only one activated. */
@@ -1067,7 +1115,7 @@ public class MenuPreview {
 
     static void readYaml() throws Exception {
         String key = null;
-        for (String table : List.of("bundled-vanilla-items.yml", "bundled-vanilla-glyphs.yml", "bundled-smithy-glyphs.yml", "bundled-nexo-items.yml", "bundled-dex-fish.yml")) {
+        for (String table : List.of("bundled-vanilla-items.yml", "bundled-vanilla-glyphs.yml", "bundled-smithy-glyphs.yml", "bundled-nexo-items.yml", "bundled-armor-items.yml", "bundled-dex-fish.yml")) {
             for (String line : Files.readAllLines(RES.resolve(table))) {
                 if (line.startsWith("  ") && !line.startsWith("    ") && line.trim().endsWith(":")) key = line.trim().replace(":", "");
                 else if (key != null && line.trim().startsWith("texture: ")) VANILLA.put(key, line.trim().substring(9));
@@ -1165,6 +1213,7 @@ public class MenuPreview {
             if (entry == null) {  // Nexo item icons (bundled-nexo-items.yml) point at the Nexo pack, not the client
                 Path nexo = Path.of(System.getProperty("nexoPack", "D:/egoverse/home1/plugins/Nexo/pack"), "assets", t[0], "textures", t[1]);
                 if (!Files.exists(nexo)) nexo = Path.of("../Kokonut_Contents/nexo-pack/pack", "assets", t[0], "textures", t[1]);  // not deployed yet
+                if (t[0].equals("kokonut_armor")) nexo = Path.of("D:/kokonut/resource/models", t[1].contains("backpack") ? "backpacks" : t[1].contains("winter") ? "winter_set" : t[1].contains("_hand") ? "mobvote/hands" : "mobvote", t[1].substring(t[1].lastIndexOf('/') + 1));
                 if (Files.exists(nexo)) {
                     BufferedImage img = ImageIO.read(nexo.toFile());
                     return img.getSubimage(0, 0, img.getWidth(), img.getWidth());
