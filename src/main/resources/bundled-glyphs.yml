@@ -3565,6 +3565,10 @@ glyphs:
     ascent: 8
   smithy/hud/shade_3:
     ascent: 8
+  smithy/hud/shade_4:
+    ascent: 8
+  smithy/hud/shade_5:
+    ascent: 8
   smithy/hud/socket:
     ascent: 8
   smithy/hud/tab_line:
@@ -5412,6 +5416,12 @@ glyphs:
   skin/dex_1_1:
     ascent: 8
     offsets: [0]
+  skin/dex_2_0:
+    ascent: 8
+    offsets: [0]
+  skin/dex_2_1:
+    ascent: 8
+    offsets: [0]
   skin/dot_busy:
     ascent: 8
   skin/dot_down:
@@ -5428,8 +5438,14 @@ glyphs:
     offsets: [0]
   skin/gear_1_0:
     ascent: 8
-    offsets: [4]
+    offsets: [0]
   skin/gear_1_1:
+    ascent: 8
+    offsets: [0]
+  skin/gear_2_0:
+    ascent: 8
+    offsets: [4]
+  skin/gear_2_1:
     ascent: 8
     offsets: [4]
   skin/go_78:
@@ -5468,8 +5484,14 @@ glyphs:
     offsets: [0]
   skin/one_1_0:
     ascent: 8
-    offsets: [4]
+    offsets: [0]
   skin/one_1_1:
+    ascent: 8
+    offsets: [0]
+  skin/one_2_0:
+    ascent: 8
+    offsets: [4]
+  skin/one_2_1:
     ascent: 8
     offsets: [4]
   skin/prev:
@@ -5490,8 +5512,14 @@ glyphs:
     offsets: [0]
   skin/shop_1_0:
     ascent: 8
-    offsets: [4]
+    offsets: [0]
   skin/shop_1_1:
+    ascent: 8
+    offsets: [0]
+  skin/shop_2_0:
+    ascent: 8
+    offsets: [4]
+  skin/shop_2_1:
     ascent: 8
     offsets: [4]
   skin/stage:
@@ -5509,6 +5537,12 @@ glyphs:
   skin/tall_1_1:
     ascent: 8
     offsets: [0]
+  skin/tall_2_0:
+    ascent: 8
+    offsets: [0]
+  skin/tall_2_1:
+    ascent: 8
+    offsets: [0]
   skin/two_0_0:
     ascent: 8
     offsets: [0]
@@ -5517,8 +5551,14 @@ glyphs:
     offsets: [0]
   skin/two_1_0:
     ascent: 8
-    offsets: [4]
+    offsets: [0]
   skin/two_1_1:
+    ascent: 8
+    offsets: [0]
+  skin/two_2_0:
+    ascent: 8
+    offsets: [4]
+  skin/two_2_1:
     ascent: 8
     offsets: [4]
   travel/card:

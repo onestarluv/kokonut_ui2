@@ -30,7 +30,7 @@ import java.util.function.Consumer;
  */
 public final class EmoteEditMenu {
     static final String ID = "kokonut-emote-edit";
-    static final int WIDTH = Skin.WIDTH, HEIGHT = Skin.HEIGHT, ROWS = (HEIGHT + 8) / 9;
+    static final int WIDTH = Skin.WIDTH, HEIGHT = Skin.HEIGHT, ROWS = (Skin.HEAD_ROOM + HEIGHT + 8) / 9;
     /** 툴팁 글리프의 x 는 480 폭 캔버스 기준이라, 그보다 좁은 메뉴는 가운데로 밀린 만큼 더한다. */
     private static final int CANVAS_LEFT = Math.max(0, 480 - WIDTH) / 2;
     /** 휠 자리 (메뉴 기준). */
@@ -176,7 +176,7 @@ public final class EmoteEditMenu {
     private static HoverEventSource<?> preview(Map<String, Glyph> g, EmoteCatalog.Emote e) {
         Glyph big = g.get("emote/big/" + e.glyphPath());
         if (big == null) return Component.text(e.name());
-        int cx = CANVAS_LEFT + WX + EmoteMenu.CENTER, cy = WY + EmoteMenu.CENTER;
+        int cx = CANVAS_LEFT + WX + EmoteMenu.CENTER, cy = Skin.HEAD_ROOM + WY + EmoteMenu.CENTER;
         Component name = Component.empty()
                 .append(EmoteMenu.hoverGlyph(g.get("emote/hover/disc"), cx - EmoteMenu.DISC / 2, cy - EmoteMenu.DISC / 2, ROWS))
                 .append(EmoteMenu.hoverGlyph(big, cx - EmoteMenu.BIG_W / 2, cy - EmoteMenu.BIG_H / 2 - 2, ROWS));

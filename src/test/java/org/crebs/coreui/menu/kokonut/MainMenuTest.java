@@ -70,11 +70,20 @@ class MainMenuTest {
             org.crebs.coreui.menu.Backdrop.assertSolid(menu);
             for (var element : menu.getElements()) {
                 var b = element.bounds();
-                assertTrue(b.x() >= 0 && b.y() >= 0 && b.x() + b.width() <= menu.getWidth() && b.y() + b.height() <= MainMenu.HEIGHT, element + " leaves the canvas");
+                assertTrue(b.x() >= 0 && b.y() >= 0 && b.x() + b.width() <= menu.getWidth() && b.y() + b.height() <= menu.getHeight(), element + " leaves the canvas");
                 if (element instanceof GlyphElement image)
                     assertTrue(image.glyph().supportsOffset(Math.floorMod(b.y(), 9)), image.glyph().id() + " at y " + b.y());
             }
         }
+    }
+
+    /** One more text line and a 1080p screen at GUI scale 3 would scroll the menu and drop its hover pictures. */
+    @Test
+    void theHeadRoomKeepsTheMenuWithinThirtyThreeLines() {
+        CoreMenu menu = usual(null);
+        assertEquals(33, (menu.getHeight() + 8) / 9);
+        var title = menu.getElements().stream().filter(e -> e instanceof GlyphElement g && g.glyph().id().equals("menu/bar/title")).findFirst().orElseThrow();
+        assertEquals(21, title.bounds().y());
     }
 
     @Test
@@ -107,7 +116,7 @@ class MainMenuTest {
             int x = argb >> 16 & 255 | (argb & 1) << 8, y = argb >> 8 & 255 | (argb & 128) << 1;
             assertEquals(cell.bounds().x() + HoverFrame.left(MainMenu.WIDTH + 2 * MainMenu.MARGIN) - 1, x, "measured from the 480 px in the middle");
             assertEquals(cell.bounds().y() - 1, y);
-            assertEquals((MainMenu.HEIGHT + 8) / 9, argb >> 1 & 63, "canvas rows");
+            assertEquals((usual(3L).getHeight() + 8) / 9, argb >> 1 & 63, "canvas rows");
             Glyph glyph = GLYPHS.get(Objects.requireNonNull(lit(cell).font()).value().substring("custom/".length()));
             assertEquals(cell.bounds().width() + 2, glyph.width());
             assertEquals(cell.bounds().height() + 2, glyph.height());

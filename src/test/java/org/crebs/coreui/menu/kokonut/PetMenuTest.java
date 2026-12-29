@@ -51,7 +51,7 @@ class PetMenuTest {
         }
         var icon = images(menu).stream().filter(i -> i.glyph().id().equals("pet/icon/nm_raccoon")).findFirst().orElseThrow();
         assertEquals(1, icon.effect() >> 6 & 3);
-        assertEquals(42, icon.bounds().y() - (icon.effect() >> 8 & 255));
+        assertEquals(org.crebs.coreui.menu.style.Skin.HEAD_ROOM + 42, icon.bounds().y() - (icon.effect() >> 8 & 255));
         assertTrue(texts(menu).containsAll(List.of("코코", "너구리", "Lv.3", "소환 중", "72 / 100", "820 / 1,500", "+200%", "설명")));
     }
 

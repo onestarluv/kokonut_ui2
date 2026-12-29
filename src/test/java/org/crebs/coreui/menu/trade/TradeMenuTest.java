@@ -187,7 +187,8 @@ class TradeMenuTest {
                 File png = new File("src/main/resources/bundled-glyphs/" + id + ".png");
                 if (!png.isFile() || id.startsWith("skin/one")) continue;
                 int bottom = e.bounds().y() + javax.imageio.ImageIO.read(png).getHeight();
-                assertTrue(bottom <= 256 || e.bounds().y() >= 256, id + " crosses the seam");
+                int seam = org.crebs.coreui.menu.style.Skin.HEAD_ROOM + 256;
+                assertTrue(bottom <= seam || e.bounds().y() >= seam, id + " crosses the seam");
             }
         }
     }

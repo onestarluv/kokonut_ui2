@@ -18,6 +18,7 @@ import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.shop.ShopCatalog.Wallet;
+import org.crebs.coreui.menu.style.Skin;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -144,7 +145,7 @@ public final class SmithyMenu {
     /** False while the glyphs are not loaded or Kokonut-Enchants is not running. */
     public static boolean open(CoreUi coreUi, Player player) {
         var g = coreUi.getGlyphs().all();
-        for (String id : List.of("smithy/hud/shade_3", "smithy/hud/ring", "smithy/hud/hotbar", "smithy/num/green_0",
+        for (String id : List.of("smithy/hud/shade_5", "smithy/hud/ring", "smithy/hud/hotbar", "smithy/num/green_0",
                 "smithy/hud/button", "menu/icon/silver")) {
             if (!g.containsKey(id)) return false;
         }
@@ -462,8 +463,10 @@ public final class SmithyMenu {
     static CoreMenu build(Map<String, Glyph> g, View v, Actions act) {
         Session s = v.session();
         SmithyCanvas c = new SmithyCanvas(g, ID, "대장간");
-        for (int i = 0; i < 4; i++) c.image("smithy/hud/shade_" + i, i % 2 * (SmithyCanvas.WIDTH / 2 + SmithyCanvas.MARGIN_X), i / 2 * 256);
-        c.b.inset(SmithyCanvas.MARGIN_X, SmithyCanvas.MARGIN_Y);
+        // The first two shades are the head room alone: a picture may be 256 px high at most.
+        for (int i = 0; i < 6; i++) c.image("smithy/hud/shade_" + i, i % 2 * (SmithyCanvas.WIDTH / 2 + SmithyCanvas.MARGIN_X),
+                i < 2 ? 0 : Skin.HEAD_ROOM + (i / 2 - 1) * 256);
+        c.b.inset(SmithyCanvas.MARGIN_X, Skin.HEAD_ROOM + SmithyCanvas.MARGIN_Y, SmithyCanvas.MARGIN_Y);
         for (Mode mode : Mode.values()) {
             int x = CX + (mode.ordinal() - 1) * 58;
             boolean on = mode == s.mode;

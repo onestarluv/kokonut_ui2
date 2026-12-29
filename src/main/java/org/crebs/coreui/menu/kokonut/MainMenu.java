@@ -16,6 +16,7 @@ import org.crebs.coreui.menu.render.HoverFrame;
 import org.crebs.coreui.menu.render.TextWidths;
 import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
 import org.crebs.coreui.menu.shop.ShopCatalog.Wallet;
+import org.crebs.coreui.menu.style.Skin;
 import org.crebs.coreui.menu.style.ThemeColour;
 
 import java.util.*;
@@ -29,9 +30,10 @@ import java.util.function.Consumer;
  * text line its top is on, so later (lower) elements paint on top.
  */
 public final class MainMenu {
-    static final int WIDTH = 480, HEIGHT = 292;
+    /** Without the room round it (MARGIN, {@link Skin#HEAD_ROOM}); all y count from below the head room. */
+    static final int WIDTH = 480, HEIGHT = Skin.HEIGHT;
     /** Text lines of the canvas, for the hover glyphs ({@link HoverFrame#glyph}). */
-    private static final int ROWS = (HEIGHT + 8) / 9;
+    private static final int ROWS = (Skin.HEAD_ROOM + HEIGHT + 8) / 9;
     /** Left and right end of the bar; the bottom fade starts at SHADE_Y, the bar at BAR_Y. */
     private static final int LEFT = 6, RIGHT = 474, SHADE_Y = 126, BAR_Y = 206;
     /** The shades reach this much further to each side and fade out there. */
@@ -181,9 +183,9 @@ public final class MainMenu {
         for (int i = 0; i < 3; i++) {
             int x = i * (WIDTH + 2 * MARGIN) / 3;
             c.image("menu/bar/shade_top_" + i, x, 0);
-            c.image("menu/bar/shade_bottom_" + i, x, SHADE_Y);
+            c.image("menu/bar/shade_bottom_" + i, x, Skin.HEAD_ROOM + SHADE_Y);
         }
-        c.b.inset(MARGIN, 0);
+        c.b.inset(MARGIN, Skin.HEAD_ROOM, 0);
         c.image("menu/bar/title", 14, 12);
         int village = 14 + g.get("menu/bar/title").width() + 12;
         c.image("menu/bar/village", village, 14);
@@ -223,7 +225,7 @@ public final class MainMenu {
             hover += "_" + width;
         }
         // The hover glyph has a 1 px empty border.
-        Component lit = HoverFrame.glyph(c.glyph(hover).component(0).decoration(TextDecoration.ITALIC, false), x - 1, BAR_Y - 1, ROWS);
+        Component lit = HoverFrame.glyph(c.glyph(hover).component(0).decoration(TextDecoration.ITALIC, false), x - 1, Skin.HEAD_ROOM + BAR_Y - 1, ROWS);
         c.b.hotspot("hit" + c.ids++).position(x, BAR_Y).size(CELL_W, CELL_H).onClick(button.action())
                 .hover(new HoverFrame.GlyphHover(lit)).add();
     }

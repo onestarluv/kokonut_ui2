@@ -241,10 +241,15 @@ public final class CoreMenuBuilder {
      * only have fonts for some heights within one.
      */
     public CoreMenuBuilder inset(int x, int y) {
-        if (x < 0 || y < 0 || y % 9 != 0 || insetX != 0 || insetY != 0) throw new IllegalArgumentException("Invalid inset");
-        size(width + 2 * x, height + 2 * y);
+        return inset(x, y, y);
+    }
+
+    /** {@link #inset(int, int)} with different room above and below; only {@code top} must be whole text lines. */
+    public CoreMenuBuilder inset(int x, int top, int bottom) {
+        if (x < 0 || top < 0 || top % 9 != 0 || bottom < 0 || insetX != 0 || insetY != 0) throw new IllegalArgumentException("Invalid inset");
+        size(width + 2 * x, height + top + bottom);
         insetX = x;
-        insetY = y;
+        insetY = top;
         return this;
     }
 

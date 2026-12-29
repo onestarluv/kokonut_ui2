@@ -163,9 +163,9 @@ class SkillMenuTest {
         CoreMenu menu = menu(progress(LV50 + 5, 50, null, null), null, false, -1, true, log);
         has(menu, "선택 가능", "이 기술 선택");
         assertEquals(2, count(menu, "skill/ui/node_open"));
-        click(menu, 396, 160);
-        click(menu, 356, 250);  // B (h 10, row 1)
-        click(menu, 56, 300);   // A1 (h 0, row 2)
+        click(menu, 396, 169);
+        click(menu, 356, 259);  // B (h 10, row 1)
+        click(menu, 56, 309);   // A1 (h 0, row 2)
         assertEquals(List.of("choose A", "go farming B false", "go farming A1 false"), log.calls);
     }
 
@@ -185,7 +185,7 @@ class SkillMenuTest {
         assertEquals(1, count(menu, "skill/ui/node_on"));
         assertEquals(2, count(menu, "skill/ui/node_open"));
         assertEquals(1, count(menu, "skill/ui/edge_on_r120"));
-        click(menu, 396, 160);
+        click(menu, 396, 169);
         assertEquals(List.of("choose B1"), log.calls);
         CoreMenu other = menu(p, "A", false, -1, true, log);
         has(other, "이미 「B 계열」을(를) 골랐습니다", "잠김");
@@ -197,16 +197,16 @@ class SkillMenuTest {
         assertEquals(50, SkillMenu.RESET_COST);
         var p = progress(LV100, 100, "A", "A1");
         Log log = new Log();
-        click(menu(p, "A", false, -1, true, log), 416, 45);
+        click(menu(p, "A", false, -1, true, log), 416, 54);
         CoreMenu confirm = menu(p, "A", true, 80, true, log);
         has(confirm, "기술 2개 초기화", "코코넛 50");
-        click(confirm, 386, 45);
-        click(confirm, 426, 45);
+        click(confirm, 386, 54);
+        click(confirm, 426, 54);
         assertEquals(List.of("go farming A true", "go farming A false", "reset"), log.calls);
         CoreMenu poor = menu(p, "A", true, 30, true, log);
         has(poor, "코코넛 50 (보유 30)");
-        click(poor, 426, 45);
-        click(menu(progress(LV100, 100, null, null), "A", true, 80, true, log), 416, 45);
+        click(poor, 426, 54);
+        click(menu(progress(LV100, 100, null, null), "A", true, 80, true, log), 416, 54);
         assertEquals(3, log.calls.size(), "a short balance or nothing chosen: no reset");
     }
 
@@ -236,10 +236,11 @@ class SkillMenuTest {
         assertEquals(new State("farming", null, false, false), log.last);
         clickText(rewards, "낚시 Lv.0");
         assertEquals(new State("fishing", null, false, true), log.last, "another skill's rewards");
+        int seam = org.crebs.coreui.menu.style.Skin.HEAD_ROOM + 198;
         for (CoreMenu menu : List.of(skills, rewards)) for (var e : menu.getElements()) {
             var b = e.bounds();
             if (!(e instanceof GlyphElement image) || image.glyph().id().startsWith("skin/")) continue;
-            assertFalse(b.y() / 9 < 198 / 9 && b.y() + (image.glyph().id().startsWith("skill/ui/node_") ? 36 : 16) > 198, image.glyph().id() + " crosses the seam");
+            assertFalse(b.y() / 9 < seam / 9 && b.y() + (image.glyph().id().startsWith("skill/ui/node_") ? 36 : 16) > seam, image.glyph().id() + " crosses the seam");
         }
     }
 
@@ -253,7 +254,7 @@ class SkillMenuTest {
                     .filter(e -> PlainTextComponentSerializer.plainText().serialize(e.properties().label()).equals(other)).findFirst().orElseThrow().properties().bounds();
             click(menu, b.x() + b.width() / 2, b.y() + 4);
         }
-        assertFalse(clickable(menu, 46, 14), "the open skill");
+        assertFalse(clickable(menu, 46, 23), "the open skill");
         assertEquals(List.of("processing", "fishing", "mining", "adventure"), log.calls.stream().map(c -> c.split(" ")[1]).toList());
     }
 

@@ -201,7 +201,7 @@ The ZIP contains shared assets and shader overlays for `1.21.11`, `26.1.x`, `26.
 ## Main Menu (`/메인메뉴`)
 
 `org.crebs.coreui.menu.kokonut.MainMenu`: no window. A bar of nine cells (icon + name) along the bottom of the canvas
-(480×292 GUI px): 이동 · 도감 · 숙련도 · 꾸미기 · 퀘스트 · 우편함 · 장비 · 펫 · 설정. Above it the face, equipped title and nickname
+(480×297 GUI px): 이동 · 도감 · 숙련도 · 꾸미기 · 퀘스트 · 우편함 · 장비 · 펫 · 설정. Above it the face, equipped title and nickname
 on the left and the links (`links.<id>` in config.yml) on the right; at the top the title, the 마을 tab, the balances and
 the close button. `/메인메뉴` needs `coreui.mainmenu` (operators by default). Core's `/메뉴` (`/ego`) and Shift+F open the
 same screen through the `MainMenuView` this plugin registers.

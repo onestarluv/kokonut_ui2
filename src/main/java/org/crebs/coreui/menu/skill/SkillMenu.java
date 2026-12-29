@@ -46,8 +46,8 @@ import static org.crebs.coreui.menu.book.BookCanvas.*;
  */
 public final class SkillMenu {
     static final String ID = "kokonut-skill";
-    /** Canvas height; the dialog scrolls when the screen is shorter. */
-    static final int HEIGHT = 342;
+    /** Canvas height below the head room (342 px with it); the dialog scrolls when the screen is shorter. */
+    static final int HEIGHT = 342 - Skin.HEAD_ROOM;
     /** Node frame size, the skill at the top (row 0) and the row and half-column steps of the tree. */
     private static final int NODE = 36, ROOT_X = 210, ROOT_Y = 198, ROW_STEP = 45, HALF_STEP = 30;
     /** The right column of the header and detail (the left one is {@link BookCanvas#LEFT}); both 201 px wide. */

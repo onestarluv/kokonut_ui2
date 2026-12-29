@@ -54,7 +54,7 @@ class EquipmentMenuTest {
     }
 
     private static int tab(CoreMenu menu, String name) {
-        return Frames.labels(menu).stream().filter(l -> Frames.text(l).equals(name) && l.bounds().y() < 20).findFirst().orElseThrow().bounds().x();
+        return Frames.labels(menu).stream().filter(l -> Frames.text(l).equals(name) && l.bounds().y() < org.crebs.coreui.menu.style.Skin.HEAD_ROOM + 20).findFirst().orElseThrow().bounds().x();
     }
 
     @Test
@@ -109,7 +109,7 @@ class EquipmentMenuTest {
                         .orElseThrow(() -> new AssertionError(id + " is not registered"));
                 int y = image.bounds().y();
                 assertTrue(!entry.contains("offsets") || entry.getIntegerList("offsets").contains(y % 9), id + " at y " + y);
-                if (!id.startsWith("skin/gear")) assertTrue(y + image.glyph().height() <= 256 || y >= 256, id + " crosses the seam");
+                if (!id.startsWith("skin/gear")) assertTrue(y + image.glyph().height() <= org.crebs.coreui.menu.style.Skin.HEAD_ROOM + 256 || y >= org.crebs.coreui.menu.style.Skin.HEAD_ROOM + 256, id + " crosses the seam");
             }
         }
     }

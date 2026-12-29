@@ -45,7 +45,7 @@ import static org.crebs.coreui.menu.style.Skin.*;
  */
 public final class TitleMenu {
     static final String ID = "kokonut-title";
-    static final int WIDTH = 456, HEIGHT = 292, ROWS = 8, DESC_LINES = 3;
+    static final int WIDTH = Skin.WIDTH, HEIGHT = Skin.HEIGHT, ROWS = 8, DESC_LINES = 3;
     private static final int LEFT = DressingRoom.LEFT, RIGHT = 240, PAGE = 200, TOP = DressingRoom.TOP, SEARCH_W = 176, ROW_Y = 69, ROW_H = 22;
     private static final MiniMessage MINI = MiniMessage.miniMessage();
     private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
