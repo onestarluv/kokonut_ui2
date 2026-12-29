@@ -2,6 +2,7 @@ package org.crebs.coreui.menu.shop;
 
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
 import org.crebs.coreui.menu.shop.ShopCatalog.Mode;
 import org.crebs.coreui.menu.shop.ShopCatalog.Product;
 
@@ -70,7 +71,8 @@ public final class SellPrices {
         }
         if (!t.nexo().isEmpty()) {
             String id = ShopGoods.nexoIdOf(stack);
-            if (id != null) return t.nexo().get(id);
+            // A liquor bottle in use has durability damage; only a full one sells, or nine drinks would be free.
+            if (id != null) return stack.getItemMeta() instanceof Damageable used && used.hasDamage() ? null : t.nexo().get(id);
         }
         return null;
     }

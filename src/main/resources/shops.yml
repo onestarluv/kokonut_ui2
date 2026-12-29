@@ -159,6 +159,27 @@ shops:
       - {nexo: cheese, name: 치즈, price: 1000, currency: silver}
       - {nexo: aged_cheese, name: 숙성 치즈, price: 1600, currency: silver}
       - {nexo: truffle_oil, name: 트러플 오일, price: 4000, currency: silver}
+      # 술 (2026-12-30 임시 가격): 상점 재료로 만드는 술은 재료값보다 100~200실버만 비싸게, 숙성은 400실버쯤 더. 쓰던 병은 받지 않습니다 (SellPrices).
+      - {nexo: peach_liqueur, name: 복숭아 리큐르, price: 1000, currency: silver}
+      - {nexo: orange_liqueur, name: 오렌지 리큐르, price: 1000, currency: silver}
+      - {nexo: coffee_liqueur, name: 커피 리큐르, price: 1700, currency: silver}
+      - {nexo: cacao_liqueur, name: 카카오 리큐르, price: 1700, currency: silver}
+      - {nexo: rum, name: 럼, price: 1600, currency: silver}
+      - {nexo: brew_vodka, name: 보드카, price: 1600, currency: silver}
+      - {nexo: tequila, name: 데킬라, price: 1900, currency: silver}
+      - {nexo: whiskey, name: 위스키, price: 3000, currency: silver}
+      - {nexo: aged_rum, name: 숙성 럼, price: 2000, currency: silver}
+      - {nexo: aged_tequila, name: 숙성 데킬라, price: 2300, currency: silver}
+      - {nexo: brew_currant_wine, name: 까치밥나무 와인, price: 100, currency: silver}
+      - {nexo: brew_jerky, name: 육포, price: 80, currency: silver}
+      - {nexo: brew_cocoa_fudge, name: 코코아 퍼지, price: 160, currency: silver}
+      # 칵테일: 한 잔 재료값보다 약 200실버 비싸게
+      - {nexo: cocktail_black_russian, name: 블랙 러시안, price: 500, currency: silver}
+      - {nexo: cocktail_fuzzy_navel, name: 퍼지 네이블, price: 400, currency: silver}
+      - {nexo: cocktail_margarita, name: 마가리타, price: 600, currency: silver}
+      - {nexo: cocktail_daiquiri, name: 다이키리, price: 500, currency: silver}
+      - {nexo: cocktail_whiskey_sour, name: 위스키 사워, price: 700, currency: silver}
+      - {nexo: cocktail_chocolate_martini, name: 초콜릿 마티니, price: 700, currency: silver}
 
   # 요리 매입소. 시세 출처: Sunlit Valley 위키 Sell_Values (https://sunlitvalley.miraheze.org/wiki/Sell_Values?oldid=1325).
   # 별 등급이 없으므로 위키의 기본가를 그대로 실버로. 위키에 없는 요리(조각·손질 재료·주스 등)는 아직 매입 안 함.
@@ -234,3 +255,17 @@ shops:
       - {item: mushroom_stew, name: 버섯 스튜, price: 60, currency: silver}
       - {item: beetroot_soup, name: 비트 수프, price: 270, currency: silver}
       - {item: rabbit_stew, name: 토끼 스튜, price: 1050, currency: silver}
+      # 조각 (2026-12-30 임시 가격): 통째 가격을 나눈 값. 나눠 팔아도 통째보다 비싸지 않습니다.
+      - {nexo: cook_apple_pie_slice, icon: pumpkin_pie, name: 사과 파이 조각, price: 180, currency: silver}
+      - {nexo: cook_sweet_berry_cheesecake_slice, icon: pumpkin_pie, name: 달콤한 열매 치즈케이크 조각, price: 130, currency: silver}
+      - {nexo: cook_chocolate_pie_slice, icon: pumpkin_pie, name: 초콜릿 파이 조각, price: 200, currency: silver}
+      - {nexo: cook_pumpkin_pie_slice, icon: pumpkin_pie, name: 호박 파이 조각, price: 45, currency: silver}
+      - {nexo: cook_cake_slice, icon: cake, name: 케이크 조각, price: 55, currency: silver}
+      - {item: pumpkin_pie, name: 호박 파이, price: 180, currency: silver}
+      - {item: cake, name: 케이크, price: 390, currency: silver}
+      - {nexo: cook_fried_egg, icon: egg, name: 계란 프라이, price: 60, currency: silver}
+      - {nexo: cook_dog_food, icon: mushroom_stew, name: 개밥, price: 100, currency: silver}
+      # 과일 주스: 과일 하나로 하나. 라임은 상점에서 100실버에 사므로 그보다 비싸게 받지 않습니다.
+      - {nexo: orange_juice, name: 오렌지 주스, price: 120, currency: silver}
+      - {nexo: lemon_juice, name: 레몬 주스, price: 120, currency: silver}
+      - {nexo: lime_juice, name: 라임 주스, price: 100, currency: silver}

@@ -78,6 +78,26 @@ class ShopPricesTest {
         assertEquals(Goods.Kind.NEXO, product(cooking, "cook_noir_wine").goods().kind());
     }
 
+    /** Liquor made only of shop goods earns a little over its materials: buying and selling must not beat playing. */
+    @Test
+    void shopLiquorEarnsLittle() {
+        Map<String, ShopCatalog> shops = ShopCatalog.loadAll(bundled(), w -> {}, item -> true);
+        ShopCatalog buy = shops.get("liquor"), sell = shops.get("artisan"), cooking = shops.get("cooking");
+        Map<String, Integer> amounts = Map.of("coffee_extract", 2, "cacao_extract", 2, "sugarcane_molasses", 3, "vodka_mash", 3, "blue_agave", 3, "barley_malt", 4);
+        Map<String, String> made = Map.of("coffee_extract", "coffee_liqueur", "cacao_extract", "cacao_liqueur", "sugarcane_molasses", "rum",
+                "vodka_mash", "brew_vodka", "blue_agave", "tequila", "barley_malt", "whiskey");
+        made.forEach((raw, liquor) -> {
+            double gain = product(sell, liquor).price() - product(buy, raw).price() * amounts.get(raw);
+            assertTrue(gain >= 100 && gain <= 200, liquor + " " + gain);
+        });
+        assertTrue(product(cooking, "lime_juice").price() <= product(buy, "lime").price());
+        // Cutting a pie never makes it worth more.
+        for (String pie : List.of("cook_apple_pie", "cook_sweet_berry_cheesecake", "cook_chocolate_pie"))
+            assertTrue(product(cooking, pie + "_slice").price() * 4 <= product(cooking, pie).price(), pie);
+        assertTrue(product(cooking, "cook_pumpkin_pie_slice").price() * 4 <= product(cooking, "pumpkin_pie").price());
+        assertTrue(product(cooking, "cook_cake_slice").price() * 7 <= product(cooking, "cake").price());
+    }
+
     @Test
     void buyShopsRejectFish() {
         var yaml = new YamlConfiguration();
