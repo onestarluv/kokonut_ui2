@@ -3038,86 +3038,6 @@ glyphs:
     ascent: 8
   waystone/ui/settings_252_90:
     ascent: 8
-  item/copper_axe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/copper_hoe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/copper_pickaxe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/copper_shovel:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/copper_sword:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/diamond_axe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/diamond_hoe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/diamond_pickaxe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/diamond_shovel:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/diamond_sword:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/golden_axe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/golden_hoe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/golden_pickaxe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/golden_shovel:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/golden_sword:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/iron_axe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/iron_hoe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/iron_pickaxe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/iron_shovel:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/iron_sword:
-    height: 16
-    ascent: 8
-    offsets: [2]
   item/mat_arcanium:
     height: 16
     ascent: 8
@@ -3150,81 +3070,15 @@ glyphs:
     height: 16
     ascent: 8
     offsets: [2]
-  item/netherite_axe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/netherite_hoe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/netherite_pickaxe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/netherite_shovel:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/netherite_sword:
-    height: 16
-    ascent: 8
-    offsets: [2]
   item/restore_scroll:
     height: 16
     ascent: 8
     offsets: [2]
-  item/stone_axe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/stone_hoe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/stone_pickaxe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/stone_shovel:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  item/stone_sword:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/big/bow:
-    ascent: 8
   smithy/big/cook_diamond_knife:
     ascent: 8
   smithy/big/cook_netherite_knife:
     ascent: 8
-  smithy/big/diamond_axe:
-    ascent: 8
-  smithy/big/diamond_hoe:
-    ascent: 8
-  smithy/big/diamond_pickaxe:
-    ascent: 8
-  smithy/big/diamond_shovel:
-    ascent: 8
-  smithy/big/diamond_spear:
-    ascent: 8
-  smithy/big/diamond_sword:
-    ascent: 8
-  smithy/big/netherite_axe:
-    ascent: 8
   smithy/big/netherite_fishing_rod:
-    ascent: 8
-  smithy/big/netherite_hoe:
-    ascent: 8
-  smithy/big/netherite_pickaxe:
-    ascent: 8
-  smithy/big/netherite_shovel:
-    ascent: 8
-  smithy/big/netherite_spear:
-    ascent: 8
-  smithy/big/netherite_sword:
     ascent: 8
   smithy/broken/bow:
     ascent: 8
@@ -3591,10 +3445,6 @@ glyphs:
     ascent: 8
   smithy/hud/xp_bar:
     ascent: 8
-  smithy/icon/bow:
-    height: 16
-    ascent: 8
-    offsets: [2]
   smithy/icon/cook_diamond_knife:
     height: 16
     ascent: 8
@@ -3603,55 +3453,7 @@ glyphs:
     height: 16
     ascent: 8
     offsets: [2]
-  smithy/icon/diamond_axe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/diamond_hoe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/diamond_pickaxe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/diamond_shovel:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/diamond_spear:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/diamond_sword:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/netherite_axe:
-    height: 16
-    ascent: 8
-    offsets: [2]
   smithy/icon/netherite_fishing_rod:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/netherite_hoe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/netherite_pickaxe:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/netherite_shovel:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/netherite_spear:
-    height: 16
-    ascent: 8
-    offsets: [2]
-  smithy/icon/netherite_sword:
     height: 16
     ascent: 8
     offsets: [2]

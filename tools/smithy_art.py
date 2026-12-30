@@ -1,8 +1,9 @@
 """Blacksmith screen art (menu/smithy/SmithyMenu): no window, everything floats over the game. Dark fade behind the
 text, level ring (arcs, cut-gem pips), glows, breakthrough orbs and beams, odds digits, the vanilla HUD pieces it
 borrows (hotbar, experience bar, boss bar, stone button), and what the text shader animates when the hammer falls
-(smithy/fx/, see strike()). The gear is drawn as the inventory shows it, 3D
-models of the Nexo pack rendered (see gear()); rerun after those models change. Writes PNG glyphs to
+(smithy/fx/, see strike()). The gear is drawn as the inventory shows it
+(see gear()): flat icons since the pack shows tools in 3D only in the hand (D:/kokonut/resource/tool_tiers/gui_2d). The
+<Nexo plugin folder> must hold those item definitions, or the tools come out as 3D renders again. Writes PNG glyphs to
 src/main/resources/bundled-glyphs/, adds them to bundled-glyphs.yml (ascent 8), and lists the flat vanilla gear in
 bundled-smithy-glyphs.yml (client textures, no PNG).
 
@@ -637,7 +638,7 @@ def gui_model(node):
 
 # Upgradable Nexo items drawn as themselves: id -> (kind of break, model). Skins (nebula_*, gilded_*) are left out on
 # purpose and show the vanilla tool they are made of.
-NEXO_GEAR = {"netherite_fishing_rod": ("fishing_rod", "kokonut:item/tools/netherite_fishing_rod"),
+NEXO_GEAR = {"netherite_fishing_rod": ("fishing_rod", "kokonut:item/tools/netherite_fishing_rod_2d"),
              "cook_diamond_knife": ("sword", "cook:item/diamond_knife"),
              "cook_netherite_knife": ("sword", "cook:item/netherite_knife")}
 

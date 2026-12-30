@@ -283,13 +283,17 @@ class SmithyLayoutTest {
                 || x < image.getWidth() && y < image.getHeight() && image.getRGB(x, y) >>> 24 > 25;
     }
 
-    /** Tools with a 3D model in the Nexo pack are drawn with it, in the list, the ring and the pieces alike. */
-    @Test void toolsAreDrawnAsTheir3dModels() {
-        List<String> gear = new ArrayList<>(List.of("bow", "netherite_fishing_rod"));
-        for (String material : List.of("diamond", "netherite"))
+    /** Tools are drawn as the inventory shows them: the flat vanilla icon, in the list and in the ring. No PNG may
+     *  bring the old 3D render back. The netherite rod is a Nexo item with a flat icon of its own. */
+    @Test void toolsAreDrawnFlat() {
+        String art = "src/main/resources/bundled-glyphs/";
+        List<String> gear = new ArrayList<>(List.of("bow"));
+        for (String material : List.of("wooden", "stone", "copper", "iron", "golden", "diamond", "netherite"))
             for (String kind : List.of("pickaxe", "shovel", "axe", "hoe", "sword", "spear")) gear.add(material + "_" + kind);
-        for (String icon : gear) for (String art : List.of("icon", "big", "broken", "fx/gear", "fx/broken"))
-            assertTrue(new File("src/main/resources/bundled-glyphs/smithy/" + art + "/" + icon + ".png").exists(), art + "/" + icon);
+        for (String icon : gear) for (String id : List.of("item/", "smithy/icon/", "smithy/big/"))
+            assertFalse(new File(art + id + icon + ".png").exists(), id + icon);
+        for (String id : List.of("icon", "big", "broken", "fx/gear", "fx/broken"))
+            assertTrue(new File(art + "smithy/" + id + "/netherite_fishing_rod.png").exists(), id);
         var ids = SmithyMenu.build(glyphs, new View(new Session(), List.of(new Gear(0, "netherite_fishing_rod", "네더라이트 낚싯대", 3, "기본", false)),
                         up(3, 5, 20, 5, 4, 6), READY, CORES, RICH), NOOP).getElements().stream()
                 .filter(GlyphElement.class::isInstance).map(e -> ((GlyphElement) e).glyph().id()).toList();
