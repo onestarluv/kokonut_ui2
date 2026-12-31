@@ -150,7 +150,8 @@ for sub in ("items", "models/item", "textures/item"):
 def write(name, image, uv, z):
     """남쪽 면 = 쓰는 사람이 보는 면, 북쪽 면 = 뒤에서 비쳐 보이는 면(좌우가 뒤집힘)"""
     image.save(PACK / f"textures/item/ui_hologram/{name}.png")
-    model = {"textures": {"0": {"sprite": f"coreui:item/ui_hologram/{name}", "force_translucent": True}},
+    # 텍스처는 글자로만 적는다. {"sprite", "force_translucent"} 형식은 Nexo 1.29.1 이 다시 쓰지 못해 팩 전체가 만들어지지 않는다.
+    model = {"textures": {"0": f"coreui:item/ui_hologram/{name}"},
              "elements": [{"from": [0, 0, z[0]], "to": [16, 16, z[1]], "shade": False,
                            "faces": {"south": {"uv": uv, "texture": "#0"}, "north": {"uv": [uv[2], uv[1], uv[0], uv[3]], "texture": "#0"}}}]}
     (PACK / f"models/item/ui_hologram/{name}.json").write_text(json.dumps(model), encoding="utf8", newline="\n")

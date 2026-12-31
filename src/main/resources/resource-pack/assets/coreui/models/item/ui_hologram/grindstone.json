@@ -1,1 +1,1 @@
-{"textures": {"0": {"sprite": "coreui:item/ui_hologram/grindstone", "force_translucent": true}}, "elements": [{"from": [0, 0, 8], "to": [16, 16, 8], "shade": false, "faces": {"south": {"uv": [0, 0, 16, 11], "texture": "#0"}, "north": {"uv": [16, 0, 0, 11], "texture": "#0"}}}]}
+{"textures": {"0": "coreui:item/ui_hologram/grindstone"}, "elements": [{"from": [0, 0, 8], "to": [16, 16, 8], "shade": false, "faces": {"south": {"uv": [0, 0, 16, 11], "texture": "#0"}, "north": {"uv": [16, 0, 0, 11], "texture": "#0"}}}]}

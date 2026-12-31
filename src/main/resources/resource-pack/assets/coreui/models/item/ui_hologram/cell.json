@@ -1,1 +1,1 @@
-{"textures": {"0": {"sprite": "coreui:item/ui_hologram/cell", "force_translucent": true}}, "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "shade": false, "faces": {"south": {"uv": [0, 0, 16, 16], "texture": "#0"}, "north": {"uv": [16, 0, 0, 16], "texture": "#0"}}}]}
+{"textures": {"0": "coreui:item/ui_hologram/cell"}, "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "shade": false, "faces": {"south": {"uv": [0, 0, 16, 16], "texture": "#0"}, "north": {"uv": [16, 0, 0, 16], "texture": "#0"}}}]}

@@ -37,6 +37,13 @@ class HologramTest {
                 assertTrue(new File(PACK, file).isFile(), file);
     }
 
+    /** Nexo 1.29.1 은 텍스처를 객체로 적은 모델을 다시 쓰지 못하고 팩 만들기를 멈춘다. */
+    @Test
+    void nexoCanWriteTheModels() throws Exception {
+        for (File file : new File(PACK, "models/item/ui_hologram").listFiles())
+            assertTrue(java.nio.file.Files.readString(file.toPath()).startsWith("{\"textures\": {\"0\": \"coreui:item/ui_hologram/"), file.getName());
+    }
+
     @Test
     void theHandTouchesTheCellItPicks() {
         float worst = 0;
