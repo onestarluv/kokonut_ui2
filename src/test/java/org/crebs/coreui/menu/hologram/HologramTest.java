@@ -58,6 +58,16 @@ class HologramTest {
         assertTrue(worst < .02f, "misses by " + worst + " at " + where);
     }
 
+    /** 짚는 동안 팔꿈치가 어깨 아래로 처지지 않는다. */
+    @Test
+    void theElbowStaysUp() {
+        for (float[] c : new float[][]{{13, 15}, {32, 15}, {51, 15}, {13, 33}, {32, 33}, {51, 33}}) {
+            var pose = HandPose.of(0, HandPose.touch(c[0], c[1]));
+            float drop = -new Vector3f(0, -HandPose.UPPER, 0).rotate(pose.joint("pra_right_arm")).y;
+            assertTrue(drop < .19f, "elbow drops " + drop + " at " + c[0] + "," + c[1]);
+        }
+    }
+
     @Test
     void theArmHangsAtRest() {
         var tip = fingertip(HandPose.of(0, HandPose.rest()));

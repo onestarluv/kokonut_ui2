@@ -244,7 +244,7 @@ public final class UiHologram implements Listener {
             // 기다리는 동안에는 손이 조금씩 흔들린다
             float sway = (float) Math.sin(view.age / 11.0) * 1.2f;
             var goal = pressing ? HandPose.touch(view.spot.centerX(), view.spot.centerY())
-                    : HandPose.point(view.spot.centerX() + sway, view.spot.centerY() + sway / 2, .24f);
+                    : HandPose.point(view.spot.centerX() + sway, view.spot.centerY() + sway / 2, .18f);
             view.reach.lerp(goal, pressing ? .7f : .4f);
             view.hand.update(view.yaw, view.reach);
         } else if (!view.handTried && view.age >= HAND_DELAY && able) {

@@ -16,8 +16,8 @@ import java.util.Map;
 record HandPose(Quaternionf body, Map<String, Quaternionf> joints) {
     /** 판 그림의 크기(px)와 한 칸에 들어가는 px. 판의 모든 칸에 오른손이 닿는 크기와 자리다 (HologramTest). */
     static final int PANEL_W = 64, PANEL_H = 44;
-    static final float PIXELS = 88, LEAN = .2f;
-    static final Vector3f CENTER = new Vector3f(-.06f, 1.27f, .5f);
+    static final float PIXELS = 88, LEAN = .1f;
+    static final Vector3f CENTER = new Vector3f(-.1f, 1.36f, .68f);
 
     /** 모델의 뼈 자리 (Blockbench 원점 / 16, 앞뒤·좌우 뒤집음). */
     static final Vector3f CHEST = new Vector3f(0, 18.75f / 16, 0), SHOULDER = new Vector3f(-5f / 16, 22f / 16, 0);
@@ -38,7 +38,7 @@ record HandPose(Quaternionf body, Map<String, Quaternionf> joints) {
     static Vector3f touch(float px, float py) {
         var normal = new Vector3f(0, 0, 1).rotateX(LEAN);
         float back = .08f;
-        for (int i = 0; i < 3; i++) back = edge(of(0, point(px, py, back)), normal) + .005f;
+        for (int i = 0; i < 8; i++) back = edge(of(0, point(px, py, back)), normal) + .005f;
         return point(px, py, back);
     }
 
@@ -55,16 +55,16 @@ record HandPose(Quaternionf body, Map<String, Quaternionf> joints) {
     static HandPose of(float yaw, Vector3f hand) {
         float lift = Math.clamp(hand.z / .3f, 0, 1);
         // 왼쪽 칸을 짚을수록 오른쪽 어깨를 앞으로 낸다
-        var chest = new Quaternionf().rotateY(rad(lift * Math.clamp(12 + 86 * hand.x, 2, 42)));
+        var chest = new Quaternionf().rotateY(rad(lift * Math.clamp(16 + 110 * hand.x, 0, 50)));
         var shoulder = new Vector3f(SHOULDER).sub(CHEST).rotate(chest).add(CHEST);
         var to = new Vector3f(hand).sub(shoulder);
         float reach = Math.clamp(to.length(), .08f, UPPER + FORE - .002f);
         if (to.lengthSquared() < 1e-6f) to.set(0, -1, 0);
         to.normalize();
-        // 팔꿈치는 아래·바깥으로 굽는다
+        // 팔꿈치는 바깥으로 굽는다. 판이 팔 길이만큼 떨어져 있어 거의 편 팔이다 (아래로 굽으면 팔이 처져 보인다)
         float along = (UPPER * UPPER - FORE * FORE + reach * reach) / (2 * reach);
         float out = (float) Math.sqrt(Math.max(0, UPPER * UPPER - along * along));
-        var bend = new Vector3f(-.5f, -1, -.35f);
+        var bend = new Vector3f(-1, -.25f, -.1f);
         bend.sub(new Vector3f(to).mul(bend.dot(to))).normalize();
         var elbow = new Vector3f(to).mul(along).add(bend.mul(out));
         var upper = aim(new Vector3f(elbow));
