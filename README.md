@@ -250,6 +250,17 @@ same screen through the `MainMenuView` this plugin registers.
 - 웨이스톤 목록은 서버마다 `plugins/Kokonut_UI/waystones.yml`에 저장합니다.
 - 패널: `tools/waystone_art.py`(가축 화면도 같은 패널). 미리보기: `docs/waystone-preview-*.png`.
 
+## 메뉴 홀로그램 (`menu/hologram/`)
+
+메뉴나 상자·제작대 같은 창을 쓰는 사람 앞에 작은 판이 떠서 주변 사람에게만 보입니다. 누른 자리는 오른손으로 짚고 하얗게 반짝입니다.
+
+- E 인벤토리는 서버에 신호가 오지 않아 뜨지 않습니다.
+- 바닐라 창은 닫는 즉시 사라집니다. 다이얼로그를 ESC로 닫으면 서버가 모르므로 이동 키, 시선, 손 휘두르기 같은 행동이 오는 순간 사라집니다. 가만히 서 있으면 남아 있을 수 있습니다.
+- 탈것·활공·수영·공중·웅크리기 중이거나 연주·감정표현 중이면 판만 뜨고 손 모션은 없습니다. 관전·투명 상태에서는 뜨지 않습니다.
+- 손 모션은 `kokonut-model/ui_user.bbmodel`을 서버 `plugins/Kokonut_Model/players/`에 넣고 `/모델 리로드` 해야 나옵니다. 없으면 판만 뜹니다.
+- 설정: `config.yml`의 `ui-hologram` (`enabled`, `hand`, `view-blocks`). 바꾼 뒤에는 서버를 다시 시작합니다.
+- 판 그림과 짚는 자리: `tools/hologram_art.py` (모아 보기 `docs/hologram-panels.png`). 손 모델: `tools/hologram_model.py <Kokonut_Music 폴더>`. 새 메뉴의 판은 `HologramPanels.MENUS`에 추가합니다.
+
 ## 감정표현 (`/감정표현`, G 키)
 
 8칸 휠에서 고르면 Kokonut_Model의 플레이어 모델 애니메이션을 재생합니다. 빈 칸이나 가운데 `편집`을 누르면 칸을 바꿀 수 있습니다. 권한은 `coreui.emote`(기본 OP)입니다.

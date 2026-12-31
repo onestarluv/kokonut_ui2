@@ -66,6 +66,8 @@ public final class CoreUi extends JavaPlugin {
         org.crebs.coreui.menu.kokonut.SellPriceLore.enable(this);
         for (Player online : getServer().getOnlinePlayers()) org.crebs.coreui.menu.emote.EmoteSlots.ensure(online.getUniqueId());
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
+        // 메뉴나 상자·제작대를 쓰는 사람 앞에 뜨는 홀로그램 (주변 사람에게만 보임)
+        org.crebs.coreui.menu.hologram.UiHologram.enable(this);
         // 판매 상자 (Nexo 블록 sell_box): 넣은 아이템이 5분 뒤 팔리고, 상자 위에 판매 대기 금액을 띄운다.
         org.crebs.coreui.menu.shipping.ShippingBins.enable(this);
         if (getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
@@ -570,6 +572,7 @@ public final class CoreUi extends JavaPlugin {
         boolean screenWarning = org.crebs.coreui.menu.kokonut.PlayerSettings.on(player.getUniqueId(),
                 org.crebs.coreui.menu.kokonut.PlayerSettings.Setting.SCREEN_WARNING);
         player.showDialog(renderer.render(session, player.getWorld().getGameTime(), screenWarning));
+        org.crebs.coreui.menu.hologram.UiHologram.menu(player, session.getMenu().getId());
     }
 
     public void navigate(Player player, String page) {
@@ -608,6 +611,7 @@ public final class CoreUi extends JavaPlugin {
         requireMainThread();
         removeSession(player);
         player.closeDialog();
+        org.crebs.coreui.menu.hologram.UiHologram.menuClosed(player);
     }
 
     public void removeSession(Player player) {
@@ -652,6 +656,7 @@ public final class CoreUi extends JavaPlugin {
             return;
         }
         session.press(interaction.elementId(), interaction.part());
+        point(player, session.getMenu(), interaction.elementId());
         if (session.getMenu().getElements().stream().anyMatch(element ->
                 element.id().equals(interaction.elementId()) && (element instanceof DropdownElement || element instanceof org.crebs.coreui.menu.element.HotspotElement))) {
             release(player, session, interaction);
@@ -659,6 +664,18 @@ public final class CoreUi extends JavaPlugin {
         }
         refresh(player);
         getServer().getScheduler().runTaskLater(this, () -> release(player, session, interaction), 2L);
+    }
+
+    /** 앞에 뜬 홀로그램에서 누른 자리를 손으로 짚는다. */
+    private static void point(Player player, CoreMenu menu, String elementId) {
+        for (var element : menu.getElements()) {
+            if (!element.id().equals(elementId)) continue;
+            var b = element.bounds();
+            org.crebs.coreui.menu.hologram.UiHologram.menuClick(player, menu.getId(),
+                    org.crebs.coreui.menu.kokonut.MainMenu.buttonAt(menu, b),
+                    (b.x() + b.width() / 2f) / menu.getWidth(), (b.y() + b.height() / 2f) / menu.getHeight());
+            return;
+        }
     }
 
     private void release(Player player, MenuSession session, MenuSession.Interaction interaction) {
@@ -721,6 +738,7 @@ public final class CoreUi extends JavaPlugin {
                 // never registered
             }
         }
+        org.crebs.coreui.menu.hologram.UiHologram.disable();
         for (UUID id : new ArrayList<>(sessions.keySet())) {
             Player player = Bukkit.getPlayer(id);
             if (player != null) {

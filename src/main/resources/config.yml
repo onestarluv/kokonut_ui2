@@ -30,3 +30,10 @@ waystone:
 # Stage with the actual player-data sync plugin before enabling inventory escrow.
 village-quest:
   inventory-donations: false
+
+# 메뉴·상자·제작대를 쓰는 사람 앞에 뜨는 홀로그램. 주변 사람에게만 보인다. 바꾼 뒤에는 서버를 다시 시작한다.
+# hand: 누른 자리를 손으로 짚는 모션 (Kokonut_Model 의 players/ui_user.bbmodel 이 있어야 한다). view-blocks: 보이는 거리.
+ui-hologram:
+  enabled: true
+  hand: true
+  view-blocks: 24

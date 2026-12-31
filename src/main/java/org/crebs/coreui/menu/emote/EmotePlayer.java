@@ -51,6 +51,7 @@ final class EmotePlayer {
         }
         UUID id = player.getUniqueId();
         stop(id);
+        org.crebs.coreui.menu.hologram.UiHologram.releaseHand(player);
         var registry = BetterModel.registryOrNull(id);
         if (registry != null && registry.trackers().stream().anyMatch(other -> !other.isClosed())) {
             return "다른 동작 중에는 감정표현을 할 수 없습니다.";

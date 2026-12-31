@@ -18,6 +18,8 @@ import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
 import org.crebs.coreui.menu.shop.ShopCatalog.Wallet;
 import org.crebs.coreui.menu.style.ThemeColour;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.*;
 import java.util.function.Consumer;
 
@@ -169,6 +171,14 @@ public final class MainMenu {
                 new Button("settings", "설정", p -> {
                     if (!SettingsMenu.open(coreUi, p)) soon(p, "설정");
                 }));
+    }
+
+    /** 메인 메뉴 아래 칸의 버튼 이름 (다른 메뉴이거나 아래 칸이 아니면 null). 홀로그램이 짚을 자리를 찾을 때 쓴다. */
+    public static @Nullable String buttonAt(CoreMenu menu, org.crebs.coreui.menu.element.Bounds bounds) {
+        if (!menu.getId().equals("kokonut-main") || bounds.y() != BAR_Y || bounds.width() != CELL_W || bounds.height() != CELL_H) return null;
+        int index = (bounds.x() - MARGIN - LEFT) / CELL_W;
+        List<Button> buttons = buttons(null);
+        return index >= 0 && index < buttons.size() ? buttons.get(index).id() : null;
     }
 
     private static void soon(Player player, String name) {
