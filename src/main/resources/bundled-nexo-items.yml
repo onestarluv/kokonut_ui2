@@ -99,6 +99,13 @@ vanilla:
     ascent: 8
     advance: 15
     offsets: [2]
+  nexo/artisan_crop_strawberry:
+    texture: minecraft:farm/strawberry.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
   nexo/artisan_crop_tomato:
     texture: minecraft:farm/tomato.png
     width: 16
@@ -2950,6 +2957,27 @@ vanilla:
     offsets: [2]
   nexo/stonebrick_coupon:
     texture: minecraft:damage_skin/stonebrick.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/strawberry:
+    texture: minecraft:farm/strawberry.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 15
+    offsets: [2]
+  nexo/strawberry_jam:
+    texture: kokonut:artisan/strawberry_jam.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 14
+    offsets: [2]
+  nexo/strawberry_seed:
+    texture: minecraft:farm/strawberry_seed.png
     width: 16
     height: 16
     ascent: 8

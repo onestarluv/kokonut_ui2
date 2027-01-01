@@ -76,6 +76,7 @@ shops:
       - {nexo: tomato, name: 토마토, price: 12, currency: silver, description: [에고버스 커스텀 작물입니다.]}
       - {nexo: cabbage, name: 양배추, price: 60, currency: silver, description: [에고버스 커스텀 작물입니다.]}
       - {nexo: corn, name: 옥수수, price: 12, currency: silver, description: [에고버스 커스텀 작물입니다.]}
+      - {nexo: strawberry, name: 딸기, price: 12, currency: silver, description: [에고버스 커스텀 작물입니다.]}
       - {nexo: rice, name: 쌀, price: 25, currency: silver, description: [에고버스 커스텀 작물입니다.]}
       - {nexo: red_grape, name: 적포도, price: 40, currency: silver, description: [울타리 포도나무에서 따요.]}
       - {nexo: white_grape, name: 청포도, price: 40, currency: silver, description: [울타리 포도나무에서 따요.]}
@@ -151,6 +152,7 @@ shops:
       - {nexo: peach_jam, name: 복숭아잼, price: 500, currency: silver}
       - {nexo: orange_marmalade, name: 오렌지 마멀레이드, price: 500, currency: silver}
       - {nexo: grape_jam, name: 포도잼, price: 500, currency: silver}
+      - {nexo: strawberry_jam, name: 딸기잼, price: 500, currency: silver}
       - {nexo: onion_pickle, name: 양파 피클, price: 600, currency: silver}
       - {nexo: cabbage_pickle, name: 양배추 피클, price: 600, currency: silver}
       - {nexo: corn_oil, name: 옥수수유, price: 450, currency: silver}
