@@ -66,6 +66,11 @@ class ShopPricesTest {
         assertEquals(160, product(ranch, "beef").price());
         assertEquals(0, ranch.products().stream().filter(p -> p.goods().key().endsWith("_wool")).count());
         assertEquals(60, product(mine, "iron_ingot").price());
+        assertEquals(1000, product(mine, "mat_solarium").price());
+        assertEquals(900, product(mine, "enderite").price());
+        // A geode sells for less than what crushing it gives on average (기획 mine-economy.md: 155, 260, 395, 525).
+        Map<String, Integer> crushed = Map.of("geode", 155, "geode_old", 260, "geode_ancient", 395, "geode_primeval", 525);
+        crushed.forEach((geode, value) -> assertTrue(product(mine, geode).price() < value, geode));
         // Blocks are exactly nine times their material (기획서 5.2).
         String[][] blocks = {{"coal", "coal_block"}, {"iron_ingot", "iron_block"}, {"copper_ingot", "copper_block"},
                 {"gold_ingot", "gold_block"}, {"redstone", "redstone_block"}, {"lapis_lazuli", "lapis_block"}, {"diamond", "diamond_block"}};

@@ -129,6 +129,26 @@ shops:
       - {item: redstone_block, name: 레드스톤 블록, price: 90, currency: silver}
       - {item: lapis_block, name: 청금석 블록, price: 540, currency: silver}
       - {item: diamond_block, name: 다이아몬드 블록, price: 4500, currency: silver}
+      # 커스텀 광물·보석·정동석 (2027-01-02 임시 가격, 기획 mine-economy.md). 원석은 제련해서 팝니다.
+      # 정동석은 파쇄 평균 가치보다 조금 낮게 잡습니다.
+      - {nexo: mat_pyrite, name: 황철석, price: 200, currency: silver}
+      - {nexo: mat_orichalcum, name: 오리할콘 주괴, price: 450, currency: silver}
+      - {nexo: mat_mythril, name: 미스릴 주괴, price: 600, currency: silver}
+      - {nexo: mat_solarium, name: 솔라리움, price: 1000, currency: silver}
+      - {nexo: mat_radiant_lapis, name: 찬란한 청금석, price: 250, currency: silver}
+      - {nexo: mat_arcanium, name: 아르카늄 조각, price: 60, currency: silver}
+      - {nexo: mat_ether, name: 에테르, price: 250, currency: silver}
+      - {nexo: mat_egostone, name: 에고스톤, price: 250, currency: silver}
+      - {nexo: citrine, name: 시트린, price: 450, currency: silver}
+      - {nexo: peridot, name: 페리도트, price: 450, currency: silver}
+      - {nexo: sapphire, name: 사파이어, price: 450, currency: silver}
+      - {nexo: topaz, name: 토파즈, price: 500, currency: silver}
+      - {nexo: garnet, name: 가넷, price: 500, currency: silver}
+      - {nexo: enderite, name: 엔더라이트, price: 900, currency: silver}
+      - {nexo: geode, name: 정동석, price: 150, currency: silver}
+      - {nexo: geode_old, name: 오래된 정동석, price: 250, currency: silver}
+      - {nexo: geode_ancient, name: 고대 정동석, price: 380, currency: silver}
+      - {nexo: geode_primeval, name: 태고의 정동석, price: 500, currency: silver}
 
   # 기획서 6절 물고기. 같은 등급은 같은 가격, 쓰레기는 매입 안 함.
   # 미스틱은 실버로 매입하지 않고 골드로만 매입.
