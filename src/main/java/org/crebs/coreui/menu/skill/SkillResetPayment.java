@@ -6,9 +6,11 @@ package org.crebs.coreui.menu.skill;
  * ({@code menu/kokonut/SkillResets}) and is tested offline.
  */
 public final class SkillResetPayment {
+    public static final long COST = 50;
+
     public enum Status {
         /** Paid and saved. */
-        DONE,
+        DONE, OVER_LIMIT,
         /** The balance was short; nothing was taken. */
         SHORT,
         /** Nothing was learned any more; the fee was given back. */
@@ -42,13 +44,24 @@ public final class SkillResetPayment {
     }
 
     public static Outcome run(Wallet wallet, Save save) {
+        return run(wallet, () -> false, save);
+    }
+
+    @FunctionalInterface
+    public interface LimitCheck {
+        boolean blocked() throws Exception;
+    }
+
+    public static Outcome run(Wallet wallet, LimitCheck check, Save save) {
         try {
+            if (check.blocked()) return new Outcome(Status.OVER_LIMIT, 0, null);
             if (!wallet.take()) return new Outcome(Status.SHORT, 0, null);
         } catch (Exception | LinkageError failure) {
             return new Outcome(Status.PAY_FAILED, 0, failure);
         }
         try {
             int points = save.reset();
+            if (points < 0) return refund(wallet, Status.OVER_LIMIT, "등록 가축 한도 초과", null);
             return points > 0 ? new Outcome(Status.DONE, points, null)
                     : refund(wallet, Status.NOTHING, "초기화할 기술 없음", null);
         } catch (Exception | LinkageError failure) {

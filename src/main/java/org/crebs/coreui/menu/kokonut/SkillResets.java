@@ -30,7 +30,7 @@ public final class SkillResets {
      * Takes {@code kokonut} and runs {@code save} (off the main thread); the fee goes back when it fails. {@code then}
      * runs on the main thread; it is not called when a reset of this player is already running.
      */
-    public static void reset(CoreUi plugin, Player player, long kokonut, String skill, SkillResetPayment.Save save,
+    public static void reset(CoreUi plugin, Player player, long kokonut, String skill, SkillResetPayment.LimitCheck check, SkillResetPayment.Save save,
                              Consumer<Outcome> then) {
         UUID id = player.getUniqueId();
         if (!BUSY.add(id)) return;
@@ -44,7 +44,7 @@ public final class SkillResets {
             }
         };
         ShopTrades.async(plugin, () -> {
-            Outcome outcome = SkillResetPayment.run(wallet, save);
+            Outcome outcome = SkillResetPayment.run(wallet, check, save);
             if (outcome.error() != null) {
                 plugin.getLogger().log(Level.SEVERE, "Skill reset " + outcome.status() + " for " + id + " (" + skill + ", "
                         + kokonut + " kokonut)" + (outcome.status() == Status.REFUND_FAILED ? ": give the fee back by hand" : ""),
