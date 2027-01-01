@@ -138,8 +138,8 @@ class SkillMenuTest {
     @Test
     void newPlayerSeesLevelZero() {
         CoreMenu menu = menu(SkillProgress.EMPTY, null, false, -1, false, new Log());
-        has(menu, "농사 숙련도", "Lv. 0 / 100", "0 / 2,147 XP", "0 / 2", "승급 50 · 100레벨", "A 계열", "잠김", "준비 중",
-                "숙련도 Lv. 50 이상 (현재 0)", "50레벨 승급 퀘스트 완료");
+        has(menu, "농사 숙련도", "Lv. 0 / 100", "0 / 2,147 XP", "0 / 2", "특성 50 · 100레벨", "A 계열", "잠김", "준비 중",
+                "숙련도 Lv. 50 이상 (현재 0)");
         assertEquals(6, count(menu, "skill/ui/node_locked"));
         assertEquals(2, count(menu, "dex/ui/slot_normal"), "two next skills");
         assertEquals(342, menu.getHeight());
@@ -148,13 +148,10 @@ class SkillMenuTest {
     }
 
     @Test
-    void waitingForThePromotionFreezesXp() {
+    void oldLevelFiftyPlayerCanChooseImmediately() {
         CoreMenu menu = menu(progress(LV50, 0, null, null), "A", false, -1, true, new Log());
-        has(menu, "Lv. 50 / 100", "승급 퀘스트 대기", "잠김");
-        assertFalse(texts(menu).stream().anyMatch(t -> t.endsWith(" XP")));
-        assertEquals(1, count(menu, "skill/ui/check"));
-        assertEquals(1, count(menu, "skill/ui/cross"));
-        assertFalse(clickable(menu, 396, 160));
+        has(menu, "Lv. 50 / 100", "선택 가능");
+        assertTrue(clickable(menu, 396, 160));
     }
 
     @Test
@@ -181,7 +178,7 @@ class SkillMenuTest {
         Log log = new Log();
         var p = progress(LV100, 100, "B", null);
         CoreMenu menu = menu(p, null, false, -1, true, log);
-        has(menu, "최고 레벨", "B 계열 하위 기술 1", "「B 계열」 선택");
+        has(menu, "최고 레벨 · 누적 5,000,000 XP", "B 계열 하위 기술 1", "「B 계열」 선택");
         assertEquals(1, count(menu, "skill/ui/node_on"));
         assertEquals(2, count(menu, "skill/ui/node_open"));
         assertEquals(1, count(menu, "skill/ui/edge_on_r120"));

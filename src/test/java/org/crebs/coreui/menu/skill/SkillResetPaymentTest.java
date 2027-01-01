@@ -16,15 +16,25 @@ class SkillResetPaymentTest {
 
         public boolean take() {
             if (takeFails) throw new IllegalStateException("currency down");
-            if (balance < SkillMenu.RESET_COST) return false;
-            balance -= SkillMenu.RESET_COST;
+            if (balance < SkillResetPayment.COST) return false;
+            balance -= SkillResetPayment.COST;
             return true;
         }
 
         public void refund(String reason) {
             if (refundFails) throw new IllegalStateException("currency down");
-            balance += SkillMenu.RESET_COST;
+            balance += SkillResetPayment.COST;
         }
+    }
+
+    @Test
+    void overLimitNeverTakesFeeAndRaceRefunds() {
+        Wallet wallet = new Wallet(80);
+        wallet.takeFails = true;
+        assertEquals(Status.OVER_LIMIT, SkillResetPayment.run(wallet, () -> true, () -> fail("saved")).status());
+        wallet.takeFails = false;
+        assertEquals(Status.OVER_LIMIT, SkillResetPayment.run(wallet, () -> false, () -> -1).status());
+        assertEquals(80, wallet.balance);
     }
 
     @Test

@@ -57,7 +57,7 @@ public final class SkillMenu {
     /** Right end of the page names 기술 · 보상 in the title line, left of the close cross. */
     private static final int PAGES_END = 417;
     /** 초기화 fee in kokonut: a skill's choices are only reset together ({@code menu/kokonut/SkillResets}). */
-    static final long RESET_COST = 50;
+    static final long RESET_COST = SkillResetPayment.COST;
     private static final TextColor LOCKED_TINT = TextColor.color(0x7A828A);
 
     enum Status { CHOSEN, OPEN, LOCKED }
@@ -156,9 +156,12 @@ public final class SkillMenu {
             show(coreUi, player, state.confirm(false));
             return;
         }
-        org.crebs.coreui.menu.kokonut.SkillResets.reset(coreUi, player, RESET_COST, skill.name(), () -> service.reset(id, skill.type()), result -> {
+        org.crebs.coreui.menu.kokonut.SkillResets.reset(coreUi, player, RESET_COST, skill.name(),
+                () -> skill.type() == SkillType.FARMING && service.ranchOverLimit(id),
+                () -> service.reset(id, skill.type()), result -> {
             if (!player.isOnline()) return;
             feedback(player, switch (result.status()) {
+                case OVER_LIMIT -> "등록한 가축이 15마리를 초과해 목장왕을 초기화할 수 없습니다. 포획망 속 등록 가축을 포함해 15마리 이하로 줄여 주세요.";
                 case DONE -> skill.name() + "에서 고른 기술 " + result.points() + "개를 초기화했습니다. (-" + RESET_COST + " 코코넛)";
                 case SHORT -> "코코넛이 부족합니다. 초기화에는 코코넛 " + RESET_COST + "개가 필요합니다.";
                 case NOTHING -> "이미 초기화되어 있어서 코코넛을 돌려드렸습니다.";
@@ -223,17 +226,13 @@ public final class SkillMenu {
         }
     }
 
-    /**
-     * Left, on both pages: skill and level, XP bar and numbers. While the promotion quest is not done the bar stays full
-     * and says that growth waits for it.
-     */
     private static void header(BookCanvas c, Skill skill, SkillProgress pr) {
         String title = skill.name() + " 숙련도";
-        boolean max = pr.level() >= SkillRules.MAX_LEVEL, frozen = pr.promotionPending();
+        boolean max = pr.level() >= SkillRules.MAX_LEVEL;
         c.text(title, LEFT, TOP, INK);
         c.text("Lv. " + pr.level() + " / " + SkillRules.MAX_LEVEL, LEFT + c.width(title) + 6, TOP, GOLD);
         c.image("dex/ui/bar_200", LEFT, 43);
-        int amount = max || frozen ? 198 : (int) Math.round(198 * Math.clamp(pr.xpNeed() <= 0 ? 0 : (double) pr.xpInLevel() / pr.xpNeed(), 0, 1));
+        int amount = max ? 198 : (int) Math.round(198 * Math.clamp(pr.xpNeed() <= 0 ? 0 : (double) pr.xpInLevel() / pr.xpNeed(), 0, 1));
         for (int piece = 128, cursor = LEFT + 1; piece >= 1; piece /= 2) {
             while (amount >= piece) {
                 c.image("skill/ui/xp_" + piece, cursor, 44);
@@ -241,9 +240,9 @@ public final class SkillMenu {
                 amount -= piece;
             }
         }
-        if (frozen) c.text("승급 퀘스트 대기", LEFT, 51, RED);
-        else c.text(max ? "최고 레벨" : NUMBER.format(pr.xpInLevel()) + " / " + NUMBER.format(pr.xpNeed()) + " XP", LEFT, 51, DIM);
-        c.right("승급 " + SkillRules.PROMOTIONS.get(0) + " · " + SkillRules.PROMOTIONS.get(1) + "레벨", LEFT + PAGE, 51, DIM);
+        c.text(max ? "최고 레벨 · 누적 " + NUMBER.format(pr.xp()) + " XP" :
+                NUMBER.format(pr.xpInLevel()) + " / " + NUMBER.format(pr.xpNeed()) + " XP", LEFT, 51, DIM);
+        if (!max) c.right("특성 50 · 100레벨", LEFT + PAGE, 51, DIM);
     }
 
     /**
@@ -289,7 +288,7 @@ public final class SkillMenu {
         c.image("skill/ui/hub", ROOT_X, ROOT_Y);
         icon(c, skill.icon(), ROOT_X + 2, ROOT_Y + 2, false);
         c.click(ROOT_X, ROOT_Y, NODE, NODE, p -> { }, HoverEvent.showText(Component.text(skill.name() + " 숙련도 · Lv. " + pr.level())));
-        for (int level : SkillRules.PROMOTIONS) c.centered("Lv. " + level, ROOT_X - 12, NODE + 24, ROOT_Y + ROW_STEP * (level / 50) + 14, DIM);
+        for (int level : SkillRules.CHOICE_LEVELS) c.centered("Lv. " + level, ROOT_X - 12, NODE + 24, ROOT_Y + ROW_STEP * (level / 50) + 14, DIM);
         for (Node n : skill.nodes()) {
             Status s = status(pr, n);
             int x = nodeX(n), y = nodeY(n);
@@ -360,7 +359,6 @@ public final class SkillMenu {
 
         c.text("요구 조건", COL, y, INK);
         int ry = requirement(c, pr.level() >= n.level(), "숙련도 Lv. " + n.level() + " 이상 (현재 " + pr.level() + ")", y + 12);
-        if (SkillRules.CHOICE_NEEDS_PROMOTION) ry = requirement(c, pr.promoted() >= n.level(), n.level() + "레벨 승급 퀘스트 완료", ry);
         Node parent = skill.node(n.parent());
         if (parent != null) ry = requirement(c, pr.has(parent.option()), "「" + parent.name() + "」 선택", ry);
         Node other = skill.node(parent == null ? pr.first() : pr.second());
