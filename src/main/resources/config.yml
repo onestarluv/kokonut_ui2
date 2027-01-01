@@ -27,6 +27,7 @@ waystone:
   silver-per-step: 100
   other-world: 1000
 
-# Stage with the actual player-data sync plugin before enabling inventory escrow.
+# 마을 퀘스트 납품 버튼. 납품 중인 아이템은 서버의 답을 받을 때까지 플레이어 데이터(PDC)에 보관된다.
+# false 면 화면만 보이고 납품할 수 없다.
 village-quest:
-  inventory-donations: false
+  inventory-donations: true

@@ -213,16 +213,24 @@ public class MenuPreview {
             System.out.println("wrote " + file + " (" + m.getElements().size() + " elements)");
         }
         // 마을 tab of the journal (VillageQuestMenu): quest-preview-village*.png.
-        Class<?> qProgress = Class.forName("kr.gomsv.kokonutCore.api.village.VillageQuestService$Progress");
-        Method vqBuild = Arrays.stream(Class.forName("org.crebs.coreui.menu.quest.VillageQuestMenu").getDeclaredMethods())
-                .filter(m -> m.getName().equals("build")).findFirst().orElseThrow();
+        String vqPkg = "kr.gomsv.kokonutCore.api.village.VillageQuest";
+        Method vqOf = Class.forName(vqPkg + "s").getMethod("of", String.class);
+        Constructor<?> vqEntry = Class.forName(vqPkg + "Service$Entry").getDeclaredConstructors()[0], vqBoard = Class.forName(vqPkg + "Service$Board").getDeclaredConstructors()[0];
+        Class<?> vqMenu = Class.forName("org.crebs.coreui.menu.quest.VillageQuestMenu"), vqActions = Class.forName("org.crebs.coreui.menu.quest.VillageQuestMenu$Actions"),
+                vqDonations = Class.forName("org.crebs.coreui.menu.quest.VillageQuestMenu$Donations");
+        Constructor<?> vqState = Class.forName("org.crebs.coreui.menu.quest.VillageQuestMenu$State").getDeclaredConstructors()[0];
+        vqState.setAccessible(true);
+        Method vqBuild = Arrays.stream(vqMenu.getDeclaredMethods()).filter(m -> m.getName().equals("build")).findFirst().orElseThrow();
         vqBuild.setAccessible(true);
-        for (boolean finished : new boolean[]{false, true}) {
-            Object village = qProgress.getDeclaredConstructors()[0].newInstance(1L, finished ? List.of(99999, 99999, 99999) : List.of(40, 99999, 0), finished, 500L);
-            CoreMenu m = (CoreMenu) vqBuild.invoke(null, glyphs, village, "", true, false, finished,
-                    (java.util.function.Consumer<Object>) x -> { }, (java.util.function.Consumer<Object>) x -> { }, (java.util.function.IntConsumer) x -> { },
-                    (java.util.function.BiConsumer<Object, Object>) (x, y) -> { });
-            render(m, hotspots, new File(questOut + "-village" + (finished ? "-done" : "") + ".png"));
+        Object vqNoop = Proxy.newProxyInstance(vqMenu.getClassLoader(), new Class<?>[]{vqActions}, (p, m, a) -> null);
+        List<Object> vqEntries = new ArrayList<>();
+        Object[][] vqSample = {{"port_packing", List.of(24, 96), true}, {"bakery", List.of(72, 11, 2, 0), false}, {"deep_survey", List.of(5, 12, 0), false}};
+        for (Object[] s : vqSample) vqEntries.add(vqEntry.newInstance(((Optional<?>) vqOf.invoke(null, s[0])).orElseThrow(), s[1], s[2]));
+        Object vqWeek = vqBoard.newInstance(1L, java.time.LocalDate.of(2027, 1, 4), 3, 100L, vqEntries);
+        Object[][] vqFrames = {{"", false, null, "ON"}, {"-hard", false, "deep_survey", "ON"}, {"-done", true, null, "ON"}, {"-off", false, null, "OFF"}};
+        for (Object[] f : vqFrames) {
+            CoreMenu m = (CoreMenu) vqBuild.invoke(null, glyphs, vqWeek, "", vqState.newInstance(f[1], f[2]), Enum.valueOf((Class) vqDonations, (String) f[3]), vqNoop);
+            render(m, hotspots, new File(questOut + "-village" + f[0] + ".png"));
         }
         village(glyphs, out.replace("shop-preview", "village-preview"), hotspots);
         gem(glyphs, out.replace("shop-preview", "gem-preview"), hotspots);
