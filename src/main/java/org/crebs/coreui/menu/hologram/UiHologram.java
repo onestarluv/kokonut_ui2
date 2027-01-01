@@ -25,6 +25,8 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Transformation;
 import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.menu.hologram.HologramPanels.Spot;
+import org.crebs.coreui.menu.kokonut.PlayerSettings;
+import org.crebs.coreui.menu.kokonut.PlayerSettings.Setting;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -61,7 +63,7 @@ public final class UiHologram implements Listener {
         final ItemDisplay panel;
         String kind;
         /** 다이얼로그면 true, 바닐라 창이면 false. */
-        boolean dialog;
+        volatile boolean dialog;
         int age, shownAt, pokedAt = -100, closedAt = -1;
         float yaw, pitch;
         Location at;
@@ -110,7 +112,9 @@ public final class UiHologram implements Listener {
 
     /** CoreUi 메뉴를 그릴 때마다 부른다. */
     public static void menu(Player player, String menuId) {
-        if (instance != null) instance.show(player, HologramPanels.ofMenu(menuId), true);
+        if (instance == null) return;
+        if (HologramPanels.shown(menuId)) instance.show(player, HologramPanels.ofMenu(menuId), true);
+        else menuClosed(player);  // 앞서 열었던 메뉴의 판이 남아 있으면 접는다
     }
 
     /** CoreUi 메뉴에서 누른 곳. {@code slot} 은 판의 자리 이름, 없으면 화면 안의 위치(0~1)를 짚는다. */
@@ -155,6 +159,7 @@ public final class UiHologram implements Listener {
         }
         if (view != null) {
             view.dialog = dialog;
+            spare(view);
             view.shownAt = view.age;
             view.yaw = player.getYaw();
             view.pitch = player.getPitch();
@@ -163,7 +168,30 @@ public final class UiHologram implements Listener {
             return;
         }
         ItemDisplay panel = display(player, "ui_hologram/" + kind, transform(player.getYaw(), HandPose.point(32, 22, 0), WIDTH * .04f, HEIGHT * .04f, 1));
-        views.put(player.getUniqueId(), new View(player, panel, kind, dialog));
+        view = new View(player, panel, kind, dialog);
+        views.put(player.getUniqueId(), view);
+        spare(view);
+    }
+
+    /** 저사양 모드로 이 모습을 숨긴 사람인지 (메뉴와 상자·제작대 창은 따로). 모델 스레드에서도 부른다. */
+    private static boolean spared(UUID viewer, View view) {
+        return PlayerSettings.reduced(viewer, view.dialog ? Setting.LOW_MENU : Setting.LOW_CHEST);
+    }
+
+    /** 숨긴 사람에게는 판과 반짝임을 보내지 않는다. 손은 {@link HologramHand} 가 처음 보낼 때 거른다. */
+    private void spare(View view) {
+        for (Player viewer : view.panel.getWorld().getPlayers()) {
+            if (viewer.equals(view.player)) continue;
+            boolean show = !spared(viewer.getUniqueId(), view);
+            see(viewer, view.panel, show);
+            if (view.cell != null) see(viewer, view.cell, show);
+        }
+    }
+
+    private void see(Player viewer, ItemDisplay display, boolean show) {
+        if (viewer.canSee(display) == show) return;
+        if (show) viewer.showEntity(plugin, display);
+        else viewer.hideEntity(plugin, display);
     }
 
     private static boolean hidden(Player player) {
@@ -192,6 +220,7 @@ public final class UiHologram implements Listener {
                 fold(view);
                 continue;
             }
+            if (view.age % 20 == 0) spare(view);  // 그사이 들어왔거나 설정을 바꾼 사람
             follow(view, now);
             if (view.age == 2) move(view.panel, transform(view.yaw, HandPose.point(32, 22, 0), WIDTH, HEIGHT * .04f, 1), 3);
             if (view.age == 5) move(view.panel, full(view), 4);
@@ -250,7 +279,7 @@ public final class UiHologram implements Listener {
         } else if (!view.handTried && view.age >= HAND_DELAY && able) {
             view.handTried = true;
             view.reach.set(HandPose.rest());
-            view.hand = HologramHand.create(view.player, view.yaw, view.reach);
+            view.hand = HologramHand.create(view.player, view.yaw, view.reach, viewer -> spared(viewer, view));
         }
     }
 
@@ -272,6 +301,7 @@ public final class UiHologram implements Listener {
         Spot s = view.spot;
         view.cell = display(view.player, "ui_hologram/cell", transform(view.yaw, HandPose.point(s.centerX(), s.centerY(), 0),
                 s.width() / HandPose.PIXELS, s.height() / HandPose.PIXELS, .02f));
+        spare(view);
     }
 
     /** 접히는 애니메이션을 시작한다. */

@@ -94,10 +94,31 @@ def skill_sound_icon():
     ], {"O": (52, 92, 20, 255), "G": (128, 208, 40, 255), "Y": (222, 250, 96, 255), "H": (250, 255, 210, 255), "W": (226, 236, 244, 255)})
 
 
+def butterfly_icon():
+    """"나비·비둘기" 줄: 날개를 편 주황 나비."""
+    return pixels([
+        "................", "................", "....K......K....", ".KK..K....K..KK.",
+        "KOOK..K..K..KOOK", "KOYOK.KKKK.KOYOK", "KOYYOKKBBKKOYYOK", ".KOYYOKBBKOYYOK.",
+        ".KKOOOKBBKOOOKK.", "..KKKKKBBKKKKK..", ".KOOOOKBBKOOOOK.", ".KOYYOKBBKOYYOK.",
+        ".KOYOK.KK.KOYOK.", "..KKK......KKK..",
+    ], {"K": (52, 34, 24, 255), "O": (232, 128, 40, 255), "Y": (255, 206, 92, 255), "B": (96, 66, 44, 255)})
+
+
+def npc_icon():
+    """"NPC 움직임" 줄: 모자 쓴 마을 사람의 상반신."""
+    return pixels([
+        "................", "....GGGGGGGG....", "....GGGGGGGG....", "..GGGGGGGGGGGG..",
+        "....SSSSSSSS....", "....SWBSSBWS....", "....SSSNNSSS....", "....SSMMMMSS....",
+        "....SSSSSSSS....", "..CCCCCCCCCCCC..", "..CCCDCCCCDCCC..", "..CCCDCCCCDCCC..",
+        "..CCCDCCCCDCCC..", "..SSCDCCCCDCSS..",
+    ], {"G": (96, 132, 62, 255), "S": (214, 160, 124, 255), "W": (240, 240, 240, 255), "B": (72, 70, 158, 255),
+        "N": (178, 122, 90, 255), "M": (134, 82, 62, 255), "C": (172, 84, 62, 255), "D": (126, 56, 42, 255)})
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, img in (("hpbar", hpbar_icon()), ("hpbar_player", hpbar_player_icon()), ("skill_xp", skill_xp_icon()),
-                      ("skill_sound", skill_sound_icon()), ("visual", visual_icon())):
+                      ("skill_sound", skill_sound_icon()), ("butterfly", butterfly_icon()), ("npc", npc_icon()), ("visual", visual_icon())):
         path = os.path.join(OUT, name + ".png")
         img.save(path)
         print(path)

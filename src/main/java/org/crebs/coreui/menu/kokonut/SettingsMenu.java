@@ -9,7 +9,6 @@ import org.crebs.coreui.CoreUi;
 import org.crebs.coreui.glyph.Glyph;
 import org.crebs.coreui.menu.CoreMenu;
 import org.crebs.coreui.menu.CoreMenuBuilder;
-import org.crebs.coreui.menu.kokonut.PlayerSettings.Section;
 import org.crebs.coreui.menu.kokonut.PlayerSettings.Setting;
 import org.crebs.coreui.menu.render.TextWidths;
 import org.crebs.coreui.menu.style.Skin;
@@ -26,13 +25,13 @@ import java.util.function.Predicate;
 import static org.crebs.coreui.menu.style.Skin.*;
 
 /**
- * 메인 메뉴 → 설정. 공통 모양 ({@link Skin}) 의 한 장 화면, 구역마다 설정 줄: 아이콘 · 이름 · 설명 · 오른쪽 켜짐/꺼짐.
+ * 메인 메뉴 → 설정. 공통 모양 ({@link Skin}) 의 한 장 화면에 설정 줄 목록: 아이콘 · 이름 · 설명 · 오른쪽 켜짐/꺼짐.
  * 스위치 그림은 없고 줄 자체가 켜진다: 켜진 줄은 목록에서 고른 줄처럼 밝고 ({@code menu/ui/setting_on_0|1}), 꺼진 줄은 어둡고
- * 아이콘과 이름도 흐리다. 줄 어디를 눌러도 바로 바뀐다. 값은 {@link PlayerSettings}. 구역 줄이 자리
- * ({@link #SECTION_ROWS}) 를 넘으면 다음 쪽에 이어 그리고 위에 "&lt; 1/2 &gt;" 쪽 넘김을 둔다.
+ * 아이콘과 이름도 흐리다. 줄 어디를 눌러도 바로 바뀐다. 값은 {@link PlayerSettings}. {@link #ROWS_PER_PAGE} 줄을 넘으면
+ * 다음 쪽에 이어 그리고 위에 "&lt; 1/2 &gt;" 쪽 넘김을 둔다.
  * <p>
- * "작업 블록 시각 효과" 줄은 kokonut_ineteraction 의 시각 효과 설정 ({@link VisualEffects}): 줄은 전체 켜기/끄기,
- * "자세히" 버튼은 항목별 쪽 ({@link #buildVisual}, 두 칸 x 여섯 줄씩 넘김).
+ * "자세히" 버튼이 있는 줄은 여러 항목을 묶은 것: 저사양 모드 ({@link #buildLow}), 체력바·숙련도 ({@link Group}, 줄은 전체
+ * 켜기/끄기), 작업 블록 시각 효과 (kokonut_ineteraction 의 {@link VisualEffects}, {@link #buildVisual}, 두 칸 x 여섯 줄씩 넘김).
  * <p>
  * 바탕 그림의 이음매 (y 256) 를 걸치는 것은 없어야 한다 ({@code tools/MenuPreview.java} 가 알려 준다).
  */
@@ -43,11 +42,8 @@ public final class SettingsMenu {
     private static final int STATE_W = 46;
     /** 꺼진 줄의 아이콘에 곱하는 색. */
     private static final TextColor UNLIT = TextColor.color(0x7A7A7A);
-    /** 구역 제목 줄 y, 구역마다 첫 설정 줄은 제목 13 px 아래. 위 구역 두 줄(58 · 94), 아래 구역 세 줄(148 · 184 · 220, 끝 250). */
-    private static final int[] SECTION_Y = {45, 135};
-    /** 구역마다 한 쪽에 들어가는 줄 수 (위 두 줄 · 아래 세 줄). 넘치면 다음 쪽 ({@link #NAV_SETTINGS_Y} 의 쪽 넘김). */
-    private static final int[] SECTION_ROWS = {2, 3};
-    private static final int ROW_BELOW_TITLE = 13;
+    /** 첫 줄 y 와 한 쪽의 줄 수 (58 .. 202, 끝 232). 줄 y 는 9 로 나눈 나머지가 4 (아이콘 y+7 이 바닐라 아이템 글리프 자리). */
+    private static final int LIST_Y = 58, ROWS_PER_PAGE = 5;
     /** 설정 쪽 넘김 버튼 y: 머리말 오른쪽 (첫 줄 58 위). */
     private static final int NAV_SETTINGS_Y = 33;
     /**
@@ -56,6 +52,53 @@ public final class SettingsMenu {
      */
     private static final int[] CELL_Y = {70, 97, 124, 151, 178, 205};
     private static final int CELL_W = 212, CELL_H = 24, PER_PAGE = CELL_Y.length * 2, NAV_Y = 258;
+    /** {@link Actions#page} 값: 저사양 모드 "자세히" 쪽. 줄 y 는 설정 쪽처럼 9 로 나눈 나머지가 4. */
+    static final int LOW_PAGE = 1000;
+    private static final int LOW_Y = 67;
+    static final List<Setting> LOW = List.of(Setting.LOW_BIRDS, Setting.LOW_NPC, Setting.LOW_MENU, Setting.LOW_CHEST);
+    /** 한 줄로 묶어 보여주는 항목들. 줄은 첫 항목 자리에 나오고 "자세히" 쪽은 {@link #page}. */
+    enum Group {
+        HEALTH_BAR("체력바", "보거나 때릴 때 머리 위에 체력바를 보여줍니다.", "menu/icon/hpbar",
+                List.of(Setting.MOB_HEALTH_BAR, Setting.PLAYER_HEALTH_BAR)),
+        SKILL("숙련도", "숙련도 경험치를 얻을 때 나오는 표시와 소리입니다.", "menu/icon/skill_xp",
+                List.of(Setting.SKILL_XP_HUD, Setting.SKILL_XP_SOUND));
+
+        final String label, description, icon;
+        final List<Setting> settings;
+
+        Group(String label, String description, String icon, List<Setting> settings) {
+            this.label = label;
+            this.description = description;
+            this.icon = icon;
+            this.settings = settings;
+        }
+
+        /** {@link Actions#page} 값. */
+        int page() { return LOW_PAGE + 1 + ordinal(); }
+
+        static @Nullable Group of(Setting setting) {
+            for (Group group : values()) if (group.settings.contains(setting)) return group;
+            return null;
+        }
+
+        static @Nullable Group at(int page) {
+            for (Group group : values()) if (group.page() == page) return group;
+            return null;
+        }
+    }
+
+    /** 설정 줄 순서. 끝에는 시각 효과 줄 ({@code null}). 저사양 모드는 느린 사람이 바로 찾게 맨 위. */
+    static List<@Nullable Setting> rows(boolean visual) {
+        List<@Nullable Setting> out = new ArrayList<>();
+        out.add(Setting.LOW_SPEC);
+        for (Setting s : Setting.values()) {
+            Group group = Group.of(s);
+            if (s != Setting.LOW_SPEC && !LOW.contains(s) && (group == null || group.settings.getFirst() == s)) out.add(s);
+        }
+        if (visual) out.add(null);
+        return out;
+    }
+
     static final String VISUAL_ICON = "menu/icon/visual";
 
     private SettingsMenu() {
@@ -68,6 +111,11 @@ public final class SettingsMenu {
             case SCREEN_WARNING -> "menu/icon/setting";
             case MOB_HEALTH_BAR -> "menu/icon/hpbar";
             case PLAYER_HEALTH_BAR -> "menu/icon/hpbar_player";
+            case LOW_SPEC -> "item/feather";
+            case LOW_BIRDS -> "menu/icon/butterfly";
+            case LOW_NPC -> "menu/icon/npc";
+            case LOW_MENU -> "item/book";
+            case LOW_CHEST -> "item/barrel";
             case SKILL_XP_HUD -> "menu/icon/skill_xp";
             case SKILL_XP_SOUND -> "menu/icon/skill_sound";
             case LEAP_ANIMATION -> "menu/icon/leap";
@@ -99,6 +147,12 @@ public final class SettingsMenu {
                 if (s == Setting.SELL_PRICE) SellPriceLore.refresh(p);
                 show(coreUi, p, from);
             }
+            public void groupAll(Player p, Group group, int from) {
+                boolean on = group.settings.stream().noneMatch(s -> PlayerSettings.on(p.getUniqueId(), s));
+                for (Setting s : group.settings) PlayerSettings.set(p.getUniqueId(), s, on);
+                click(p, on);
+                show(coreUi, p, from);
+            }
             public void visualAll(Player p, int from) {
                 Visual now = visual(p);
                 if (now == null) return;
@@ -123,7 +177,9 @@ public final class SettingsMenu {
         };
         var g = coreUi.getGlyphs().all();
         Predicate<Setting> on = s -> PlayerSettings.on(player.getUniqueId(), s);
-        coreUi.open(player, page < 0 || visual == null
+        if (page == LOW_PAGE) coreUi.open(player, buildLow(g, on, visual != null, act));
+        else if (Group.at(page) != null) coreUi.open(player, buildGroup(g, Group.at(page), on, visual != null, act));
+        else coreUi.open(player, page < 0 || visual == null
                 ? build(g, on, visual, page < 0 ? -1 - page : 0, act) : buildVisual(g, visual, page, act));
     }
 
@@ -132,26 +188,9 @@ public final class SettingsMenu {
         return -1 - index;
     }
 
-    /** 구역별 줄: 설정 항목, 효과 구역 끝에는 시각 효과 줄 ({@code null}). */
-    private static List<List<@Nullable Setting>> sectionRows(@Nullable Visual visual) {
-        List<List<@Nullable Setting>> out = new ArrayList<>();
-        for (Section section : Section.values()) {
-            List<@Nullable Setting> rows = new ArrayList<>();
-            for (Setting s : Setting.values()) if (s.section == section) rows.add(s);
-            if (section == Section.EFFECT && visual != null) rows.add(null);
-            out.add(rows);
-        }
-        return out;
-    }
-
-    /** 설정 쪽 수: 구역마다 넘친 줄을 다음 쪽에 이어 그린다. */
+    /** 설정 쪽 수. */
     static int settingsPages(@Nullable Visual visual) {
-        List<List<@Nullable Setting>> rows = sectionRows(visual);
-        int pages = 1;
-        for (int k = 0; k < rows.size() && k < SECTION_ROWS.length; k++) {
-            pages = Math.max(pages, (rows.get(k).size() + SECTION_ROWS[k] - 1) / SECTION_ROWS[k]);
-        }
-        return pages;
+        return (rows(visual != null).size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE;
     }
 
     private static void click(Player p, boolean on) {
@@ -170,11 +209,13 @@ public final class SettingsMenu {
     interface Actions {
         /** {@code from}: 다시 그릴 설정 쪽 ({@link #settingsPage}). */
         void toggle(Player p, Setting setting, int from);
+        /** 묶은 항목 전체 켜기/끄기. */
+        void groupAll(Player p, Group group, int from);
         /** 시각 효과 전체 켜기/끄기; {@code from} 은 다시 그릴 쪽 (-1 = 첫 쪽). */
         void visualAll(Player p, int from);
         /** 시각 효과 {@code index} 번 항목 켜기/끄기. */
         void visualOne(Player p, int index, int from);
-        /** -1, -2 .. = 설정 쪽 ({@link #settingsPage}), 0.. = 시각 효과 쪽. */
+        /** -1, -2 .. = 설정 쪽 ({@link #settingsPage}), 0.. = 시각 효과 쪽, {@link #LOW_PAGE} = 저사양 모드 쪽, {@link Group#page} = 묶은 항목 쪽. */
         void page(Player p, int page);
         void main(Player p);
         void close(Player p);
@@ -200,38 +241,30 @@ public final class SettingsMenu {
 
     /**
      * 설정 {@code index} 번째 쪽 (0부터). {@code on}: 지금 켜져 있는지 (미리보기는 Player 없이 그린다).
-     * {@code visual} null = 시각 효과 줄 없음. 구역마다 {@link #SECTION_ROWS} 줄까지 그리고 넘친 줄은 다음 쪽에,
-     * 쪽이 둘 이상이면 아래에 쪽 넘김.
+     * {@code visual} null = 시각 효과 줄 없음. {@link #ROWS_PER_PAGE} 줄까지 그리고 넘친 줄은 다음 쪽에,
+     * 쪽이 둘 이상이면 위에 쪽 넘김.
      */
     static CoreMenu build(Map<String, Glyph> g, Predicate<Setting> on, @Nullable Visual visual, int index, Actions act) {
         Canvas c = frame(g, visual != null, false, act);
         int pages = settingsPages(visual);
         int at = Math.clamp(index, 0, pages - 1);
         int self = settingsPage(at);
-        // 구역: 표시 · 효과
-        Section[] sections = Section.values();
-        List<List<@Nullable Setting>> rows = sectionRows(visual);
-        for (int k = 0; k < sections.length && k < SECTION_Y.length; k++) {
-            List<@Nullable Setting> list = rows.get(k);
-            int from = at * SECTION_ROWS[k], to = Math.min(list.size(), from + SECTION_ROWS[k]);
-            if (from >= to) continue;
-            c.text(sections[k].label, 16, SECTION_Y[k], DIM);
-            int y = SECTION_Y[k] + ROW_BELOW_TITLE;
-            for (Setting s : list.subList(from, to)) {
-                if (s != null) {
-                    row(c, icon(s), s.label, s.description, on.test(s), y);
-                    c.click(ROW_X, y, ROW_W, ROW_H, p -> act.toggle(p, s, self));
-                } else if (visual != null) {
-                    row(c, VISUAL_ICON, "작업 블록 시각 효과", "모루·제작대 같은 작업 블록 위에 보이는 효과입니다.", visual.anyOn(), y);
-                    // "자세히" 버튼 (항목별 쪽) 은 켜짐 글자 왼쪽, 줄의 나머지는 다른 줄처럼 켜기/끄기 (전체)
-                    int bx = ROW_X + ROW_W - STATE_W - 36, end = bx + 36;
-                    int[] whole = {ROW_X, y, ROW_W, ROW_H};
-                    c.button("paper", 36, "자세히", bx, y + 5, INK, p -> act.page(p, 0));
-                    c.click(ROW_X, y, bx - ROW_X, ROW_H, p -> act.visualAll(p, self), whole);
-                    c.click(end, y, ROW_X + ROW_W - end, ROW_H, p -> act.visualAll(p, self), whole);
-                }
-                y += ROW_STEP;
+        List<@Nullable Setting> rows = rows(visual != null);
+        int from = at * ROWS_PER_PAGE, y = LIST_Y;
+        for (Setting s : rows.subList(from, Math.min(rows.size(), from + ROWS_PER_PAGE))) {
+            Group group = s == null ? null : Group.of(s);
+            if (s == null) {
+                row(c, VISUAL_ICON, "작업 블록 시각 효과", "모루·제작대 같은 작업 블록 위에 보이는 효과입니다.", visual.anyOn(), y);
+                details(c, y, p -> act.page(p, 0), p -> act.visualAll(p, self));
+            } else if (group != null) {
+                row(c, group.icon, group.label, group.description, group.settings.stream().anyMatch(on), y);
+                details(c, y, p -> act.page(p, group.page()), p -> act.groupAll(p, group, self));
+            } else {
+                row(c, icon(s), s.label, s.description, on.test(s), y);
+                if (s == Setting.LOW_SPEC) details(c, y, p -> act.page(p, LOW_PAGE), p -> act.toggle(p, s, self));
+                else c.click(ROW_X, y, ROW_W, ROW_H, p -> act.toggle(p, s, self));
             }
+            y += ROW_STEP;
         }
         if (pages > 1) {
             // 쪽 넘김: 머리말 오른쪽 "< 1/2 >" (시각 효과 쪽 아래 넘김과 같은 모양)
@@ -240,6 +273,46 @@ public final class SettingsMenu {
             c.centered((at + 1) + "/" + pages, right - 20 - 32, 32, NAV_SETTINGS_Y + 6, INK);
             c.button("paper", 20, "<", right - 20 - 32 - 20, NAV_SETTINGS_Y, INK, at > 0 ? p -> act.page(p, settingsPage(at - 1)) : null);
         }
+        return c.b.build();
+    }
+
+    /** "자세히" 버튼 (항목별 쪽) 은 켜짐 글자 왼쪽, 줄의 나머지는 다른 줄처럼 켜기/끄기 (전체). */
+    private static void details(Canvas c, int y, Consumer<Player> more, Consumer<Player> toggle) {
+        int bx = ROW_X + ROW_W - STATE_W - 36, end = bx + 36;
+        int[] whole = {ROW_X, y, ROW_W, ROW_H};
+        c.button("paper", 36, "자세히", bx, y + 5, INK, more);
+        c.click(ROW_X, y, bx - ROW_X, ROW_H, toggle, whole);
+        c.click(end, y, ROW_X + ROW_W - end, ROW_H, toggle, whole);
+    }
+
+    /** 묶은 항목 쪽: 머리말 + 전체 켜기/끄기, 항목 줄, 돌아가기. */
+    static CoreMenu buildGroup(Map<String, Glyph> g, Group group, Predicate<Setting> on, boolean visual, Actions act) {
+        Canvas c = frame(g, visual, false, act);
+        c.text(group.label, 16, 38, INK);
+        c.button("paper", 52, group.settings.stream().anyMatch(on) ? "모두 끄기" : "모두 켜기", ROW_X + ROW_W - 52, 32, INK, p -> act.groupAll(p, group, group.page()));
+        int y = LOW_Y;
+        for (Setting s : group.settings) {
+            row(c, icon(s), s.label, s.description, on.test(s), y);
+            c.click(ROW_X, y, ROW_W, ROW_H, p -> act.toggle(p, s, group.page()));
+            y += ROW_STEP;
+        }
+        c.button("paper", 52, "돌아가기", ROW_X + 2, NAV_Y, INK, p -> act.page(p, -1));
+        return c.b.build();
+    }
+
+    /** 저사양 모드 쪽: 머리말 + 모드 켜기/끄기, 세부 항목 줄, 돌아가기. 모드가 꺼져 있으면 항목은 흐리고 눌리지 않는다. */
+    static CoreMenu buildLow(Map<String, Glyph> g, Predicate<Setting> on, boolean visual, Actions act) {
+        Canvas c = frame(g, visual, false, act);
+        boolean mode = on.test(Setting.LOW_SPEC);
+        c.text(Setting.LOW_SPEC.label, 16, 38, INK);
+        c.button("paper", 52, mode ? "모드 끄기" : "모드 켜기", ROW_X + ROW_W - 52, 32, INK, p -> act.toggle(p, Setting.LOW_SPEC, LOW_PAGE));
+        int y = LOW_Y;
+        for (Setting s : LOW) {
+            row(c, icon(s), s.label, s.description, mode && on.test(s), y);
+            if (mode) c.click(ROW_X, y, ROW_W, ROW_H, p -> act.toggle(p, s, LOW_PAGE));
+            y += ROW_STEP;
+        }
+        c.button("paper", 52, "돌아가기", ROW_X + 2, NAV_Y, INK, p -> act.page(p, -1));
         return c.b.build();
     }
 

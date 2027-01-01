@@ -68,6 +68,8 @@ public final class CoreUi extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MenuListener(this), this);
         // 메뉴나 상자·제작대를 쓰는 사람 앞에 뜨는 홀로그램 (주변 사람에게만 보임)
         org.crebs.coreui.menu.hologram.UiHologram.enable(this);
+        // 설정에서 끈 사람에게만 나비·비둘기를 숨기고 서 있는 NPC 를 움직이지 않게 한다
+        org.crebs.coreui.menu.kokonut.CalmDecor.enable(this);
         // 판매 상자 (Nexo 블록 sell_box): 넣은 아이템이 5분 뒤 팔리고, 상자 위에 판매 대기 금액을 띄운다.
         org.crebs.coreui.menu.shipping.ShippingBins.enable(this);
         if (getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
@@ -718,6 +720,7 @@ public final class CoreUi extends JavaPlugin {
                 // nothing was ever bought
             }
         }
+        org.crebs.coreui.menu.kokonut.CalmDecor.disable();
         org.crebs.coreui.menu.shipping.ShippingBins.disable();
         if (getServer().getPluginManager().isPluginEnabled("Nexo")) {
             try {

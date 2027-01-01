@@ -1,5 +1,6 @@
 package org.crebs.coreui.menu.hologram;
 
+import org.crebs.coreui.menu.casino.CasinoMenu;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -65,6 +66,9 @@ final class HologramPanels {
     static Set<String> kinds() { return KINDS; }
 
     static Map<String, String> menus() { return MENUS; }
+
+    /** 카지노는 테이블에 앉아 하는 게임이라 메뉴 판을 띄우지 않는다. */
+    static boolean shown(String menuId) { return !menuId.equals(CasinoMenu.ID); }
 
     static String ofMenu(String menuId) { return MENUS.getOrDefault(menuId, LIST); }
 

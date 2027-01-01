@@ -100,6 +100,11 @@ public class MenuPreview {
             trade(glyphs, out.replace("shop-preview", "trade-preview"), hotspots);
             return;
         }
+        if (List.of(args).contains("casino")) {  // only the casino tables and chip counter: casino-preview-*.png
+            for (var e : CasinoSamples.all().entrySet()) render(org.crebs.coreui.menu.casino.CasinoMenu.build(glyphs, e.getValue(), p -> { }), hotspots,
+                    new File(out.replace("shop-preview", "casino-preview") + "-" + e.getKey() + ".png"));
+            return;
+        }
         if (List.of(args).contains("travel")) {  // only the server travel screens: travel-preview-*.png
             travel(glyphs, out.replace("shop-preview", "travel-preview"), hotspots);
             return;
@@ -295,6 +300,20 @@ public class MenuPreview {
                 render(m, hotspots, new File(name));
                 System.out.println("wrote " + name + " (" + m.getElements().size() + " elements)");
             }
+        }
+        Method buildLow = menu.getDeclaredMethod("buildLow", Map.class, java.util.function.Predicate.class, boolean.class, actions);
+        buildLow.setAccessible(true);
+        for (boolean on : new boolean[]{true, false}) {
+            java.util.function.Predicate<Object> value = s -> on;
+            String name = out + "-low-" + (on ? "on" : "off") + ".png";
+            render((CoreMenu) buildLow.invoke(null, glyphs, value, true, noop), hotspots, new File(name));
+            Class<?> group = Class.forName("org.crebs.coreui.menu.kokonut.SettingsMenu$Group");
+            Method buildGroup = menu.getDeclaredMethod("buildGroup", Map.class, group, java.util.function.Predicate.class, boolean.class, actions);
+            buildGroup.setAccessible(true);
+            for (Object each : group.getEnumConstants())
+                render((CoreMenu) buildGroup.invoke(null, glyphs, each, value, true, noop), hotspots,
+                        new File(name.replace("-low-", "-" + each.toString().toLowerCase(Locale.ROOT) + "-")));
+            System.out.println("wrote " + name);
         }
         for (int page = 0; page < 3; page++) {
             CoreMenu m = (CoreMenu) buildVisual.invoke(null, glyphs, v, page, noop);

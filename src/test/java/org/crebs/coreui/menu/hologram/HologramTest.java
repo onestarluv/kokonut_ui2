@@ -98,4 +98,10 @@ class HologramTest {
         assertFalse(UiHologram.turned(180, -180));
         assertTrue(UiHologram.turned(10, 12));
     }
+
+    @Test
+    void casinoGamesHaveNoPanel() {
+        assertFalse(HologramPanels.shown("kokonut-casino"));
+        assertTrue(HologramPanels.menus().keySet().stream().allMatch(HologramPanels::shown));
+    }
 }

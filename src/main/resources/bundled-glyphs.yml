@@ -2952,6 +2952,10 @@ glyphs:
   menu/icon/ego_32:
     height: 32
     ascent: 8
+  menu/icon/butterfly:
+    ascent: 8
+  menu/icon/npc:
+    ascent: 8
   menu/icon/gold:
     ascent: 8
   menu/icon/gold_32:
@@ -5403,3 +5407,351 @@ glyphs:
   travel/marks:
     ascent: 8
     offsets: [2]
+  casino/back_half_l:
+    ascent: 8
+  casino/back_l:
+    ascent: 8
+  casino/back_s:
+    ascent: 8
+  casino/btn_20:
+    ascent: 8
+  casino/btn_209:
+    ascent: 8
+  casino/btn_52:
+    ascent: 8
+  casino/btn_98:
+    ascent: 8
+  casino/btn_gold_209:
+    ascent: 8
+  casino/btn_gold_98:
+    ascent: 8
+  casino/btn_off_20:
+    ascent: 8
+  casino/btn_off_209:
+    ascent: 8
+  casino/btn_off_52:
+    ascent: 8
+  casino/btn_off_98:
+    ascent: 8
+  casino/c0_l:
+    ascent: 8
+  casino/c0_s:
+    ascent: 8
+  casino/c2_l:
+    ascent: 8
+  casino/c2_s:
+    ascent: 8
+  casino/c3_l:
+    ascent: 8
+  casino/c3_s:
+    ascent: 8
+  casino/c4_l:
+    ascent: 8
+  casino/c4_s:
+    ascent: 8
+  casino/c5_l:
+    ascent: 8
+  casino/c5_s:
+    ascent: 8
+  casino/c6_l:
+    ascent: 8
+  casino/c6_s:
+    ascent: 8
+  casino/c7_l:
+    ascent: 8
+  casino/c7_s:
+    ascent: 8
+  casino/c8_l:
+    ascent: 8
+  casino/c8_s:
+    ascent: 8
+  casino/c9_l:
+    ascent: 8
+  casino/c9_s:
+    ascent: 8
+  casino/ca_l:
+    ascent: 8
+  casino/ca_s:
+    ascent: 8
+  casino/chip:
+    ascent: 8
+  casino/cj_l:
+    ascent: 8
+  casino/cj_s:
+    ascent: 8
+  casino/ck_l:
+    ascent: 8
+  casino/ck_s:
+    ascent: 8
+  casino/cq_l:
+    ascent: 8
+  casino/cq_s:
+    ascent: 8
+  casino/d0_l:
+    ascent: 8
+  casino/d0_s:
+    ascent: 8
+  casino/d2_l:
+    ascent: 8
+  casino/d2_s:
+    ascent: 8
+  casino/d3_l:
+    ascent: 8
+  casino/d3_s:
+    ascent: 8
+  casino/d4_l:
+    ascent: 8
+  casino/d4_s:
+    ascent: 8
+  casino/d5_l:
+    ascent: 8
+  casino/d5_s:
+    ascent: 8
+  casino/d6_l:
+    ascent: 8
+  casino/d6_s:
+    ascent: 8
+  casino/d7_l:
+    ascent: 8
+  casino/d7_s:
+    ascent: 8
+  casino/d8_l:
+    ascent: 8
+  casino/d8_s:
+    ascent: 8
+  casino/d9_l:
+    ascent: 8
+  casino/d9_s:
+    ascent: 8
+  casino/da_l:
+    ascent: 8
+  casino/da_s:
+    ascent: 8
+  casino/dj_l:
+    ascent: 8
+  casino/dj_s:
+    ascent: 8
+  casino/dk_l:
+    ascent: 8
+  casino/dk_s:
+    ascent: 8
+  casino/dq_l:
+    ascent: 8
+  casino/dq_s:
+    ascent: 8
+  casino/edge_l:
+    ascent: 8
+  casino/empty_l:
+    ascent: 8
+  casino/felt_120_0:
+    ascent: 8
+  casino/felt_120_1:
+    ascent: 8
+  casino/felt_72_0:
+    ascent: 8
+  casino/felt_72_1:
+    ascent: 8
+  casino/felt_78_0:
+    ascent: 8
+  casino/felt_78_1:
+    ascent: 8
+  casino/felt_bad_0:
+    ascent: 8
+  casino/felt_bad_1:
+    ascent: 8
+  casino/field:
+    ascent: 8
+  casino/h0_l:
+    ascent: 8
+  casino/h0_s:
+    ascent: 8
+  casino/h2_l:
+    ascent: 8
+  casino/h2_s:
+    ascent: 8
+  casino/h3_l:
+    ascent: 8
+  casino/h3_s:
+    ascent: 8
+  casino/h4_l:
+    ascent: 8
+  casino/h4_s:
+    ascent: 8
+  casino/h5_l:
+    ascent: 8
+  casino/h5_s:
+    ascent: 8
+  casino/h6_l:
+    ascent: 8
+  casino/h6_s:
+    ascent: 8
+  casino/h7_l:
+    ascent: 8
+  casino/h7_s:
+    ascent: 8
+  casino/h8_l:
+    ascent: 8
+  casino/h8_s:
+    ascent: 8
+  casino/h9_l:
+    ascent: 8
+  casino/h9_s:
+    ascent: 8
+  casino/ha_l:
+    ascent: 8
+  casino/ha_s:
+    ascent: 8
+  casino/hj_l:
+    ascent: 8
+  casino/hj_s:
+    ascent: 8
+  casino/hk_l:
+    ascent: 8
+  casino/hk_s:
+    ascent: 8
+  casino/hq_l:
+    ascent: 8
+  casino/hq_s:
+    ascent: 8
+  casino/joker_l:
+    ascent: 8
+  casino/joker_s:
+    ascent: 8
+  casino/pile_100000_1:
+    ascent: 8
+  casino/pile_100000_2:
+    ascent: 8
+  casino/pile_100000_3:
+    ascent: 8
+  casino/pile_100000_4:
+    ascent: 8
+  casino/pile_100000_5:
+    ascent: 8
+  casino/pile_10000_1:
+    ascent: 8
+  casino/pile_10000_2:
+    ascent: 8
+  casino/pile_10000_3:
+    ascent: 8
+  casino/pile_10000_4:
+    ascent: 8
+  casino/pile_10000_5:
+    ascent: 8
+  casino/pile_1000_1:
+    ascent: 8
+  casino/pile_1000_2:
+    ascent: 8
+  casino/pile_1000_3:
+    ascent: 8
+  casino/pile_1000_4:
+    ascent: 8
+  casino/pile_1000_5:
+    ascent: 8
+  casino/pile_100_1:
+    ascent: 8
+  casino/pile_100_2:
+    ascent: 8
+  casino/pile_100_3:
+    ascent: 8
+  casino/pile_100_4:
+    ascent: 8
+  casino/pile_100_5:
+    ascent: 8
+  casino/pile_10_1:
+    ascent: 8
+  casino/pile_10_2:
+    ascent: 8
+  casino/pile_10_3:
+    ascent: 8
+  casino/pile_10_4:
+    ascent: 8
+  casino/pile_10_5:
+    ascent: 8
+  casino/pile_1_1:
+    ascent: 8
+  casino/pile_1_2:
+    ascent: 8
+  casino/pile_1_3:
+    ascent: 8
+  casino/pile_1_4:
+    ascent: 8
+  casino/pile_1_5:
+    ascent: 8
+  casino/pile_coin_1:
+    ascent: 8
+  casino/pile_coin_2:
+    ascent: 8
+  casino/pile_coin_3:
+    ascent: 8
+  casino/pile_coin_4:
+    ascent: 8
+  casino/pile_coin_5:
+    ascent: 8
+  casino/s0_l:
+    ascent: 8
+  casino/s0_s:
+    ascent: 8
+  casino/s2_l:
+    ascent: 8
+  casino/s2_s:
+    ascent: 8
+  casino/s3_l:
+    ascent: 8
+  casino/s3_s:
+    ascent: 8
+  casino/s4_l:
+    ascent: 8
+  casino/s4_s:
+    ascent: 8
+  casino/s5_l:
+    ascent: 8
+  casino/s5_s:
+    ascent: 8
+  casino/s6_l:
+    ascent: 8
+  casino/s6_s:
+    ascent: 8
+  casino/s7_l:
+    ascent: 8
+  casino/s7_s:
+    ascent: 8
+  casino/s8_l:
+    ascent: 8
+  casino/s8_s:
+    ascent: 8
+  casino/s9_l:
+    ascent: 8
+  casino/s9_s:
+    ascent: 8
+  casino/sa_l:
+    ascent: 8
+  casino/sa_s:
+    ascent: 8
+  casino/seat_137:
+    ascent: 8
+  casino/seat_209:
+    ascent: 8
+  casino/seat_off_137:
+    ascent: 8
+  casino/seat_off_209:
+    ascent: 8
+  casino/seat_on_137:
+    ascent: 8
+  casino/seat_on_209:
+    ascent: 8
+  casino/sj_l:
+    ascent: 8
+  casino/sj_s:
+    ascent: 8
+  casino/sk_l:
+    ascent: 8
+  casino/sk_s:
+    ascent: 8
+  casino/spark:
+    ascent: 8
+  casino/spark_small:
+    ascent: 8
+  casino/sq_l:
+    ascent: 8
+  casino/sq_s:
+    ascent: 8
