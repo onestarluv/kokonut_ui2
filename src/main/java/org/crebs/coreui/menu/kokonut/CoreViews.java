@@ -41,6 +41,11 @@ public final class CoreViews {
             // Core without NicknameView: /닉네임 keeps Core's plain dialog.
         }
         try {
+            PartyScreen.register(coreUi);
+        } catch (LinkageError olderCore) {
+            // Core without PartyView: /파티 keeps printing its commands.
+        }
+        try {
             Livestock.register(coreUi);
         } catch (LinkageError olderCore) {
             // Core without LivestockView: Kokonut-Contents says the screen is not available.
@@ -68,6 +73,14 @@ public final class CoreViews {
                     return org.crebs.coreui.menu.livestock.LivestockMenu.owned(coreUi, viewer, animals, limit);
                 }
             }, coreUi, ServicePriority.Normal);
+        }
+    }
+
+    /** {@code /파티} opens the party screen. */
+    private static final class PartyScreen {
+        static void register(CoreUi coreUi) {
+            coreUi.getServer().getServicesManager().register(kr.gomsv.kokonutCore.api.party.PartyView.class,
+                    player -> org.crebs.coreui.menu.party.PartyMenu.open(coreUi, player), coreUi, ServicePriority.Normal);
         }
     }
 

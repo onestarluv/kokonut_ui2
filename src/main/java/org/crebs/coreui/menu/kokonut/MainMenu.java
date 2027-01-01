@@ -14,6 +14,7 @@ import org.crebs.coreui.menu.CoreMenuBuilder;
 import org.crebs.coreui.menu.dex.ItemDexMenu;
 import org.crebs.coreui.menu.render.HoverFrame;
 import org.crebs.coreui.menu.render.TextWidths;
+import org.crebs.coreui.menu.style.Skin;
 import org.crebs.coreui.menu.shop.ShopCatalog.Currency;
 import org.crebs.coreui.menu.shop.ShopCatalog.Wallet;
 import org.crebs.coreui.menu.style.ThemeColour;
@@ -25,7 +26,7 @@ import java.util.function.Consumer;
 
 /**
  * Main menu without a window: a bar of nine cells along the bottom of the game picture, the profile and the link
- * buttons above it, the title, the 마을 tab and the balances at the top. All sizes are GUI px.
+ * buttons above it, the tabs 메인 메뉴 · 마을 · 파티 and the balances at the top. All sizes are GUI px.
  * Glyphs: {@code menu/bar/...} (tools/main_menu_art.py) and the link icons {@code menu/icon/...}.
  * There is nothing behind the text but the dark fade, so all of it carries a drop shadow. Every glyph hangs from the
  * text line its top is on, so later (lower) elements paint on top.
@@ -43,8 +44,8 @@ public final class MainMenu {
     private static final int BADGE_RIGHT = 48, BADGE_Y = 10;
     private static final TextColor TEXT = TextColor.color(0xD8DFE5), WHITE = TextColor.color(0xFFFFFF),
             SHADOW = TextColor.color(0x0A1118);
-    private static final String[] GLYPHS = {"shade_top_0", "shade_top_2", "shade_bottom_0", "shade_bottom_2", "title",
-            "village", "close", "line", "px_3", "coin_silver", "coin_gold", "coin_kokonut", "badge_9", "badge_14", "badge_19",
+    private static final String[] GLYPHS = {"shade_top_0", "shade_top_2", "shade_bottom_0", "shade_bottom_2",
+            "close", "line", "px_3", "coin_silver", "coin_gold", "coin_kokonut", "badge_9", "badge_14", "badge_19",
             "hover_mail_9", "hover_mail_14", "hover_mail_19"};
 
     /**
@@ -63,13 +64,46 @@ public final class MainMenu {
     /** A cell of the bar: icon {@code menu/bar/icon_<id>}, lit cell {@code menu/bar/hover_<id>}. */
     record Button(String id, String label, Consumer<Player> action) {}
 
+    /** The screens that share the title line, in its order. */
+    public enum Screen { MAIN, VILLAGE, PARTY }
+
+    /** Where the tabs start: the same place on the player's screen as on the narrower book screens. */
+    static final int TABS_X = org.crebs.coreui.menu.book.BookCanvas.LEFT + (WIDTH - Skin.WIDTH) / 2;
+
     private MainMenu() {
+    }
+
+    /** 메인 메뉴 · 마을 · 파티 with {@code open} lit; its own click is not used. */
+    public static Skin.Tab[] tabs(Screen open, Consumer<Player> main, Consumer<Player> village, Consumer<Player> party) {
+        return new Skin.Tab[]{new Skin.Tab("메인 메뉴", open == Screen.MAIN ? null : main),
+                new Skin.Tab("마을", open == Screen.VILLAGE ? null : village), new Skin.Tab("파티", open == Screen.PARTY ? null : party)};
+    }
+
+    public static void openMain(CoreUi coreUi, Player player) {
+        if (!open(coreUi, player)) Messages.send(player, "메인 메뉴를 아직 불러오지 못했습니다.");
+    }
+
+    public static void openVillage(CoreUi coreUi, Player player) {
+        if (coreUi == null || !org.crebs.coreui.menu.village.VillageMenu.open(coreUi, player)) Messages.send(player, "마을 화면을 아직 불러오지 못했습니다.");
+    }
+
+    public static void openParty(CoreUi coreUi, Player player) {
+        boolean opened = false;
+        if (coreUi != null && coreUi.getServer().getPluginManager().isPluginEnabled("Kokonut-Core")) {
+            try {
+                opened = org.crebs.coreui.menu.party.PartyMenu.open(coreUi, player);
+            } catch (LinkageError olderCore) {
+                opened = false;
+            }
+        }
+        if (!opened) Messages.send(player, "파티 화면을 아직 불러오지 못했습니다.");
     }
 
     /** Returns false while the menu glyphs are not loaded. */
     public static boolean open(CoreUi coreUi, Player player) {
         var glyphs = coreUi.getGlyphs().all();
         for (String id : GLYPHS) if (!glyphs.containsKey("menu/bar/" + id)) return false;
+        if (!glyphs.containsKey("skin/line_1") || !glyphs.containsKey("skin/line_32")) return false;
         for (Button button : buttons(coreUi))
             if (!glyphs.containsKey("menu/bar/icon_" + button.id()) || !glyphs.containsKey("menu/bar/hover_" + button.id())) return false;
         for (String[] link : LINKS) if (!glyphs.containsKey("menu/icon/" + link[0])) return false;
@@ -194,12 +228,7 @@ public final class MainMenu {
             c.image("menu/bar/shade_bottom_" + i, x, SHADE_Y);
         }
         c.b.inset(MARGIN, 0);
-        c.image("menu/bar/title", 14, 12);
-        int village = 14 + g.get("menu/bar/title").width() + 12;
-        c.image("menu/bar/village", village, 14);
-        c.framed(village - 6, 10, g.get("menu/bar/village").width() + 12, 19).onClick(p -> {
-            if (coreUi == null || !org.crebs.coreui.menu.village.VillageMenu.open(coreUi, p)) Messages.send(p, "마을 화면을 아직 불러오지 못했습니다.");
-        }).add();
+        Skin.tabs(c.b, g, TABS_X, List.of(tabs(Screen.MAIN, null, p -> openVillage(coreUi, p), p -> openParty(coreUi, p))), SHADOW);
         c.image("menu/bar/close", 465, 15);
         c.framed(459, 9, 19, 19).onClick(p -> coreUi.close(p)).add();
         if (info.wallet() != null) balances(c, info.wallet());

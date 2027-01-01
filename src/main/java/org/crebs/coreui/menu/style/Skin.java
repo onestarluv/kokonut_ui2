@@ -88,12 +88,18 @@ public final class Skin {
      * their places and even gaps whichever is open: that one is white with a thin white line under it.
      */
     public static int tabs(CoreMenuBuilder b, Map<String, Glyph> g, int x, List<Tab> tabs) {
+        return tabs(b, g, x, tabs, null);
+    }
+
+    /** {@code shadow}: for a screen without a field, every name also gets a shadow of this colour; null for none. */
+    public static int tabs(CoreMenuBuilder b, Map<String, Glyph> g, int x, List<Tab> tabs, TextColor shadow) {
         boolean title = tabs.size() == 1;
         for (int i = 0; i < tabs.size(); i++) {
             Tab tab = tabs.get(i);
             boolean open = tab.onClick() == null;
             Component text = title ? TextWidths.big(tab.label(), INK) : Component.text(tab.label(), open ? INK : DIM);
             int width = TextWidths.width(text);
+            if (shadow != null) b.label("tabshade" + i, text.color(shadow)).position(x + 1, (title ? TITLE_Y : TAB_Y) + 1).size(Math.max(1, width), 9).add();
             b.label("tab" + i, text).position(x, title ? TITLE_Y : TAB_Y).size(Math.max(1, width), 9).add();
             if (!open) b.hotspot("tabhit" + i).position(x - 5, 8).size(width + 10, 18).onClick(tab.onClick()).framed().add();
             else if (!title) line(b, g, "tabline", x, TAB_LINE_Y, width);

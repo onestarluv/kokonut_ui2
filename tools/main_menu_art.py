@@ -16,12 +16,11 @@ import sys
 import zipfile
 from io import BytesIO
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src", "main", "resources")
 OUT = os.path.join(RES, "bundled-glyphs")
-FONT = os.path.join(RES, "resource-pack", "assets", "coreui", "font", "galmuri11.ttf")
 COINS = os.path.join(ROOT, "..", "Kokonut_HUD", "art", "icons")  # the coins of the balance HUD
 W, H = 480, 292
 MARGIN = 24                            # MainMenu.MARGIN: the shades fade out beside the 480 px
@@ -124,20 +123,6 @@ def cells():
         save(Image.new("RGBA", (w, BADGE_H), (224, 82, 74, 255)), f"badge_{w}")
 
 
-def word(text, color, name, height):
-    """A word in the menu font at its own pixel size with a shadow; {@code height}: GUI px of its 12 rows."""
-    font = ImageFont.truetype(FONT, 12)
-    mask = Image.new("1", (200, 24), 0)
-    ImageDraw.Draw(mask).text((4, 4), text, font=font, fill=1)
-    mask = mask.crop(mask.getbbox())
-    if mask.height != 11:
-        raise ValueError(f"{text}: {mask.height} rows")
-    img = Image.new("RGBA", (mask.width + 1, 12), (0, 0, 0, 0))
-    img.paste(SHADOW + (255,), (1, 1), mask)
-    img.paste(color + (255,), (0, 0), mask)
-    save(img, name, height=height)
-
-
 def small():
     save(Image.new("RGBA", (3, 3), (255, 255, 255, 255)), "px_3")
     line = Image.new("RGBA", (234, 1), (255, 255, 255, 87))
@@ -173,8 +158,6 @@ shutil.rmtree(folder, ignore_errors=True)
 os.makedirs(folder)
 shades()
 cells()
-word("메인 메뉴", (255, 255, 255), "title", 15)
-word("마을", (169, 180, 190), "village", 12)
 small()
 register()
 print(len(entries), "glyphs")

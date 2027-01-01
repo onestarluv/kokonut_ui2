@@ -60,6 +60,10 @@ public class MenuPreview {
             village(glyphs, out.replace("shop-preview", "village-preview"), hotspots);
             return;
         }
+        if (List.of(args).contains("party")) {  // only the party screen: party-preview-*.png (needs the Kokonut-Core jar)
+            party(glyphs, out.replace("shop-preview", "party-preview"), hotspots);
+            return;
+        }
         if (List.of(args).contains("main")) {  // only the main menu: main-preview-*.png
             mainMenu(glyphs, out.replace("shop-preview", "main-preview"), hotspots);
             return;
@@ -911,6 +915,40 @@ public class MenuPreview {
         }
     }
 
+    /** Party screen: party-preview-*.png. */
+    static void party(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
+        Class<?> menu = Class.forName("org.crebs.coreui.menu.party.PartyMenu"), state = Class.forName("org.crebs.coreui.menu.party.PartyMenu$State"),
+                actions = Class.forName("org.crebs.coreui.menu.party.PartyMenu$Actions");
+        Constructor<?> newState = state.getDeclaredConstructor(int.class, int.class, boolean.class);
+        newState.setAccessible(true);
+        Method build = Arrays.stream(menu.getDeclaredMethods()).filter(m -> m.getName().equals("build")).findFirst().orElseThrow();
+        build.setAccessible(true);
+        Object noop = Proxy.newProxyInstance(menu.getClassLoader(), new Class<?>[]{actions}, (p, m, a) -> null);
+        java.util.function.Function<UUID, Object> heads = id -> net.kyori.adventure.text.object.ObjectContents.playerHead().id(id).build();
+        List<kr.gomsv.kokonutCore.api.party.Parties.Member> members = new ArrayList<>();
+        String[] names = {"핑퐁", "달빛", "모래", "별빛"};
+        for (int i = 0; i < names.length; i++) members.add(new kr.gomsv.kokonutCore.api.party.Parties.Member(new UUID(0, i), names[i], i == 0));
+        List<kr.gomsv.kokonutCore.api.party.Parties.Nearby> near = new ArrayList<>();
+        String[] around = {"도토리", "바람", "하늘", "초코"};
+        int[] far = {4, 11, 27, 46};
+        for (int i = 0; i < around.length; i++) near.add(new kr.gomsv.kokonutCore.api.party.Parties.Nearby(new UUID(1, i), around[i], far[i], i == 1));
+        var invite = new kr.gomsv.kokonutCore.api.party.Parties.Invite(new UUID(2, 0), new UUID(0, 1), "달빛", 3);
+        List<kr.gomsv.kokonutCore.api.party.Parties.Member> many = new ArrayList<>();
+        List<kr.gomsv.kokonutCore.api.party.Parties.Nearby> crowd = new ArrayList<>();
+        for (int i = 0; i < 12; i++) many.add(new kr.gomsv.kokonutCore.api.party.Parties.Member(new UUID(4, i), "Player_With_16ch", i == 0));
+        for (int i = 0; i < 9; i++) crowd.add(new kr.gomsv.kokonutCore.api.party.Parties.Nearby(new UUID(5, i), "가나다라마바사아", 5 * i, i == 3));
+        Object[][] frames = {
+                {"open", new kr.gomsv.kokonutCore.api.party.Parties.Overview(members.subList(0, 3), null, near), new UUID(0, 0), false},
+                {"leader", new kr.gomsv.kokonutCore.api.party.Parties.Overview(members, null, near), new UUID(0, 0), false},
+                {"member", new kr.gomsv.kokonutCore.api.party.Parties.Overview(members, null, List.of()), new UUID(0, 1), false},
+                {"invited", new kr.gomsv.kokonutCore.api.party.Parties.Overview(List.of(), invite, List.of()), new UUID(3, 0), false},
+                {"none", new kr.gomsv.kokonutCore.api.party.Parties.Overview(List.of(), null, List.of()), new UUID(3, 0), false},
+                {"many", new kr.gomsv.kokonutCore.api.party.Parties.Overview(many, null, crowd), new UUID(4, 0), true},
+        };
+        for (Object[] f : frames)
+            render((CoreMenu) build.invoke(null, glyphs, f[1], f[2], f[3], newState.newInstance(0, 0, false), heads, noop), hotspots, new File(out + "-" + f[0] + ".png"));
+    }
+
     /** Main menu: main-preview-*.png. Run with a trailing "main" argument; {@code -Dbackdrop=<png>} puts the game behind it. */
     static void mainMenu(Map<String, Glyph> glyphs, String out, boolean hotspots) throws Exception {
         String type = "org.crebs.coreui.menu.kokonut.MainMenu";
@@ -1421,11 +1459,17 @@ public class MenuPreview {
             } else if (e instanceof LabelElement le) {
                 drawRich(g, le.properties().label(), 0xFFFFFF, false, false, b.x(), b.y());
             } else if (e instanceof org.crebs.coreui.menu.element.PlayerHeadElement) {
-                // The client draws the skin face; the preview shows a stand-in 8x8 square.
-                g.setColor(new Color(0x8C6A4A));
-                g.fillRect(b.x() * SCALE, b.y() * SCALE, 8 * SCALE, 8 * SCALE);
-                g.setColor(new Color(0x3B2A1A));
-                g.drawRect(b.x() * SCALE, b.y() * SCALE, 8 * SCALE - 1, 8 * SCALE - 1);
+                // The client draws the skin face; the preview shows the one of a default skin, another for every player.
+                String[] skins = {"steve", "alex", "zuri", "sunny", "noor", "makena", "kai", "efe", "ari"};
+                int skinIndex = 0;
+                for (MenuElement other : elements) {
+                    if (other == e) break;
+                    if (other instanceof org.crebs.coreui.menu.element.PlayerHeadElement) skinIndex++;
+                }
+                BufferedImage skin = ImageIO.read(client.getInputStream(client.getEntry(
+                        "assets/minecraft/textures/entity/player/wide/" + skins[skinIndex % skins.length] + ".png")));
+                for (int layer : new int[]{8, 40})
+                    g.drawImage(skin, b.x() * SCALE, b.y() * SCALE, (b.x() + 8) * SCALE, (b.y() + 8) * SCALE, layer, 8, layer + 8, 16, null);
             }
         }
     }

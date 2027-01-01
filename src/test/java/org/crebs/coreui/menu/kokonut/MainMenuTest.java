@@ -137,6 +137,22 @@ class MainMenuTest {
         assertTrue(cells(usual(0L)).stream().allMatch(cell -> !lit(cell).font().value().contains("mail_")));
     }
 
+    /** The same names at the same place on the player's screen as in the 마을 and 파티 screens; canvases are centred. */
+    @Test
+    void theTabsStandWhereTheOtherScreensHaveThem() {
+        var tabs = usual(null).getElements().stream().filter(e -> e.id().matches("tab\\d")).toList();
+        assertEquals(List.of("메인 메뉴", "마을", "파티"), tabs.stream().map(e -> PlainTextComponentSerializer.plainText().serialize(e.properties().label())).toList());
+        var book = new org.crebs.coreui.menu.book.BookCanvas(GLYPHS, "book", "책");
+        book.chrome(p -> { }, MainMenu.tabs(MainMenu.Screen.PARTY, p -> { }, p -> { }, null));
+        CoreMenu other = book.build();
+        var there = other.getElements().stream().filter(e -> e.id().matches("tab\\d")).toList();
+        for (int i = 0; i < 3; i++) {
+            assertEquals(there.get(i).bounds().x() * 2 - other.getWidth(), tabs.get(i).bounds().x() * 2 - usual(null).getWidth(), "x from the middle");
+            assertEquals(there.get(i).bounds().y(), tabs.get(i).bounds().y());
+            assertEquals(there.get(i).bounds().width(), tabs.get(i).bounds().width(), "same size");
+        }
+    }
+
     @Test
     void balancesShowOnlyWhenKnown() {
         assertTrue(texts(usual(null)).containsAll(List.of("1,234.5", "18", "7")));

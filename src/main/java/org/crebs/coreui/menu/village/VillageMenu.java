@@ -157,6 +157,7 @@ public final class VillageMenu {
     interface Actions {
         void go(Player p, State next);
         void mainMenu(Player p);
+        void party(Player p);
         void create(Player p);
         void accept(Player p, Invite i);
         void decline(Player p, Invite i);
@@ -232,8 +233,9 @@ public final class VillageMenu {
         coreUi.open(player, build(coreUi.getGlyphs().all(), overview, viewer, state, new Actions() {
             public void go(Player p, State next) { show(coreUi, backend, p, overview, next); }
             public void mainMenu(Player p) {
-                if (!org.crebs.coreui.menu.kokonut.MainMenu.open(coreUi, p)) Messages.send(p, "메인 메뉴를 아직 불러오지 못했습니다.");
+                org.crebs.coreui.menu.kokonut.MainMenu.openMain(coreUi, p);
             }
+            public void party(Player p) { org.crebs.coreui.menu.kokonut.MainMenu.openParty(coreUi, p); }
             public void create(Player p) { askName(coreUi, backend, p, overview); }
             public void accept(Player p, Invite i) { backend.accept(p, i.villageId(), after.apply(p, State.MAIN)); }
             public void decline(Player p, Invite i) { backend.decline(p, i.villageId(), after.apply(p, State.NONE)); }
@@ -368,7 +370,7 @@ public final class VillageMenu {
     /** One frame; pure apart from the callbacks, so offline checks and the preview tool can build it. */
     static CoreMenu build(Map<String, Glyph> g, Overview o, UUID viewer, State state, Actions act) {
         BookCanvas c = new BookCanvas(g, ID, "마을");
-        c.chrome(act::close, Skin.Tab.open("마을"), new Skin.Tab("메인 메뉴", act::mainMenu));
+        c.chrome(act::close, org.crebs.coreui.menu.kokonut.MainMenu.tabs(org.crebs.coreui.menu.kokonut.MainMenu.Screen.VILLAGE, act::mainMenu, null, act::party));
         Village v = o.village();
         if (v == null) {
             none(c, o, state, act);

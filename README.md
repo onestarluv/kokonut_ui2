@@ -186,6 +186,7 @@ The ZIP contains shared assets and shader overlays for `1.21.11`, `26.1.x`, `26.
 | 펫, 자동 줍기 | `/펫` | `kokonut/{PetMenu,PetPickupMenu}` | Kokonut_Pets | 아래 절 |
 | 서버 이동 | 메인 메뉴 → 이동, `/coreui travel` | `travel/` | Velocity → Core | `docs/travel-prototype.md` |
 | 마을(기금·테크 포함) | `/마을`, 메인 메뉴 마을 탭 | `village/` | Core `village/` | `docs/village-prototype.md` |
+| 파티 | 메인 메뉴 파티 탭, `/파티` | `party/PartyMenu` | Core `Parties` | 아래 절 |
 | 숙련도 | 메인 메뉴 → 숙련도, `/coreui skill` | `skill/` | Core `skill/` | `docs/skill-prototype.md` |
 | 퀘스트 일지, NPC 의뢰 | 메인 메뉴 → 퀘스트, `/coreui quest` | `quest/` | Core `QuestService` | `docs/quest-prototype.md` |
 | 상점 | NPC, `/coreui shop <id>` | `shop/`, `kokonut/ShopTrades` | `shops.yml` | `docs/shop-prototype.md` |
@@ -202,18 +203,34 @@ The ZIP contains shared assets and shader overlays for `1.21.11`, `26.1.x`, `26.
 
 `org.crebs.coreui.menu.kokonut.MainMenu`: no window. A bar of nine cells (icon + name) along the bottom of the canvas
 (480×292 GUI px): 이동 · 도감 · 숙련도 · 꾸미기 · 퀘스트 · 우편함 · 장비 · 펫 · 설정. Above it the face, equipped title and nickname
-on the left and the links (`links.<id>` in config.yml) on the right; at the top the title, the 마을 tab, the balances and
+on the left and the links (`links.<id>` in config.yml) on the right; at the top the tabs 메인 메뉴 · 마을 · 파티, the balances and
 the close button. `/메인메뉴` needs `coreui.mainmenu` (operators by default). Core's `/메뉴` (`/ego`) and Shift+F open the
 same screen through the `MainMenuView` this plugin registers.
 
 - The cell under the pointer lights up: its tooltip is the glyph `menu/bar/hover_<id>`, which the text shader puts over
-  the cell (`HoverFrame.GlyphHover`). Links, 마을 and the close button use the shared hover frame.
+  the cell (`HoverFrame.GlyphHover`). Links, the tabs and the close button use the shared hover frame.
 - 우편함 shows a red badge with `MailboxService.unclaimedCount` (memory only, may lag up to Kokonut-Mail's 20 s poll;
   hidden when unknown). Balances come from Core's `CurrencyUtil.snapshot` and are left out while it loads.
 - Images: `py -I -X utf8 tools/main_menu_art.py <client jar>` writes `bundled-glyphs/menu/bar/*` and their entries in
   `bundled-glyphs.yml` (rerun after an icon changes and after `tools/dex_glyphs.py`). Icons: `menu/icon/<name>_32`,
   vanilla experience bottle, netherite chestplate and wolf spawn egg, coins from `Kokonut_HUD/art/icons`.
 - Previews: `docs/main-preview-*.png` (`tools/MenuPreview.java ... main`, `-Dbackdrop=<png>` puts a game picture behind).
+
+## 파티 (메인 메뉴 파티 탭, `/파티`)
+
+`menu/party/PartyMenu`는 Core `Parties.overview`를 받아 그리고, 버튼은 같은 서비스를 부릅니다. 파티 규칙은 Core에만 있습니다.
+
+| 상태 | 화면 |
+| :--- | :--- |
+| 파티 없음 | 파티 만들기, 받은 초대(수락·거절) |
+| 파티장 | 구성원, 50블록 안 플레이어 초대, 파티 채팅, 해산 |
+| 파티원 | 구성원, 파티 채팅, 탈퇴 |
+
+- 메인 메뉴·마을·파티 화면은 왼쪽 위에 같은 탭을 같은 자리에 둡니다(`MainMenu.tabs`). 메인 메뉴 화면이 더 넓어서 `MainMenu.TABS_X`가 그 차이를 더합니다.
+- 인원은 `3/4`처럼 표시합니다. 4명이 차면 초대 버튼과 수락 버튼을 누를 수 없습니다.
+- 탈퇴와 해산은 한 번 더 확인합니다. 파티장이 나가면 파티가 해산되므로 파티장에게는 해산만 있습니다.
+- 목록은 열 때와 `새로고침`을 누를 때 읽습니다. 거리는 초대를 누를 때 Core가 다시 확인합니다.
+- 미리보기: `tools/MenuPreview.java ... party`.
 
 ## 설정 (메인 메뉴 → 설정)
 
