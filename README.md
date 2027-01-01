@@ -366,6 +366,14 @@ real fish species (`DexFish`, `tools/dex_fish.py`), but which ones a player has 
 - Keep every glyph image at most 256 px wide and tall; the client draws a missing-glyph box for larger bitmaps,
   and the elements after it on the same text line shift left. Tile wide art (the book and the main menu panel are tiled).
 
+## 저장소에 없는 그림
+
+카지노 카드 그림(앞면과 뒷면, `local-assets.txt` 에 적힌 파일)은 출처를 확인하지 못해 이 저장소에 넣지 않습니다.
+
+- 그림을 가진 사람은 `local-assets.txt` 의 경로 그대로(`bundled-glyphs/casino/...`) 한 폴더에 두고, Gradle 설정 `localAssetsDir` 로 그 폴더를 알려 줍니다: `gradlew build -PlocalAssetsDir=<폴더>`. 적지 않으면 이 프로젝트 두 단계 위의 `local-assets/kokonut_ui` 를 봅니다. `src/main/resources/bundled-glyphs/casino/` 에 바로 두어도 되고, git 은 무시합니다.
+- 그림이 없어도 컴파일과 테스트는 됩니다. 빠진 이름을 경고로 알리고, JAR 를 `../plugin` 에 모으지 않습니다.
+- 서버에 넣을 JAR 는 `-PrequireLocalAssets` 를 붙여 만듭니다. 그림이 하나라도 빠지면 실패합니다.
+
 ## Custom Glyphs
 
 1. Add a PNG to `plugins/Kokonut_UI/Glyphs`, such as `heart.png` or `icons/coin.png`.

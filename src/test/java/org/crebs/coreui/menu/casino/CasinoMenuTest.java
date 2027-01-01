@@ -19,15 +19,32 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** 카지노 화면을 가장 꽉 찬 상태로 그려 본다. */
 class CasinoMenuTest {
+    /** 저장소에 없는 카드 그림의 크기 (local-assets.txt): 그림 없이도 배치를 검사한다. */
+    private static final Map<String, String[]> LOCAL = new HashMap<>();
+    static {
+        try {
+            for (String line : Files.readAllLines(Path.of("local-assets.txt"))) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] part = line.split(" ");
+                LOCAL.put(part[0].replaceFirst("^bundled-glyphs/", "").replaceFirst("\\.png$", ""), part[1].split("x"));
+            }
+        } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
+    }
     private static final Map<String, Glyph> GLYPHS = new HashMap<>() {
         @Override public Glyph get(Object key) {
             Path file = Path.of("src/main/resources/bundled-glyphs/" + key + ".png");
             int w = 16, h = 16;
             if (key.toString().startsWith("casino/")) try {
-                assertTrue(Files.exists(file), file.toString());
-                var image = ImageIO.read(file.toFile());
-                w = image.getWidth();
-                h = image.getHeight();
+                String[] size = LOCAL.get(key.toString());
+                if (size != null) {
+                    w = Integer.parseInt(size[0]);
+                    h = Integer.parseInt(size[1]);
+                } else {
+                    assertTrue(Files.exists(file), file.toString());
+                    var image = ImageIO.read(file.toFile());
+                    w = image.getWidth();
+                    h = image.getHeight();
+                }
             } catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); }
             return new Glyph((String) key, w, h, 8, h, Glyph.ALL_OFFSETS);
         }

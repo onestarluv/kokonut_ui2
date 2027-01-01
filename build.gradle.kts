@@ -41,8 +41,37 @@ dependencies {
     compileOnly(files(providers.gradleProperty("betterHudApiJar").orElse("../Kokonut_HUD/api/build/libs/betterhud-api-cbt-1.0.jar")))
 }
 
+// 저장소에 넣지 않는 그림 (local-assets.txt, README "저장소에 없는 그림")
+val localAssets = layout.projectDirectory.file("local-assets.txt").asFile.readLines()
+    .filter { it.isNotBlank() && !it.startsWith("#") }.map { it.substringBefore(' ') }
+val localAssetsDir = file(providers.gradleProperty("localAssetsDir").orElse("../../local-assets/kokonut_ui").get())
+val resourcesOut = layout.buildDirectory.dir("resources/main")
+
+/** 그림이 빠졌으면 알린다. -PrequireLocalAssets 를 붙이면 (배포용 빌드) 실패한다. */
+val checkLocalAssets = tasks.register("checkLocalAssets") {
+    dependsOn(tasks.processResources)
+    val required = providers.gradleProperty("requireLocalAssets").isPresent
+    // 설정 캐시에 스크립트가 딸려 들어가지 않게 값만 넘긴다
+    val names = localAssets
+    val out = resourcesOut
+    val from = localAssetsDir
+    doLast {
+        val missing = names.filterNot { out.get().file(it).asFile.isFile }
+        if (missing.isEmpty()) return@doLast
+        val text = "저장소에 없는 그림 ${missing.size}개가 빠졌습니다 (localAssetsDir = $from):\n" +
+                missing.joinToString("\n") { "  $it" } + "\n이 JAR 는 서버에 넣지 마세요. README \"저장소에 없는 그림\""
+        if (required) throw GradleException(text)
+        logger.warn("경고: $text")
+    }
+}
+tasks.jar { dependsOn(checkLocalAssets) }
+
 val collectPluginArtifact = tasks.register<Copy>("collectPluginArtifact") {
     dependsOn(tasks.jar)
+    // 그림이 빠진 JAR 는 배포용 plugin 폴더에 모으지 않는다
+    val names = localAssets
+    val out = resourcesOut
+    onlyIf("저장소에 없는 그림이 모두 있음") { names.all { out.get().file(it).asFile.isFile } }
     from(tasks.jar.flatMap { it.archiveFile })
     into(layout.projectDirectory.dir("../plugin"))
 }
@@ -81,6 +110,8 @@ tasks {
         filesMatching("plugin.yml") {
             expand(props)
         }
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        from(localAssetsDir) { include(localAssets) }
     }
     jar {
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE

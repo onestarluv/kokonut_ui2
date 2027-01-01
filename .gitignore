@@ -15,3 +15,10 @@ Thumbs.db
 Desktop.ini
 
 __pycache__/
+
+# 저장소에 넣지 않는 그림 (local-assets.txt)
+/local-assets/
+/src/main/resources/bundled-glyphs/casino/[shdc][a0-9jqk]_[sl].png
+/src/main/resources/bundled-glyphs/casino/joker_[sl].png
+/src/main/resources/bundled-glyphs/casino/back_*.png
+/src/main/resources/bundled-glyphs/casino/edge_l.png

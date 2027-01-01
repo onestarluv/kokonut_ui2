@@ -1,13 +1,14 @@
-"""카지노 화면 그림: resource/gom 의 카드 도트를 그대로 잘라 2배(24x32)·3배(36x48)로 키우고, 자리·테이블 바탕을 만든다.
+"""카지노 화면 그림: 카드 원본 폴더의 도트를 그대로 잘라 2배(24x32)·3배(36x48)로 키우고, 자리·테이블 바탕을 만든다.
 테이블 천과 나무 테는 바닐라 양털·판자 그림, 칩은 금액대마다 색이 다른 더미(1~5개).
-usage: py -I -X utf8 tools/casino_art.py [client.jar]"""
+카드 그림은 저장소에 넣지 않는다 (README "저장소에 없는 그림", .gitignore).
+usage: py -I -X utf8 tools/casino_art.py <카드 원본 폴더> [client.jar]"""
 import io, os, re, sys, zipfile
 from PIL import Image
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources")
-SRC, OUT = "D:/kokonut/resource/gom", os.path.join(RES, "bundled-glyphs", "casino")
+SRC, OUT = sys.argv[1], os.path.join(RES, "bundled-glyphs", "casino")
 os.makedirs(OUT, exist_ok=True)
 WHITE, GOLD = (255, 255, 255), (240, 194, 82)
-JAR = zipfile.ZipFile(sys.argv[1] if len(sys.argv) > 1 else os.path.expandvars("%APPDATA%/.minecraft/versions/26.3/26.3.jar"))
+JAR = zipfile.ZipFile(sys.argv[2] if len(sys.argv) > 2 else os.path.expandvars("%APPDATA%/.minecraft/versions/26.3/26.3.jar"))
 block = lambda n: Image.open(io.BytesIO(JAR.read(f"assets/minecraft/textures/block/{n}.png"))).convert("RGB")
 entries = []
 def save(im, n): im.save(os.path.join(OUT, n + ".png")); entries.append("casino/" + n)
