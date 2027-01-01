@@ -20,7 +20,7 @@ class CalmDecorTest {
         for (String up : List.of("town_bread", "port_guard", "scene_guards"))
             assertEquals(Kind.STANDING, CalmDecor.kind(up, true, false), up);
         for (String down : List.of("town_ne_sofa", "town_beach_nap", "port_angler", "town_band_drums",
-                "hoffman", "agatha", "smith", "trader", "tavern_cook"))
+                "hoffman", "agatha", "smith", "trader", "tavern_cook", "helen"))
             assertEquals(Kind.OTHER, CalmDecor.kind(down, true, false), down);
     }
 

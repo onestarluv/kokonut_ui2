@@ -46,8 +46,8 @@ public final class CalmDecor implements Listener {
             "town_bench_read", "town_camp_a", "town_camp_b", "town_greens_buyer", "town_host", "town_listener_sit",
             "town_miner_b", "town_ne_sofa", "town_pond_fish", "town_pond_nap", "town_reader", "town_west_sofa");
 
-    /** 이야기를 이끄는 NPC (호프만·아가타·한나·마르코·소금) 의 모델: 저사양 모드에서도 움직인다. */
-    static final Set<String> MAIN = Set.of("hoffman", "agatha", "smith", "trader", "tavern_cook");
+    /** 이야기를 이끄는 NPC (호프만·아가타·한나·마르코·소금·헬렌) 의 모델: 저사양 모드에서도 움직인다. */
+    static final Set<String> MAIN = Set.of("hoffman", "agatha", "smith", "trader", "tavern_cook", "helen");
 
     enum Kind { BIRD, STANDING, OTHER }
 
