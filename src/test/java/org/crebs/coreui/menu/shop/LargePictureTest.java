@@ -46,7 +46,7 @@ class LargePictureTest {
     void everyPictureOnSaleHasItsWidthInTheTable() {
         var shops = ShopCatalog.loadAll(YamlConfiguration.loadConfiguration(new File("src/main/resources/shops.yml")), w -> { }, item -> true);
         var shown = new TreeSet<String>();
-        shops.get("silver").products().forEach(p -> shown.add(ShopRegistry.picture(p)));
+        for (String shop : List.of("silver", "fishing")) shops.get(shop).products().forEach(p -> shown.add(ShopRegistry.picture(p)));
         for (String id : shown) assertTrue(icons().containsKey(id), id);
         assertTrue(shown.contains("nexo/lemon_sapling"), shown.toString());
     }

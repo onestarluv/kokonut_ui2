@@ -13,7 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The bundled shops.yml price sheet (Sunlit Valley 위키 기본가, 2026-11-29): two buy shops and the shipping bin price lists. */
+/** The bundled shops.yml price sheet (Sunlit Valley 위키 기본가, 2026-11-29): three buy shops and the shipping bin price lists. */
 class ShopPricesTest {
     private static YamlConfiguration bundled() {
         var in = ShopPricesTest.class.getResourceAsStream("/shops.yml");
@@ -30,9 +30,9 @@ class ShopPricesTest {
         List<String> warnings = new ArrayList<>();
         Map<String, ShopCatalog> shops = ShopCatalog.loadAll(bundled(), warnings::add, item -> true);
         assertEquals(List.of(), warnings);
-        assertEquals(List.of("silver", "liquor", "farm", "ranch", "mine", "fish", "artisan", "cooking"), List.copyOf(shops.keySet()));
-        // The buy shops are the liquor shop and the silver shop: the four fruit saplings (500 silver) and the nine vanilla ones (100 silver).
-        assertTrue(shops.values().stream().allMatch(s -> (s.mode() == ShopCatalog.Mode.BUY) == List.of("silver", "liquor").contains(s.id())));
+        assertEquals(List.of("silver", "liquor", "fishing", "farm", "ranch", "mine", "fish", "artisan", "cooking"), List.copyOf(shops.keySet()));
+        // The buy shops are the liquor shop, the fishing shop and the silver shop: the four fruit saplings (500 silver) and the nine vanilla ones (100 silver).
+        assertTrue(shops.values().stream().allMatch(s -> (s.mode() == ShopCatalog.Mode.BUY) == List.of("silver", "liquor", "fishing").contains(s.id())));
         ShopCatalog silver = shops.get("silver");
         assertEquals(List.of("peach_sapling", "orange_sapling", "lemon_sapling", "kiwi_sapling",
                         "oak_sapling", "spruce_sapling", "birch_sapling", "jungle_sapling", "acacia_sapling",
@@ -48,7 +48,9 @@ class ShopPricesTest {
         // Every raw liquor ingredient and bar item without a recipe, for silver.
         assertEquals(List.of("coffee_extract", "cacao_extract", "sugarcane_molasses", "vodka_mash", "blue_agave", "barley_malt",
                 "cocktail_shaker", "lime", "sugar_syrup", "fresh_cream"), shops.get("liquor").products().stream().map(p -> p.goods().key()).toList());
-        for (var p : shops.get("liquor").products()) {
+        assertEquals(Map.of("fishing_trap_bait", 3500.0, "fishing_bobber_uncommon", 500.0, "fishing_bobber_rare", 3000.0, "fishing_bobber_chef", 1000.0),
+                shops.get("fishing").products().stream().collect(java.util.stream.Collectors.toMap(p -> p.goods().key(), Product::price)));
+        for (var p : java.util.stream.Stream.of("liquor", "fishing").flatMap(s -> shops.get(s).products().stream()).toList()) {
             assertEquals(ShopCatalog.Currency.SILVER, p.currency());
             assertEquals(2, p.description().size());
         }
