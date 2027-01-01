@@ -26,11 +26,15 @@
   - 두 쪽 이상일 때만 아래에 페이지 넘김이 나옵니다.
 - **오른쪽 페이지**: 상태 · 의뢰인과 `목표 n/m`, 이름, 전체 진행 띠, 설명 2줄, 번호를 붙인 목표(최대 5개), 맨 아래 보상 순서입니다.
   - 버튼은 `위치 찾기` 그리고 `포기하기`, `완료하기`, `의뢰인에게 받기`(시작 가능, 누를 수 없음), `완료한 퀘스트` 중 하나입니다.
-- **마을 탭**(`VillageQuestMenu`)도 같은 구조이고, 목표마다 재료 아이콘·진행 바·`납품` 버튼이 있습니다.
+- **마을 탭**(`VillageQuestMenu`): 이번 주 마을 퀘스트 3개(Core `VillageQuests`, 월요일 06:00 교체)를 같은 구조로 보여 줍니다. 목표(최대 4개)마다 재료 아이콘·진행 바·`납품` 버튼, 아래에 마을 경험치와 마을 기금 보상이 있습니다. 납품 규칙은 `Kokonut_Core/docs/VILLAGE_QUESTS.md`.
 
 | 시작 가능 | 마을 |
 | :---: | :---: |
 | ![](quest-preview-journal-offered.png) | ![](quest-preview-village.png) |
+
+| 마을 · 어려움 | 마을 · 완료 |
+| :---: | :---: |
+| ![](quest-preview-village-hard.png) | ![](quest-preview-village-done.png) |
 
 ## NPC 의뢰
 

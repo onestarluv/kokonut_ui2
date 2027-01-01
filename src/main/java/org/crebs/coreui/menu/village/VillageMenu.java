@@ -482,9 +482,9 @@ public final class VillageMenu {
         // Row above the bottom buttons: 관리자+ buy the chunk they stand in and open the settings; others see borders.
         if (role.manages()) {
             if (v.nextChunkCost() < 0) c.button("off", 98, "이 청크 구매", LEFT, 232, DIM, null, "영토가 최대입니다");
-            else if (state.asks(CLAIM)) c.button("green", 98, "정말 구매", LEFT, 232, WHITE, act::claimChunk, "지금 서 있는 청크를 " + next + "로 사요");
+            else if (state.asks(CLAIM)) c.button("green", 98, "정말 구매", LEFT, 232, WHITE, act::claimChunk, "지금 서 있는 청크를 마을 기금 " + next + "로 사요");
             else c.button("paper", 98, "이 청크 구매", LEFT, 232, INK, p -> act.go(p, State.MAIN.asking(CLAIM)),
-                    "지금 서 있는 청크를 사요 · 기존 영토와 맞닿아야 합니다");
+                    "지금 서 있는 청크를 마을 기금으로 사요 · 기존 영토와 맞닿아야 합니다");
             c.button("paper", 98, "마을 설정", LEFT + 102, 232, INK, p -> act.go(p, State.SETTINGS), "영토·홈·아이콘·공지·초대");
         } else {
             c.button("paper", 98, "영토 보기", LEFT, 232, INK, act::territoryView, "주변 영토 경계를 파티클로 보여 줍니다");
@@ -723,9 +723,9 @@ public final class VillageMenu {
         c.image("shop/ui/divider_200", LEFT, 43);
         int a = LEFT, b = LEFT + 102;
         c.button("paper", 98, "영토 보기", a, 51, INK, act::territoryView, "주변 영토 경계를 파티클로 보여 줍니다");
-        if (state.asks(UNCLAIM)) c.button("paper", 98, "정말 해제", b, 51, RED, act::unclaimChunk, "지금 서 있는 청크를 영토에서 빼요 · 가격의 25% 환불");
+        if (state.asks(UNCLAIM)) c.button("paper", 98, "정말 해제", b, 51, RED, act::unclaimChunk, "지금 서 있는 청크를 영토에서 빼요 · 가격의 25%를 마을 기금으로 환불");
         else c.button("paper", 98, "이 청크 해제", b, 51, INK, p -> act.go(p, State.SETTINGS.asking(UNCLAIM)),
-                "지금 서 있는 청크를 영토에서 빼요 · 가격의 25% 환불");
+                "지금 서 있는 청크를 영토에서 빼요 · 가격의 25%를 마을 기금으로 환불");
         if (owner) c.button("paper", 98, "홈 위치 변경", a, 75, INK, act::setHome, "지금 위치를 마을 홈으로 · 우리 영토 안에서만");
         else c.button("off", 98, "홈 위치 변경", a, 75, DIM, null, "마을장만 바꿀 수 있습니다");
         if (owner) c.button("paper", 98, "아이콘 변경", b, 75, INK, p -> act.go(p, State.icon(v.icon())));

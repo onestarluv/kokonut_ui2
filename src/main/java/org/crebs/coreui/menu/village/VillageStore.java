@@ -102,7 +102,7 @@ final class VillageStore {
                 new Tech("blessing", "마을의 가호", 0, 3, 3, true, "숙련도 경험치", "", "+3%"),
                 new Tech("artisan", "장인의 손길", 0, 3, 2, true, "장인의 기운 충전량", "", "+10%"),
                 new Tech("feast", "마을 잔치", 0, 4, 2, false, "", "", ""),
-                new Tech("laboratory", "각인 연구소", 0, 5, 1, false, "", "", ""));
+                new Tech("laboratory", "각인 연구소", 2, 5, 1, true, "각인 장비 지정", "하루 2회", "하루 3회"));
         List<Donation> donations = List.of(new Donation("달빛", 50_000, "2026.12.28"), new Donation("핑퐁", 1_250_000, "2026.12.27"),
                 new Donation("솔솔", 1_000, "2026.12.27"), new Donation("도토리", 30_000, "2026.12.25"), new Donation("열두글자까지되는긴닉네임", 1_000_000_000, "2026.12.24"));
         return new Fund(345_600, 0, 8, 10, 2, 100_000, 1_000, owner, owner, techs, donations);

@@ -5120,6 +5120,8 @@ glyphs:
     ascent: 8
   quest/ui/dot_done:
     ascent: 8
+  quest/icon/export_box:
+    ascent: 8
   quest/ui/dot_offered:
     ascent: 8
   quest/ui/dot_ready:

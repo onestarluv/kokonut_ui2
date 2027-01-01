@@ -487,6 +487,12 @@ vanilla:
     height: 32
     ascent: 8
     advance: 31
+  quest/icon/glass:
+    texture: minecraft:block/glass.png
+    width: 16
+    height: 16
+    ascent: 8
+    advance: 17
   skill/icon/spyglass:
     texture: minecraft:item/spyglass.png
     width: 32

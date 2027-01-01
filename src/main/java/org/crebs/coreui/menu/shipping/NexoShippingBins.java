@@ -4,6 +4,7 @@ import com.nexomc.nexo.api.NexoBlocks;
 import com.nexomc.nexo.api.events.custom_block.NexoBlockBreakEvent;
 import com.nexomc.nexo.api.events.custom_block.NexoBlockInteractEvent;
 import com.nexomc.nexo.mechanics.custom_block.CustomBlockMechanic;
+import kr.gomsv.kokonutCore.api.village.VillageLandService;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -43,8 +44,24 @@ public final class NexoShippingBins implements Listener {
         if (!ShippingBins.NEXO_ID.equals(event.getMechanic().getItemID())) return;
         if (event.getPlayer().isSneaking()) return;
         event.setCancelled(true);
+        if (strangersBin(event.getPlayer(), event.getBlock().getLocation())) {
+            org.crebs.coreui.Messages.send(event.getPlayer(), "이 마을 주민만 판매 상자를 사용할 수 있습니다.");
+            return;
+        }
         if (!ShippingMenu.open(plugin, event.getPlayer(), ShippingBins.key(event.getBlock()))) {
             org.crebs.coreui.Messages.send(event.getPlayer(), "판매 상자 화면을 아직 불러오는 중입니다. 잠시 후 다시 열어 주십시오.");
+        }
+    }
+
+    /** On a village's land only its villagers use the bin, not its 알바 either (plan/기획/village.md 권한표); op.op excepted. */
+    private static boolean strangersBin(org.bukkit.entity.Player player, org.bukkit.Location at) {
+        if (player.hasPermission("op.op")) return false;
+        try {
+            var lands = org.bukkit.Bukkit.getServicesManager().load(VillageLandService.class);
+            var standing = lands == null ? VillageLandService.Standing.NONE : lands.standing(player.getUniqueId(), at);
+            return standing == VillageLandService.Standing.HELPER || standing == VillageLandService.Standing.STRANGER;
+        } catch (LinkageError olderCore) {
+            return false;
         }
     }
 
