@@ -87,7 +87,8 @@ final class VillageBridge implements Backend {
             case WORKSHOP -> "설비 가공 시간";
             case BLESSING -> "숙련도 경험치";
             case ARTISAN -> "장인의 기운 충전량";
-            case FEAST, LABORATORY -> "";
+            case LABORATORY -> "각인 장비 지정";
+            case FEAST -> "";
         };
     }
 
@@ -99,7 +100,8 @@ final class VillageBridge implements Backend {
             case WORKSHOP -> "-" + (100 - VillageEffects.makeMillis(100, level)) + "%";
             case BLESSING -> "+" + VillageEffects.skillPercent(level) + "%";
             case ARTISAN -> "+" + Math.round(VillageEffects.gaugeMultiplier(level) * 100 - 100) + "%";
-            case FEAST, LABORATORY -> "";
+            case LABORATORY -> "하루 " + VillageEffects.gearDesignations(level) + "회";
+            case FEAST -> "";
         };
     }
 
